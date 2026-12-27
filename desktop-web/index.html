@@ -26,6 +26,9 @@
                 <span class="checkin-dot hidden" id="checkin-notify-dot"></span>
                 <span>ĐIỂM DANH</span>
             </button>
+            <button type="button" class="menu-status-chip menu-admin-chip hidden" id="menu-admin-chip">
+                <span>ADMIN</span>
+            </button>
             <div class="menu-status-chip">
                 <span class="menu-chip-muted">VB COIN</span>
                 <strong class="currency-coin" id="menu-coins-badge">1.500</strong>
@@ -563,11 +566,9 @@
                     </div>
                     <div class="settings-field">
                         <div class="settings-save-row">
-                            <span class="settings-label">Dữ liệu tài khoản (Web ↔ App)</span>
+                            <span class="settings-label" id="settings-account-label">Tài khoản đồng bộ đám mây</span>
                             <div class="settings-save-actions">
-                                <button type="button" class="btn btn-secondary btn-sm" id="btn-export-save">Sao lưu (.json)</button>
-                                <button type="button" class="btn btn-secondary btn-sm" id="btn-import-save">Khôi phục (.json)</button>
-                                <input type="file" id="save-import-file" accept=".json,application/json" class="hidden">
+                                <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-logout-account">Đăng xuất</button>
                             </div>
                         </div>
                     </div>
@@ -785,20 +786,65 @@
         </div>
     </div>
 
-    <!-- FIRST-TIME PLAYER NAME PROMPT (No login/password friction) -->
-    <div class="modal" id="welcome-name-modal">
-        <div class="modal-content modal-compact">
+    <!-- ACCOUNT LOGIN / REGISTER MODAL (Server-Authoritative Cloudflare D1) -->
+    <div class="modal" id="auth-modal">
+        <div class="modal-content modal-compact auth-modal-box">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">CHÀO MỪNG</span>
-            </div>
-            <div class="panel-ribbon-body">
-                <div class="settings-field">
-                    <label class="settings-label" for="welcome-name-input">Tên hiển thị của bạn</label>
-                    <input type="text" id="welcome-name-input" class="text-input" placeholder="Ví dụ: Hinata, Ryuk..." maxlength="24">
-                    <span class="settings-hint">Không cần đăng ký tài khoản — bạn có thể đổi tên bất cứ lúc nào trong Cài đặt.</span>
+                <span class="panel-ribbon-title" id="auth-modal-title">ĐĂNG NHẬP</span>
+                <div class="auth-mode-tabs" id="auth-mode-tabs">
+                    <button type="button" class="seg-btn active" data-auth-mode="login">Đăng nhập</button>
+                    <button type="button" class="seg-btn" data-auth-mode="register">Đăng ký</button>
                 </div>
+            </div>
+            <div class="panel-ribbon-body auth-form-body">
+                <div class="settings-field">
+                    <label class="settings-label" for="auth-username-input">Tên đăng nhập</label>
+                    <input type="text" id="auth-username-input" class="text-input" placeholder="3-20 ký tự (vd: Ryuk)" maxlength="20" autocomplete="username">
+                </div>
+                <div class="settings-field hidden" id="auth-displayname-field">
+                    <label class="settings-label" for="auth-displayname-input">Tên hiển thị</label>
+                    <input type="text" id="auth-displayname-input" class="text-input" placeholder="Để trống sẽ lấy tên đăng nhập" maxlength="24">
+                </div>
+                <div class="settings-field">
+                    <label class="settings-label" for="auth-password-input">Mật khẩu</label>
+                    <input type="password" id="auth-password-input" class="text-input" placeholder="Tối thiểu 4 ký tự" maxlength="64" autocomplete="current-password">
+                </div>
+                <div class="auth-error-msg hidden" id="auth-error-msg"></div>
                 <div class="modal-btn-row">
-                    <button type="button" class="btn btn-primary" id="btn-welcome-confirm">Vào game →</button>
+                    <button type="button" class="btn btn-primary" id="btn-auth-submit">ĐĂNG NHẬP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN ACCOUNT MANAGER MODAL (Fixed unified 820x540 Menu Window) -->
+    <div class="modal" id="admin-modal">
+        <div class="modal-content menu-modal-window">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title">QUẢN TRỊ TÀI KHOẢN</span>
+                <div class="admin-head-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Làm mới</button>
+                    <button type="button" class="panel-close-btn" id="btn-close-admin">Đóng</button>
+                </div>
+            </div>
+            <div class="panel-ribbon-body menu-modal-body-fill admin-modal-body">
+                <div class="admin-user-list" id="admin-user-list"></div>
+                <div class="admin-editor-bar hidden" id="admin-editor-bar">
+                    <div class="admin-editor-top">
+                        <strong class="admin-selected-user" id="admin-selected-user">-</strong>
+                        <div class="admin-quick-btns">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-reset-day1">Reset Ngày 1</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-admin-reset-zero">Reset 0</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-reset-pass">Đổi MK</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-admin-delete-user">Xóa</button>
+                        </div>
+                    </div>
+                    <div class="admin-editor-inputs">
+                        <label class="admin-num-field"><span>VB COIN</span><input type="number" id="admin-coins-input" class="text-input" min="0" step="50"></label>
+                        <label class="admin-num-field"><span>BỤI</span><input type="number" id="admin-dust-input" class="text-input" min="0" step="50"></label>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-admin-set-currency">Đặt số dư</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-add-currency">Cộng thêm</button>
+                    </div>
                 </div>
             </div>
         </div>

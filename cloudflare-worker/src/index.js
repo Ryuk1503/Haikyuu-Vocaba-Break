@@ -4,11 +4,12 @@
  * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { handleAccountRequest } from './account-api.js';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
 function jsonResponse(data, status = 200) {
@@ -32,7 +33,15 @@ export default {
     }
     const url = new URL(request.url);
     if (url.pathname === '/api/health') {
-      return jsonResponse({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v2' });
+      return jsonResponse({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v3-d1' });
+    }
+    if (
+      url.pathname.startsWith('/api/auth/') ||
+      url.pathname.startsWith('/api/account/') ||
+      url.pathname.startsWith('/api/shop/') ||
+      url.pathname.startsWith('/api/admin/')
+    ) {
+      return handleAccountRequest(request, env, jsonResponse);
     }
     if (url.pathname === '/api/rooms') {
       const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));

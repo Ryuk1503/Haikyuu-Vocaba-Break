@@ -137,6 +137,71 @@ export class ShopSystem {
     }
 
     this.profile = this.loadProfile();
+    this.serverDateOverride = null;
+  }
+
+  applyServerProfile(profile, serverDate = null) {
+    if (!profile) return;
+    const def = this.createDefaultProfile();
+    const mergedCol = { ...(profile.collection || {}) };
+    for (const [cardId, qty] of Object.entries(def.collection)) {
+      if ((mergedCol[cardId] || 0) < qty) mergedCol[cardId] = qty;
+    }
+    const rawCi = profile.dailyCheckIn || {};
+    this.profile = {
+      version: 1,
+      coins: Number.isFinite(profile.coins) ? Math.max(0, Math.floor(profile.coins)) : 0,
+      dust: Number.isFinite(profile.dust) ? Math.max(0, Math.floor(profile.dust)) : 0,
+      collection: mergedCol,
+      pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...(profile.pity || {}) },
+      stats: { packsOpened: 0, boxesOpened: 0, crafted: 0, ...(profile.stats || {}) },
+      dailyCheckIn: {
+        streak: Number.isFinite(rawCi.streak) ? Math.max(0, Math.min(7, Math.floor(rawCi.streak))) : 0,
+        lastClaimDate: typeof rawCi.lastClaimDate === 'string' ? rawCi.lastClaimDate : null,
+        cycleCount: Number.isFinite(rawCi.cycleCount) ? Math.max(0, Math.floor(rawCi.cycleCount)) : 0,
+      },
+    };
+    if (typeof serverDate === 'string' && serverDate.length === 10) {
+      this.serverDateOverride = serverDate;
+    }
+    this.saveProfile();
+  }
+
+  hydrateServerPackResult(packResult, cost = 0, isFreeReward = false) {
+    if (!packResult) return null;
+    const product = SHOP_CATALOG.find((p) => p.id === packResult.productId);
+    if (!product) return null;
+    const results = [];
+    const packs = [];
+    const packSize = packResult.packSize || product.packSize || 6;
+    const pulls = packResult.pulls || [];
+    for (let i = 0; i < pulls.length; i++) {
+      const p = pulls[i];
+      const card = this.cardMap.get(p.cardId);
+      if (!card) continue;
+      const entry = {
+        card,
+        isNew: Boolean(p.isNew),
+        ownedAfter: Number(p.ownedAfter) || this.getOwnedCount(p.cardId),
+        rarityInfo: getRarityInfo(card.rarity),
+      };
+      results.push(entry);
+      const pIdx = Math.floor(i / packSize);
+      if (!packs[pIdx]) packs[pIdx] = [];
+      packs[pIdx].push(entry);
+    }
+    const highestTier = results.reduce((m, r) => Math.max(m, r.rarityInfo.tier), 0);
+    return {
+      ok: true,
+      product,
+      isBox: Boolean(packResult.isBox),
+      isFreeReward,
+      cost,
+      packCount: packResult.packCount || packs.length || 1,
+      packs,
+      results,
+      highestTier,
+    };
   }
 
   buildStarterCollection() {
@@ -548,7 +613,7 @@ export class ShopSystem {
   // 7-DAY DAILY CHECK-IN SYSTEM (ONE-TIME 7 DAYS, NO REPEAT)
   // =========================================================================
   getDailyCheckInState(now = new Date()) {
-    const today = getLocalDateKey(now);
+    const today = this.serverDateOverride || getLocalDateKey(now);
     const ci = this.profile.dailyCheckIn || { streak: 0, lastClaimDate: null, cycleCount: 0 };
     const claimedToday = ci.lastClaimDate === today;
     const claimedCount = Math.max(0, Math.min(7, Number(ci.streak) || 0));

@@ -1,0 +1,750 @@
+/**
+ * HAIKYU!! VOBACA!! BREAK — Server-Authoritative Account, Economy & Admin API (Cloudflare D1)
+ * - Username + Password auth (PBKDF2-SHA256 + 16-byte random salt + 30-day session tokens)
+ * - Server-authoritative Coins, Dust, Collection, Pack/Box Rolling, Crafting, Dismantling,
+ *   One-Time 7-Day Daily Check-In (Vietnam UTC+7 server date), Decks & Tournament sync
+ * - Admin Management API (role === 'admin'; username 'ryuk' auto-granted admin role)
+ */
+import { COMPACT_CARDS } from './card-catalog.js';
+
+export const STARTING_COINS = 1500;
+export const STARTING_DUST = 200;
+
+export const RARITY_ECONOMY = {
+  C: { craft: 30, dismantle: 10, tier: 0, rank: 1 },
+  D: { craft: 30, dismantle: 10, tier: 0, rank: 1 },
+  UC: { craft: 60, dismantle: 20, tier: 0, rank: 2 },
+  CP: { craft: 60, dismantle: 20, tier: 2, rank: 4 },
+  DP: { craft: 60, dismantle: 20, tier: 2, rank: 4 },
+  R: { craft: 120, dismantle: 40, tier: 1, rank: 3 },
+  UCP: { craft: 120, dismantle: 40, tier: 2, rank: 5 },
+  P: { craft: 150, dismantle: 50, tier: 2, rank: 5 },
+  RP: { craft: 220, dismantle: 75, tier: 2, rank: 6 },
+  SR: { craft: 320, dismantle: 110, tier: 3, rank: 7 },
+  SRP: { craft: 500, dismantle: 170, tier: 3, rank: 8 },
+  UT: { craft: 500, dismantle: 170, tier: 4, rank: 9 },
+  UTP: { craft: 800, dismantle: 280, tier: 4, rank: 10 },
+  SEC: { craft: 800, dismantle: 280, tier: 4, rank: 11 },
+};
+
+const SR_PLUS_SET = new Set(['SR', 'SRP', 'UT', 'UTP', 'SEC']);
+const PARALLEL_SET = new Set(['CP', 'UCP', 'RP', 'SRP', 'UTP', 'SEC', 'DP']);
+
+const PRODUCTS = {
+  'HV-P01-EN': { id: 'HV-P01-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
+  'HV-P02-EN': { id: 'HV-P02-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
+  'HV-PR-EN': { id: 'HV-PR-EN', kind: 'promo', packPrice: 200, packSize: 3, boxPrice: 900, boxPacks: 5 },
+};
+
+const DAILY_CHECKIN_REWARDS = [
+  { day: 1, coins: 150, dust: 0, promoPack: false },
+  { day: 2, coins: 0, dust: 80, promoPack: false },
+  { day: 3, coins: 200, dust: 0, promoPack: false },
+  { day: 4, coins: 0, dust: 120, promoPack: false },
+  { day: 5, coins: 300, dust: 0, promoPack: false },
+  { day: 6, coins: 0, dust: 200, promoPack: false },
+  { day: 7, coins: 500, dust: 0, promoPack: true },
+];
+
+const STARTER_COLLECTION = {
+  'HV-D01-001-EN-D': 4, 'HV-D01-002-EN-D': 4, 'HV-D01-003-EN-D': 4,
+  'HV-D01-004-EN-D': 3, 'HV-D01-005-EN-D': 3, 'HV-D01-006-EN-D': 3,
+  'HV-D01-007-EN-D': 2, 'HV-D01-008-EN-D': 3, 'HV-D01-009-EN-D': 3,
+  'HV-D01-010-EN-D': 3, 'HV-D01-011-EN-D': 4, 'HV-D01-012-EN-D': 4,
+  'HV-D02-001-EN-D': 4, 'HV-D02-002-EN-D': 4, 'HV-D02-003-EN-D': 4,
+  'HV-D02-004-EN-D': 3, 'HV-D02-005-EN-D': 3, 'HV-D02-006-EN-D': 3,
+  'HV-D02-007-EN-D': 3, 'HV-D02-008-EN-D': 3, 'HV-D02-009-EN-D': 3,
+  'HV-D02-010-EN-D': 2, 'HV-D02-011-EN-D': 4, 'HV-D02-012-EN-D': 4,
+  'HV-D03-001-EN-D': 4, 'HV-D03-002-EN-D': 4, 'HV-D03-003-EN-D': 3,
+  'HV-D03-004-EN-D': 3, 'HV-D03-005-EN-D': 3, 'HV-D03-006-EN-D': 3,
+  'HV-D03-007-EN-D': 3, 'HV-D03-008-EN-D': 3, 'HV-D03-009-EN-D': 2,
+  'HV-D03-010-EN-D': 2, 'HV-D03-011-EN-D': 2, 'HV-D03-012-EN-D': 4,
+  'HV-D03-013-EN-D': 4,
+};
+
+// Build fast O(1) catalog indexes once per isolate
+const CARD_MAP = new Map();
+const POOL_BY_SET = new Map();
+for (const [cardId, setCode, rarity, isEvent] of COMPACT_CARDS) {
+  const c = { cardId, setCode, rarity, isEvent: Boolean(isEvent) };
+  CARD_MAP.set(cardId, c);
+  if (!POOL_BY_SET.has(setCode)) POOL_BY_SET.set(setCode, { all: [], byRarity: {} });
+  const bucket = POOL_BY_SET.get(setCode);
+  bucket.all.push(c);
+  if (!bucket.byRarity[rarity]) bucket.byRarity[rarity] = [];
+  bucket.byRarity[rarity].push(c);
+}
+
+function getRarityInfo(r) {
+  return RARITY_ECONOMY[r] || { craft: 60, dismantle: 20, tier: 0, rank: 1 };
+}
+
+function ensureStarterCards(col) {
+  const out = { ...(col || {}) };
+  for (const [cid, qty] of Object.entries(STARTER_COLLECTION)) {
+    if ((Number(out[cid]) || 0) < qty) out[cid] = qty;
+  }
+  return out;
+}
+
+function getVietnamDateKey(nowMs = Date.now()) {
+  const vn = new Date(nowMs + 7 * 60 * 60 * 1000);
+  const y = vn.getUTCFullYear();
+  const m = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(vn.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function randomInt(max) {
+  if (max <= 1) return 0;
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] % max;
+}
+
+function randomFloat() {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] / 4294967296;
+}
+
+function pickRandom(arr, excludeIds = null) {
+  if (!arr || arr.length === 0) return null;
+  const pool = excludeIds ? arr.filter((c) => !excludeIds.has(c.cardId)) : arr;
+  const src = pool.length > 0 ? pool : arr;
+  return src[randomInt(src.length)];
+}
+
+function weightedPick(table) {
+  const total = table.reduce((s, [, w]) => s + w, 0);
+  if (total <= 0) return null;
+  let roll = randomFloat() * total;
+  for (const [val, w] of table) {
+    roll -= w;
+    if (roll <= 0) return val;
+  }
+  return table[table.length - 1][0];
+}
+
+function rollHitRarity(setCode, forceSrPlus = false, forceParallel = false) {
+  const byR = POOL_BY_SET.get(setCode)?.byRarity || {};
+  const avail = (r) => (byR[r]?.length || 0) > 0;
+  if (forceSrPlus) {
+    const t = [['SEC', 10], ['UTP', 6], ['UT', 12], ['SRP', 22], ['SR', 50]].filter(([r]) => avail(r));
+    return weightedPick(t) || 'SR';
+  }
+  if (forceParallel) {
+    const t = [['SEC', 6], ['UTP', 4], ['SRP', 18], ['RP', 32], ['UCP', 22], ['CP', 18]].filter(([r]) => avail(r));
+    return weightedPick(t) || 'RP';
+  }
+  const t = [['SEC', 2.5], ['UTP', 1.5], ['UT', 3.0], ['SRP', 5.0], ['SR', 14.0], ['RP', 10.0], ['UCP', 7.0], ['CP', 7.0], ['R', 50.0]].filter(([r]) => avail(r));
+  return weightedPick(t) || 'R';
+}
+
+function rollSingleBoosterPack(setCode, pityObj) {
+  const bucket = POOL_BY_SET.get(setCode);
+  if (!bucket) return [];
+  const byR = bucket.byRarity;
+  const used = new Set();
+  const pulls = [];
+  const addFrom = (rKey) => {
+    const pool = byR[rKey]?.length ? byR[rKey] : bucket.all;
+    const picked = pickRandom(pool, used);
+    if (picked) {
+      used.add(picked.cardId);
+      pulls.push(picked);
+    }
+  };
+  for (let i = 0; i < 3; i++) addFrom('C');
+  addFrom('UC');
+  if (randomFloat() < 0.12 && ((byR.CP?.length || 0) + (byR.UCP?.length || 0)) > 0) {
+    addFrom(randomFloat() < 0.55 && byR.CP?.length ? 'CP' : (byR.UCP?.length ? 'UCP' : 'CP'));
+  } else {
+    addFrom('UC');
+  }
+  const curPity = Number(pityObj[setCode]) || 0;
+  const hitRarity = rollHitRarity(setCode, curPity >= 9, false);
+  addFrom(hitRarity);
+  const last = pulls[pulls.length - 1];
+  pityObj[setCode] = (last && SR_PLUS_SET.has(last.rarity)) ? 0 : curPity + 1;
+  return pulls;
+}
+
+function rollSinglePromoPack(setCode = 'HV-PR-EN', count = 3) {
+  const bucket = POOL_BY_SET.get(setCode);
+  if (!bucket) return [];
+  const used = new Set();
+  const pulls = [];
+  for (let i = 0; i < count; i++) {
+    const c = pickRandom(bucket.all, used);
+    if (c) {
+      used.add(c.cardId);
+      pulls.push(c);
+    }
+  }
+  return pulls;
+}
+
+function toHex(bytes) {
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function hashPassword(password, saltHex = null) {
+  const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, 256);
+  return { hashHex: toHex(bits), saltHex: toHex(salt) };
+}
+
+function generateToken() {
+  return toHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+function parseJsonSafe(str, fallback) {
+  try {
+    return str ? JSON.parse(str) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function hydrateUserRow(row) {
+  if (!row) return null;
+  const collection = ensureStarterCards(parseJsonSafe(row.collection_json, {}));
+  const pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...parseJsonSafe(row.pity_json, {}) };
+  const stats = { packsOpened: 0, boxesOpened: 0, crafted: 0, ...parseJsonSafe(row.stats_json, {}) };
+  const dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0, ...parseJsonSafe(row.checkin_json, {}) };
+  const customDecks = parseJsonSafe(row.custom_decks_json, []);
+  const deletedPresets = parseJsonSafe(row.deleted_presets_json, []);
+  const tournament = parseJsonSafe(row.tournament_json, null);
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    role: row.role || 'player',
+    coins: Math.max(0, Number(row.coins) || 0),
+    dust: Math.max(0, Number(row.dust) || 0),
+    collection,
+    pity,
+    stats,
+    dailyCheckIn,
+    customDecks: Array.isArray(customDecks) ? customDecks : [],
+    deletedPresets: Array.isArray(deletedPresets) ? deletedPresets : [],
+    selectedDeckId: row.selected_deck_id || 'preset_karasuno',
+    tournament,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function serializeClientAccount(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    role: user.role,
+    serverDate: getVietnamDateKey(),
+    profile: {
+      version: 1,
+      coins: user.coins,
+      dust: user.dust,
+      collection: user.collection,
+      pity: user.pity,
+      stats: user.stats,
+      dailyCheckIn: user.dailyCheckIn,
+    },
+    customDecks: user.customDecks,
+    deletedPresets: user.deletedPresets,
+    selectedDeckId: user.selectedDeckId,
+    tournament: user.tournament,
+  };
+}
+
+async function saveUserState(db, user) {
+  const now = Date.now();
+  await db.prepare(
+    `UPDATE users SET
+      display_name = ?, coins = ?, dust = ?, collection_json = ?, pity_json = ?,
+      stats_json = ?, checkin_json = ?, custom_decks_json = ?, deleted_presets_json = ?,
+      selected_deck_id = ?, tournament_json = ?, updated_at = ?
+     WHERE id = ?`
+  ).bind(
+    user.displayName,
+    Math.max(0, Math.floor(user.coins)),
+    Math.max(0, Math.floor(user.dust)),
+    JSON.stringify(ensureStarterCards(user.collection)),
+    JSON.stringify(user.pity),
+    JSON.stringify(user.stats),
+    JSON.stringify(user.dailyCheckIn),
+    JSON.stringify(user.customDecks || []),
+    JSON.stringify(user.deletedPresets || []),
+    user.selectedDeckId || 'preset_karasuno',
+    user.tournament ? JSON.stringify(user.tournament) : null,
+    now,
+    user.id
+  ).run();
+}
+
+async function getAuthUser(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  const m = auth.match(/^Bearer\s+([a-f0-9]{64})$/i);
+  if (!m) return null;
+  const token = m[1];
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?`
+  ).bind(token, now).first();
+  if (!row) return null;
+  return { user: hydrateUserRow(row), token };
+}
+
+function commitRollToUser(user, productId, rawCards, packCount, isBox) {
+  const product = PRODUCTS[productId];
+  const pulls = [];
+  for (const c of rawCards) {
+    const prev = Math.max(0, Number(user.collection[c.cardId]) || 0);
+    user.collection[c.cardId] = prev + 1;
+    pulls.push({ cardId: c.cardId, isNew: prev === 0, ownedAfter: prev + 1 });
+  }
+  user.stats.packsOpened = (Number(user.stats.packsOpened) || 0) + packCount;
+  if (isBox) user.stats.boxesOpened = (Number(user.stats.boxesOpened) || 0) + 1;
+  return { productId, isBox, packCount, packSize: product.packSize, pulls };
+}
+
+export async function handleAccountRequest(request, env, jsonResponse) {
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database chưa được cấu hình.' }, 500);
+  }
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method;
+
+  // =========================================================================
+  // AUTH: REGISTER / LOGIN / LOGOUT / ME
+  // =========================================================================
+  if (path === '/api/auth/register' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const rawUser = String(body.username || '').trim();
+    const password = String(body.password || '');
+    const displayName = String(body.displayName || rawUser).trim().slice(0, 24) || rawUser;
+
+    if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(rawUser)) {
+      return jsonResponse({ ok: false, error: 'Tên đăng nhập 3–20 ký tự (chữ, số, _ . -).' }, 400);
+    }
+    if (password.length < 4 || password.length > 64) {
+      return jsonResponse({ ok: false, error: 'Mật khẩu phải từ 4 đến 64 ký tự.' }, 400);
+    }
+
+    const exists = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(rawUser).first();
+    if (exists) {
+      return jsonResponse({ ok: false, error: 'Tên đăng nhập đã tồn tại.' }, 409);
+    }
+
+    const { hashHex, saltHex } = await hashPassword(password);
+    const role = rawUser.toLowerCase() === 'ryuk' ? 'admin' : 'player';
+    const now = Date.now();
+    const starterJson = JSON.stringify(STARTER_COLLECTION);
+
+    const ins = await env.DB.prepare(
+      `INSERT INTO users (username, display_name, password_hash, password_salt, role, coins, dust, collection_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(rawUser, displayName, hashHex, saltHex, role, STARTING_COINS, STARTING_DUST, starterJson, now, now).run();
+
+    const userId = ins.meta.last_row_id;
+    const token = generateToken();
+    const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
+    await env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
+      .bind(token, userId, expiresAt, now).run();
+
+    const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first();
+    const user = hydrateUserRow(row);
+    return jsonResponse({ ok: true, token, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/auth/login' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const rawUser = String(body.username || '').trim();
+    const password = String(body.password || '');
+    if (!rawUser || !password) {
+      return jsonResponse({ ok: false, error: 'Vui lòng nhập đủ tên đăng nhập và mật khẩu.' }, 400);
+    }
+
+    const row = await env.DB.prepare('SELECT * FROM users WHERE username = ?').bind(rawUser).first();
+    if (!row) {
+      return jsonResponse({ ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' }, 401);
+    }
+    const { hashHex } = await hashPassword(password, row.password_salt);
+    if (hashHex !== row.password_hash) {
+      return jsonResponse({ ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' }, 401);
+    }
+
+    const now = Date.now();
+    const token = generateToken();
+    const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
+    await env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
+      .bind(token, row.id, expiresAt, now).run();
+
+    const user = hydrateUserRow(row);
+    return jsonResponse({ ok: true, token, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/auth/logout' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (auth) {
+      await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(auth.token).run();
+    }
+    return jsonResponse({ ok: true });
+  }
+
+  // Require auth for all remaining routes
+  const auth = await getAuthUser(request, env);
+  if (!auth) {
+    return jsonResponse({ ok: false, error: 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.' }, 401);
+  }
+  const { user } = auth;
+
+  if (path === '/api/account/me' && method === 'GET') {
+    return jsonResponse({ ok: true, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/account/profile' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.displayName === 'string' && body.displayName.trim()) {
+      user.displayName = body.displayName.trim().slice(0, 24);
+    }
+    if (Array.isArray(body.customDecks)) {
+      user.customDecks = body.customDecks.slice(0, 30);
+    }
+    if (Array.isArray(body.deletedPresets)) {
+      user.deletedPresets = body.deletedPresets.slice(0, 10);
+    }
+    if (typeof body.selectedDeckId === 'string') {
+      user.selectedDeckId = body.selectedDeckId.slice(0, 64);
+    }
+    if (body.tournament !== undefined) {
+      user.tournament = body.tournament;
+    }
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, account: serializeClientAccount(user) });
+  }
+
+  // =========================================================================
+  // DAILY CHECK-IN (SERVER UTC+7 DATE, ONE-TIME 7 DAYS)
+  // =========================================================================
+  if (path === '/api/account/checkin' && method === 'POST') {
+    const today = getVietnamDateKey();
+    const ci = user.dailyCheckIn || { streak: 0, lastClaimDate: null, cycleCount: 0 };
+    const claimedCount = Math.max(0, Math.min(7, Number(ci.streak) || 0));
+    if (claimedCount >= 7) {
+      return jsonResponse({ ok: false, error: 'Bạn đã hoàn thành toàn bộ 7 ngày điểm danh!' }, 400);
+    }
+    if (ci.lastClaimDate === today) {
+      return jsonResponse({ ok: false, error: 'Hôm nay bạn đã điểm danh rồi!' }, 400);
+    }
+    const nextDay = claimedCount + 1;
+    const reward = DAILY_CHECKIN_REWARDS[nextDay - 1];
+    if (reward.coins > 0) user.coins += reward.coins;
+    if (reward.dust > 0) user.dust += reward.dust;
+
+    user.dailyCheckIn = {
+      streak: nextDay,
+      lastClaimDate: today,
+      cycleCount: nextDay >= 7 ? 1 : 0,
+    };
+
+    let promoPack = null;
+    if (reward.promoPack) {
+      const rawCards = rollSinglePromoPack('HV-PR-EN', 3);
+      promoPack = commitRollToUser(user, 'HV-PR-EN', rawCards, 1, false);
+    }
+
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      day: nextDay,
+      reward,
+      promoPack,
+      account: serializeClientAccount(user),
+    });
+  }
+
+  // =========================================================================
+  // SHOP: BUY PACK / BOX, CRAFT, CRAFT MISSING, DISMANTLE, DISMANTLE EXCESS
+  // =========================================================================
+  if (path === '/api/shop/buy' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const product = PRODUCTS[body.productId];
+    const isBox = Boolean(body.isBox);
+    if (!product) return jsonResponse({ ok: false, error: 'Không tìm thấy gói thẻ.' }, 400);
+
+    const cost = isBox ? product.boxPrice : product.packPrice;
+    if (user.coins < cost) {
+      return jsonResponse({ ok: false, error: `Cần ${cost.toLocaleString('vi-VN')} VB Coin (bạn đang có ${user.coins.toLocaleString('vi-VN')}).` }, 400);
+    }
+
+    user.coins -= cost;
+    const packCount = isBox ? product.boxPacks : 1;
+    const rawCards = [];
+
+    if (product.kind === 'promo') {
+      for (let i = 0; i < packCount; i++) rawCards.push(...rollSinglePromoPack(product.id, product.packSize));
+    } else {
+      for (let i = 0; i < packCount; i++) rawCards.push(...rollSingleBoosterPack(product.id, user.pity));
+      if (isBox && rawCards.length >= 6) {
+        if (!rawCards.some((c) => SR_PLUS_SET.has(c.rarity))) {
+          const srR = rollHitRarity(product.id, true, false);
+          const rep = pickRandom(POOL_BY_SET.get(product.id)?.byRarity?.[srR] || []);
+          if (rep) {
+            rawCards[rawCards.length - 1] = rep;
+            user.pity[product.id] = 0;
+          }
+        }
+        if (!rawCards.some((c) => PARALLEL_SET.has(c.rarity))) {
+          const pR = rollHitRarity(product.id, false, true);
+          const rep = pickRandom(POOL_BY_SET.get(product.id)?.byRarity?.[pR] || []);
+          if (rep) rawCards[Math.max(0, rawCards.length - 7)] = rep;
+        }
+      }
+    }
+
+    const packResult = commitRollToUser(user, product.id, rawCards, packCount, isBox);
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, cost, packResult, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/shop/free-promo' && method === 'POST') {
+    // Only allow if player's active tournament actually has freePromoPending = true
+    if (!user.tournament || !user.tournament.freePromoPending) {
+      return jsonResponse({ ok: false, error: 'Bạn không có gói Promo miễn phí nào chờ nhận.' }, 400);
+    }
+    user.tournament.freePromoPending = false;
+    const rawCards = rollSinglePromoPack('HV-PR-EN', 3);
+    const packResult = commitRollToUser(user, 'HV-PR-EN', rawCards, 1, false);
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, packResult, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/shop/craft' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const items = Array.isArray(body.items)
+      ? body.items
+      : (body.cardId ? [{ cardId: body.cardId, count: 1 }] : []);
+    if (items.length === 0) return jsonResponse({ ok: false, error: 'Không có thẻ cần chế tạo.' }, 400);
+
+    let totalCost = 0;
+    let totalCards = 0;
+    const validated = [];
+    for (const it of items) {
+      const card = CARD_MAP.get(it.cardId);
+      const count = Math.max(1, Math.min(40, Math.floor(Number(it.count) || 1)));
+      if (!card) return jsonResponse({ ok: false, error: `Không tìm thấy thẻ ${it.cardId}.` }, 400);
+      const unit = getRarityInfo(card.rarity).craft;
+      totalCost += unit * count;
+      totalCards += count;
+      validated.push({ cardId: card.cardId, count });
+    }
+    if (user.dust < totalCost) {
+      return jsonResponse({ ok: false, error: `Cần ${totalCost} Bụi (bạn đang có ${user.dust}).` }, 400);
+    }
+
+    user.dust -= totalCost;
+    for (const v of validated) {
+      user.collection[v.cardId] = (Number(user.collection[v.cardId]) || 0) + v.count;
+    }
+    user.stats.crafted = (Number(user.stats.crafted) || 0) + totalCards;
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, totalCost, totalCards, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/shop/dismantle' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const card = CARD_MAP.get(body.cardId);
+    if (!card) return jsonResponse({ ok: false, error: 'Không tìm thấy thẻ.' }, 400);
+    const minKeep = Math.max(0, Math.floor(Number(body.minKeep) || 0));
+    const owned = Math.max(0, Number(user.collection[card.cardId]) || 0);
+    const starterMin = STARTER_COLLECTION[card.cardId] || 0;
+    const floor = Math.max(minKeep, starterMin);
+    if (owned <= floor) {
+      const msg = owned <= minKeep && minKeep > 0
+        ? `Thẻ đang dùng ${minKeep} bản trong bộ bài.`
+        : (owned <= starterMin ? 'Không thể tách bản gốc của Starter Deck.' : 'Bạn không có thẻ này để tách.');
+      return jsonResponse({ ok: false, error: msg }, 400);
+    }
+    const dustGained = getRarityInfo(card.rarity).dismantle;
+    user.collection[card.cardId] = owned - 1;
+    if (user.collection[card.cardId] <= 0) delete user.collection[card.cardId];
+    user.dust += dustGained;
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, dustGained, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/shop/dismantle-excess' && method === 'POST') {
+    const maxKeep = 4;
+    let cardsCount = 0;
+    let dustGained = 0;
+    for (const [cid, qty] of Object.entries(user.collection)) {
+      const n = Number(qty) || 0;
+      const keep = Math.max(maxKeep, STARTER_COLLECTION[cid] || 0);
+      if (n > keep) {
+        const card = CARD_MAP.get(cid);
+        if (!card) continue;
+        const extra = n - keep;
+        user.collection[cid] = keep;
+        cardsCount += extra;
+        dustGained += extra * getRarityInfo(card.rarity).dismantle;
+      }
+    }
+    if (cardsCount > 0) {
+      user.dust += dustGained;
+      await saveUserState(env.DB, user);
+    }
+    return jsonResponse({ ok: true, cardsCount, dustGained, account: serializeClientAccount(user) });
+  }
+
+  // =========================================================================
+  // MATCH REWARD (SERVER-CAPPED & COOLDOWN-PROTECTED)
+  // =========================================================================
+  if (path === '/api/account/match-reward' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const now = Date.now();
+    const lastRewardAt = Number(user.stats.lastMatchRewardAt) || 0;
+    if (now - lastRewardAt < 12000) {
+      return jsonResponse({ ok: false, error: 'Vui lòng chờ trước khi nhận thưởng trận mới.' }, 429);
+    }
+    const mySets = Math.max(0, Math.min(3, Math.floor(Number(body.mySets) || 0)));
+    const won = Boolean(body.won);
+    const playMode = body.playMode === 'online' ? 'online' : 'bot';
+    const tourCoins = Math.max(0, Math.min(800, Math.floor(Number(body.tourCoins) || 0)));
+
+    let total = 0;
+    if (tourCoins > 0) {
+      total = tourCoins + mySets * 30;
+    } else {
+      const base = playMode === 'online' ? (won ? 250 : 100) : (won ? 150 : 60);
+      total = base + mySets * 30;
+    }
+    user.coins += total;
+    user.stats.lastMatchRewardAt = now;
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, total, account: serializeClientAccount(user) });
+  }
+
+  // =========================================================================
+  // ADMIN PANEL API (STRICT SERVER ROLE CHECK)
+  // =========================================================================
+  if (path.startsWith('/api/admin/')) {
+    if (user.role !== 'admin') {
+      return jsonResponse({ ok: false, error: 'Không có quyền quản trị.' }, 403);
+    }
+
+    if (path === '/api/admin/users' && method === 'GET') {
+      const { results } = await env.DB.prepare(
+        `SELECT id, username, display_name, role, coins, dust, collection_json, checkin_json, created_at, updated_at
+         FROM users ORDER BY id ASC LIMIT 200`
+      ).all();
+      const list = (results || []).map((r) => {
+        const col = parseJsonSafe(r.collection_json, {});
+        const ci = parseJsonSafe(r.checkin_json, {});
+        return {
+          id: r.id,
+          username: r.username,
+          displayName: r.display_name,
+          role: r.role,
+          coins: r.coins,
+          dust: r.dust,
+          uniqueCards: Object.keys(col).length,
+          checkinStreak: Number(ci.streak) || 0,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+        };
+      });
+      return jsonResponse({ ok: true, users: list });
+    }
+
+    const userMatch = path.match(/^\/api\/admin\/users\/(\d+)$/);
+    if (userMatch && method === 'POST') {
+      const targetId = Number(userMatch[1]);
+      const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      if (!row) return jsonResponse({ ok: false, error: 'Không tìm thấy tài khoản.' }, 404);
+      const target = hydrateUserRow(row);
+      const body = await request.json().catch(() => ({}));
+
+      if (body.action === 'set_currency') {
+        if (Number.isFinite(Number(body.coins))) target.coins = Math.max(0, Math.floor(Number(body.coins)));
+        if (Number.isFinite(Number(body.dust))) target.dust = Math.max(0, Math.floor(Number(body.dust)));
+      } else if (body.action === 'add_currency') {
+        target.coins = Math.max(0, target.coins + Math.floor(Number(body.coins) || 0));
+        target.dust = Math.max(0, target.dust + Math.floor(Number(body.dust) || 0));
+      } else if (body.action === 'reset_zero') {
+        target.coins = 0;
+        target.dust = 0;
+        target.collection = { ...STARTER_COLLECTION };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0 };
+        target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
+        target.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
+        target.customDecks = [];
+        target.deletedPresets = [];
+        target.selectedDeckId = 'preset_karasuno';
+        target.tournament = null;
+      } else if (body.action === 'reset_day1') {
+        target.coins = 150;
+        target.dust = 0;
+        target.collection = { ...STARTER_COLLECTION };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0 };
+        target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
+        target.dailyCheckIn = { streak: 1, lastClaimDate: getVietnamDateKey(), cycleCount: 0 };
+        target.customDecks = [];
+        target.deletedPresets = [];
+        target.selectedDeckId = 'preset_karasuno';
+        target.tournament = null;
+      } else if (body.action === 'set_role' && (body.role === 'admin' || body.role === 'player')) {
+        if (target.id === user.id && body.role !== 'admin') {
+          return jsonResponse({ ok: false, error: 'Không thể tự hạ quyền của chính mình.' }, 400);
+        }
+        await env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(body.role, target.id).run();
+        target.role = body.role;
+      } else if (body.action === 'reset_password' && typeof body.newPassword === 'string' && body.newPassword.length >= 4) {
+        const { hashHex, saltHex } = await hashPassword(body.newPassword);
+        await env.DB.prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?')
+          .bind(hashHex, saltHex, target.id).run();
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(target.id).run();
+      } else {
+        return jsonResponse({ ok: false, error: 'Thao tác admin không hợp lệ.' }, 400);
+      }
+
+      await saveUserState(env.DB, target);
+      return jsonResponse({
+        ok: true,
+        target: {
+          id: target.id,
+          username: target.username,
+          displayName: target.displayName,
+          role: target.role,
+          coins: target.coins,
+          dust: target.dust,
+          uniqueCards: Object.keys(target.collection).length,
+          checkinStreak: Number(target.dailyCheckIn?.streak) || 0,
+        },
+        selfAccount: target.id === user.id ? serializeClientAccount(target) : null,
+      });
+    }
+
+    if (userMatch && method === 'DELETE') {
+      const targetId = Number(userMatch[1]);
+      if (targetId === user.id) {
+        return jsonResponse({ ok: false, error: 'Không thể tự xóa tài khoản của chính mình.' }, 400);
+      }
+      await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run();
+      return jsonResponse({ ok: true, deletedId: targetId });
+    }
+  }
+
+  return jsonResponse({ ok: false, error: 'Endpoint không tồn tại.' }, 404);
+}

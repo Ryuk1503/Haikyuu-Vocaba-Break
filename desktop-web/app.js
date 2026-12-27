@@ -15,6 +15,7 @@ import { TournamentManager, TOURNAMENT_PRIZES } from './engine/tournament.js';
 const DEFAULT_SERVER_URL = 'https://haikyuu-vobaca-break.dungcogion21.workers.dev';
 
 const STORAGE_KEYS = {
+  AUTH_TOKEN: 'vobaca_auth_token',
   PLAYER_NAME: 'vobaca_player_name',
   CUSTOM_DECKS: 'vobaca_custom_decks_en',
   DELETED_PRESETS: 'vobaca_deleted_presets_en',
@@ -75,6 +76,13 @@ class VobacaApp {
     this.playerName = localStorage.getItem(STORAGE_KEYS.PLAYER_NAME) || 'Karasuno Player';
     this.serverUrl = (localStorage.getItem(STORAGE_KEYS.SERVER_URL) || DEFAULT_SERVER_URL).replace(/\/+$/, '');
     this.serverHealthy = false;
+    this.authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || '';
+    this.authAccount = null;
+    this.authMode = 'login';
+    this.authBusy = false;
+    this.adminUsers = [];
+    this.adminSelectedUserId = null;
+    this.shopBusy = false;
     this.rulesMode = 'auto'; // Auto-Skill only (Sandbox removed)
 
     // Deck Builder, Shop & Tournament state
@@ -168,16 +176,6 @@ class VobacaApp {
     // Auto-connect to Cloudflare Worker server on launch!
     this.checkServerHealth(false);
 
-    // First-time player name prompt (no login/password friction)
-    if (!localStorage.getItem(STORAGE_KEYS.PLAYER_NAME)) {
-      const wm = document.getElementById('welcome-name-modal');
-      const wi = document.getElementById('welcome-name-input');
-      if (wm) {
-        wm.classList.add('show');
-        if (wi) { wi.value = ''; setTimeout(() => wi.focus(), 60); }
-      }
-    }
-
     window.vobacaApp = this;
   }
 
@@ -211,10 +209,7 @@ class VobacaApp {
       this.populateDeckBuilderFilters();
       this.updateCurrencyUI();
       this.updateCheckInBadge();
-      const welcomeOpen = document.getElementById('welcome-name-modal')?.classList.contains('show');
-      if (!welcomeOpen && this.shop.getDailyCheckInState().canClaim) {
-        this.openCheckInModal();
-      }
+      await this.bootstrapAuthSession();
       const infoEl = document.getElementById('lobby-info');
       if (infoEl) infoEl.textContent = `${this.cards.length} lá bài Vobaca!! Break (179 kỹ năng tự động đã Việt hóa) sẵn sàng.`;
     } catch (err) {
@@ -327,21 +322,32 @@ class VobacaApp {
     const botModal = document.getElementById('bot-setup-modal');
 
     // First-time Welcome Name Modal
-    const saveWelcomeName = () => {
-      const val = document.getElementById('welcome-name-input')?.value.trim();
-      if (!val) return this.toast('Hãy nhập tên hiển thị của bạn!', true);
-      this.playerName = val.slice(0, 24);
-      localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
-      this.syncPlayerBadgeAndSpeedUI();
-      document.getElementById('welcome-name-modal')?.classList.remove('show');
-      if (this.shop?.getDailyCheckInState().canClaim) {
-        this.openCheckInModal();
-      }
-    };
-    document.getElementById('btn-welcome-confirm')?.addEventListener('click', saveWelcomeName);
-    document.getElementById('welcome-name-input')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') saveWelcomeName();
+    // Auth Modal (Login / Register)
+    document.querySelectorAll('#auth-mode-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.setAuthMode(btn.dataset.authMode || 'login'));
     });
+    document.getElementById('btn-auth-submit')?.addEventListener('click', () => this.submitAuthForm());
+    for (const id of ['auth-username-input', 'auth-displayname-input', 'auth-password-input']) {
+      document.getElementById(id)?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') this.submitAuthForm();
+      });
+    }
+
+    // Admin Modal
+    document.getElementById('menu-admin-chip')?.addEventListener('click', () => this.openAdminModal());
+    document.getElementById('btn-close-admin')?.addEventListener('click', () => {
+      document.getElementById('admin-modal')?.classList.remove('show');
+    });
+    document.getElementById('admin-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'admin-modal') document.getElementById('admin-modal').classList.remove('show');
+    });
+    document.getElementById('btn-admin-refresh')?.addEventListener('click', () => this.refreshAdminUsers());
+    document.getElementById('btn-admin-set-currency')?.addEventListener('click', () => this.runAdminCurrencyAction('set_currency'));
+    document.getElementById('btn-admin-add-currency')?.addEventListener('click', () => this.runAdminCurrencyAction('add_currency'));
+    document.getElementById('btn-admin-reset-day1')?.addEventListener('click', () => this.runAdminSimpleAction('reset_day1', 'Đã reset tài khoản về Ngày 1 (150 Coin)!'));
+    document.getElementById('btn-admin-reset-zero')?.addEventListener('click', () => this.runAdminSimpleAction('reset_zero', 'Đã reset tài khoản về 0!'));
+    document.getElementById('btn-admin-reset-pass')?.addEventListener('click', () => this.runAdminResetPassword());
+    document.getElementById('btn-admin-delete-user')?.addEventListener('click', () => this.deleteSelectedAdminUser());
 
     // Primary 4 Left-Protruding Buttons
     document.getElementById('btn-menu-play')?.addEventListener('click', () => {
@@ -428,6 +434,7 @@ class VobacaApp {
     document.getElementById('btn-tour-reset')?.addEventListener('click', () => {
       this.activeTournament = this.tournamentMgr.createNew(this.playerName);
       this.renderTournamentBracket();
+      this.syncAccountMetaToServer();
       this.toast('Đã bốc thăm giải đấu 8 đội mới!');
     });
 
@@ -510,15 +517,7 @@ class VobacaApp {
       if (crowdVolLabel) crowdVolLabel.textContent = `${val}%`;
     });
 
-    document.getElementById('btn-export-save')?.addEventListener('click', () => this.exportSaveData());
-    document.getElementById('btn-import-save')?.addEventListener('click', () => {
-      const inp = document.getElementById('save-import-file');
-      if (inp) { inp.value = ''; inp.click(); }
-    });
-    document.getElementById('save-import-file')?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) this.importSaveData(file);
-    });
+    document.getElementById('btn-logout-account')?.addEventListener('click', () => this.logoutAccount());
 
     document.getElementById('btn-close-server-modal')?.addEventListener('click', () => {
       document.getElementById('server-settings-modal').classList.remove('show');
@@ -545,6 +544,7 @@ class VobacaApp {
       else localStorage.setItem(STORAGE_KEYS.SERVER_URL, urlVal);
 
       this.syncPlayerBadgeAndSpeedUI();
+      this.syncAccountMetaToServer();
       document.getElementById('server-settings-modal').classList.remove('show');
       await this.checkServerHealth(true);
     });
@@ -606,91 +606,293 @@ class VobacaApp {
     const crowdLbl = document.getElementById('settings-crowd-vol-val');
     if (crowdEl) crowdEl.value = String(crowdVal);
     if (crowdLbl) crowdLbl.textContent = `${crowdVal}%`;
+    const accLbl = document.getElementById('settings-account-label');
+    if (accLbl) {
+      accLbl.textContent = this.authAccount
+        ? `Tài khoản: @${this.authAccount.username}${this.authAccount.role === 'admin' ? ' (ADMIN)' : ''}`
+        : 'Chưa đăng nhập';
+    }
     this.syncPlayerBadgeAndSpeedUI();
     document.getElementById('server-settings-modal').classList.add('show');
   }
 
-  exportSaveData() {
-    const payload = {
-      app: 'haikyuu-vobaca-break',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      playerName: this.playerName,
-      botSpeedMs: this.botSpeedMs,
-      soundEnabled: this.sfx.isEnabled(),
-      sfxVolume: this.sfx.getSfxVolume(),
-      crowdVolume: this.sfx.getCrowdVolume(),
-      selectedDeckId: this.selectedDeckId,
-      customDecks: this.customDecks,
-      deletedPresets: [...this.deletedPresetIds],
-      shopProfile: this.shop ? this.shop.profile : null,
-      tournament: this.activeTournament || null,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    a.href = url;
-    a.download = `haikyuu-vobaca-save-${stamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.toast('Đã tải xuống tệp sao lưu (.json)!');
+  // =========================================================================
+  // SERVER-AUTHORITATIVE ACCOUNT, AUTH & ADMIN API
+  // =========================================================================
+  async apiCall(path, method = 'GET', body = null) {
+    const base = (this.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+    const headers = { 'Content-Type': 'application/json' };
+    if (this.authToken) headers.Authorization = `Bearer ${this.authToken}`;
+    try {
+      const res = await fetch(`${base}${path}`, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Lỗi phản hồi máy chủ.' }));
+      if (res.status === 401 && !path.startsWith('/api/auth/')) {
+        this.authToken = '';
+        this.authAccount = null;
+        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+        this.openAuthModal('login', data.error || 'Phiên đăng nhập hết hạn.');
+      }
+      return { status: res.status, ...data };
+    } catch {
+      return { status: 0, ok: false, error: 'Không kết nối được tới máy chủ Cloudflare.' };
+    }
   }
 
-  importSaveData(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(String(reader.result || ''));
-        if (!data || data.app !== 'haikyuu-vobaca-break') {
-          return this.toast('Tệp sao lưu không hợp lệ.', true);
-        }
-        if (typeof data.playerName === 'string' && data.playerName.trim()) {
-          this.playerName = data.playerName.trim().slice(0, 24);
-          localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
-        }
-        if (Number.isFinite(data.botSpeedMs)) {
-          this.botSpeedMs = Number(data.botSpeedMs);
-          localStorage.setItem(STORAGE_KEYS.BOT_SPEED, String(this.botSpeedMs));
-        }
-        if (typeof data.soundEnabled === 'boolean') this.sfx.setEnabled(data.soundEnabled);
-        if (Number.isFinite(data.sfxVolume)) this.sfx.setSfxVolume(data.sfxVolume);
-        if (Number.isFinite(data.crowdVolume)) this.sfx.setCrowdVolume(data.crowdVolume);
-        if (Array.isArray(data.customDecks)) {
-          this.customDecks = data.customDecks;
-          this.saveCustomDecks();
-        }
-        if (Array.isArray(data.deletedPresets)) {
-          this.deletedPresetIds = new Set(data.deletedPresets);
-          this.saveDeletedPresets();
-        }
-        if (typeof data.selectedDeckId === 'string') {
-          this.selectedDeckId = data.selectedDeckId;
-          localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
-        }
-        if (data.shopProfile && this.shop) {
-          localStorage.setItem('vobaca_collection_profile_v1', JSON.stringify(data.shopProfile));
-          this.shop.profile = this.shop.loadProfile();
-        }
-        if (data.tournament !== undefined && this.tournamentMgr) {
-          this.activeTournament = data.tournament;
-          this.tournamentMgr.save(this.activeTournament);
-        }
-
-        this.populateLobbyDecks();
-        this.updateCurrencyUI();
-        this.updateCheckInBadge();
-        this.updateSoundButtonUI();
-        this.syncPlayerBadgeAndSpeedUI();
-        this.openSettingsModal();
-        this.toast('Đã khôi phục dữ liệu tài khoản thành công!');
-      } catch {
-        this.toast('Không đọc được tệp sao lưu JSON.', true);
+  async bootstrapAuthSession() {
+    if (!this.authToken) {
+      this.openAuthModal('login');
+      return;
+    }
+    const res = await this.apiCall('/api/account/me', 'GET');
+    if (res.ok && res.account) {
+      this.applyServerAccount(res.account);
+      if (this.shop?.getDailyCheckInState().canClaim) {
+        this.openCheckInModal();
       }
+    } else {
+      this.authToken = '';
+      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+      this.openAuthModal('login', res.status === 401 ? '' : res.error);
+    }
+  }
+
+  setAuthMode(mode) {
+    this.authMode = mode === 'register' ? 'register' : 'login';
+    document.querySelectorAll('#auth-mode-tabs .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.authMode === this.authMode);
+    });
+    const titleEl = document.getElementById('auth-modal-title');
+    const dispField = document.getElementById('auth-displayname-field');
+    const submitBtn = document.getElementById('btn-auth-submit');
+    const errEl = document.getElementById('auth-error-msg');
+    if (titleEl) titleEl.textContent = this.authMode === 'register' ? 'ĐĂNG KÝ' : 'ĐĂNG NHẬP';
+    if (dispField) dispField.classList.toggle('hidden', this.authMode !== 'register');
+    if (submitBtn) submitBtn.textContent = this.authMode === 'register' ? 'TẠO TÀI KHOẢN' : 'ĐĂNG NHẬP';
+    if (errEl) errEl.classList.add('hidden');
+  }
+
+  openAuthModal(mode = 'login', errMsg = '') {
+    this.setAuthMode(mode);
+    const errEl = document.getElementById('auth-error-msg');
+    if (errEl) {
+      errEl.textContent = errMsg || '';
+      errEl.classList.toggle('hidden', !errMsg);
+    }
+    const passEl = document.getElementById('auth-password-input');
+    if (passEl) passEl.value = '';
+    document.getElementById('auth-modal')?.classList.add('show');
+    setTimeout(() => document.getElementById('auth-username-input')?.focus(), 60);
+  }
+
+  async submitAuthForm() {
+    if (this.authBusy) return;
+    const username = (document.getElementById('auth-username-input')?.value || '').trim();
+    const displayName = (document.getElementById('auth-displayname-input')?.value || '').trim();
+    const password = document.getElementById('auth-password-input')?.value || '';
+    const errEl = document.getElementById('auth-error-msg');
+    const btn = document.getElementById('btn-auth-submit');
+
+    const showErr = (msg) => {
+      if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
     };
-    reader.readAsText(file);
+    if (!username || !password) return showErr('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+
+    this.authBusy = true;
+    if (btn) btn.disabled = true;
+    if (errEl) errEl.classList.add('hidden');
+
+    const endpoint = this.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+    const payload = this.authMode === 'register'
+      ? { username, password, displayName: displayName || username }
+      : { username, password };
+    const res = await this.apiCall(endpoint, 'POST', payload);
+
+    this.authBusy = false;
+    if (btn) btn.disabled = false;
+
+    if (!res.ok || !res.token || !res.account) {
+      return showErr(res.error || 'Đăng nhập thất bại.');
+    }
+
+    this.authToken = res.token;
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, this.authToken);
+    this.applyServerAccount(res.account);
+    document.getElementById('auth-modal')?.classList.remove('show');
+    this.toast(this.authMode === 'register' ? `Chào mừng ${this.playerName}!` : `Đã đăng nhập @${res.account.username}`);
+    if (this.shop?.getDailyCheckInState().canClaim) {
+      this.openCheckInModal();
+    }
+  }
+
+  async logoutAccount() {
+    if (this.authToken) {
+      await this.apiCall('/api/auth/logout', 'POST', {});
+    }
+    this.authToken = '';
+    this.authAccount = null;
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    document.getElementById('menu-admin-chip')?.classList.add('hidden');
+    document.getElementById('server-settings-modal')?.classList.remove('show');
+    document.getElementById('admin-modal')?.classList.remove('show');
+    document.getElementById('checkin-modal')?.classList.remove('show');
+    this.openAuthModal('login');
+    this.toast('Đã đăng xuất tài khoản.');
+  }
+
+  applyServerAccount(account) {
+    if (!account) return;
+    this.authAccount = account;
+    this.playerName = account.displayName || account.username || 'Player';
+    localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
+
+    if (this.shop && account.profile) {
+      this.shop.applyServerProfile(account.profile, account.serverDate);
+    }
+    if (Array.isArray(account.customDecks)) {
+      this.customDecks = account.customDecks;
+      this.saveCustomDecks();
+    }
+    if (Array.isArray(account.deletedPresets)) {
+      this.deletedPresetIds = new Set(account.deletedPresets);
+      this.saveDeletedPresets();
+    }
+    if (typeof account.selectedDeckId === 'string') {
+      this.selectedDeckId = account.selectedDeckId;
+      localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+    }
+    if (account.tournament !== undefined && this.tournamentMgr) {
+      this.activeTournament = account.tournament;
+      this.tournamentMgr.save(this.activeTournament);
+    }
+
+    document.getElementById('menu-admin-chip')?.classList.toggle('hidden', account.role !== 'admin');
+    this.populateLobbyDecks();
+    this.updateCurrencyUI();
+    this.updateCheckInBadge();
+    this.syncPlayerBadgeAndSpeedUI();
+  }
+
+  syncAccountMetaToServer() {
+    if (!this.authToken) return;
+    this.apiCall('/api/account/profile', 'POST', {
+      displayName: this.playerName,
+      customDecks: this.customDecks,
+      deletedPresets: [...this.deletedPresetIds],
+      selectedDeckId: this.selectedDeckId,
+      tournament: this.activeTournament,
+    }).catch(() => {});
+  }
+
+  async openAdminModal() {
+    if (this.authAccount?.role !== 'admin') return;
+    document.getElementById('admin-modal')?.classList.add('show');
+    await this.refreshAdminUsers();
+  }
+
+  async refreshAdminUsers() {
+    const listEl = document.getElementById('admin-user-list');
+    if (listEl) listEl.innerHTML = '<div class="room-list-empty">Đang tải danh sách tài khoản...</div>';
+    const res = await this.apiCall('/api/admin/users', 'GET');
+    if (!res.ok) {
+      if (listEl) listEl.innerHTML = `<div class="room-list-empty">${this.escapeHtml(res.error || 'Lỗi tải dữ liệu.')}</div>`;
+      return;
+    }
+    this.adminUsers = res.users || [];
+    this.renderAdminUsers();
+  }
+
+  renderAdminUsers() {
+    const listEl = document.getElementById('admin-user-list');
+    if (!listEl) return;
+    if (this.adminUsers.length === 0) {
+      listEl.innerHTML = '<div class="room-list-empty">Chưa có tài khoản nào.</div>';
+      document.getElementById('admin-editor-bar')?.classList.add('hidden');
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const u of this.adminUsers) {
+      const row = document.createElement('div');
+      row.className = 'admin-user-row' + (u.id === this.adminSelectedUserId ? ' is-selected' : '');
+      row.innerHTML = `
+        <div class="admin-user-id">
+          ${u.role === 'admin' ? '<span class="admin-role-tag">ADMIN</span>' : ''}
+          <strong>@${this.escapeHtml(u.username)}</strong>
+          <span>${this.escapeHtml(u.displayName)}</span>
+        </div>
+        <span class="admin-stat-coin">${Number(u.coins).toLocaleString('vi-VN')} C</span>
+        <span class="admin-stat-dust">${Number(u.dust).toLocaleString('vi-VN')} Bụi</span>
+        <span class="admin-stat-meta">${u.uniqueCards} thẻ</span>
+        <span class="admin-stat-meta">ĐD ${u.checkinStreak}/7</span>
+      `;
+      row.addEventListener('click', () => this.selectAdminUser(u.id));
+      listEl.appendChild(row);
+    }
+    const sel = this.adminUsers.find((x) => x.id === this.adminSelectedUserId);
+    if (sel) this.syncAdminEditorBar(sel);
+    else document.getElementById('admin-editor-bar')?.classList.add('hidden');
+  }
+
+  selectAdminUser(id) {
+    this.adminSelectedUserId = id;
+    this.renderAdminUsers();
+  }
+
+  syncAdminEditorBar(u) {
+    const bar = document.getElementById('admin-editor-bar');
+    if (!bar) return;
+    bar.classList.remove('hidden');
+    const lbl = document.getElementById('admin-selected-user');
+    if (lbl) lbl.textContent = `@${u.username} (${u.displayName})`;
+    const cInp = document.getElementById('admin-coins-input');
+    const dInp = document.getElementById('admin-dust-input');
+    if (cInp) cInp.value = String(u.coins);
+    if (dInp) dInp.value = String(u.dust);
+    const delBtn = document.getElementById('btn-admin-delete-user');
+    if (delBtn) delBtn.disabled = u.id === this.authAccount?.id;
+  }
+
+  async runAdminCurrencyAction(action) {
+    if (!this.adminSelectedUserId) return;
+    const coins = Number(document.getElementById('admin-coins-input')?.value);
+    const dust = Number(document.getElementById('admin-dust-input')?.value);
+    const res = await this.apiCall(`/api/admin/users/${this.adminSelectedUserId}`, 'POST', { action, coins, dust });
+    if (!res.ok) return this.toast(res.error || 'Thao tác thất bại.', true);
+    if (res.selfAccount) this.applyServerAccount(res.selfAccount);
+    await this.refreshAdminUsers();
+    this.toast(action === 'set_currency' ? 'Đã đặt lại số dư!' : 'Đã cộng thêm số dư!');
+  }
+
+  async runAdminSimpleAction(action, okMsg) {
+    if (!this.adminSelectedUserId) return;
+    const res = await this.apiCall(`/api/admin/users/${this.adminSelectedUserId}`, 'POST', { action });
+    if (!res.ok) return this.toast(res.error || 'Thao tác thất bại.', true);
+    if (res.selfAccount) this.applyServerAccount(res.selfAccount);
+    await this.refreshAdminUsers();
+    this.toast(okMsg);
+  }
+
+  async runAdminResetPassword() {
+    if (!this.adminSelectedUserId) return;
+    const newPassword = window.prompt('Nhập mật khẩu mới (tối thiểu 4 ký tự):');
+    if (!newPassword || newPassword.length < 4) return;
+    const res = await this.apiCall(`/api/admin/users/${this.adminSelectedUserId}`, 'POST', { action: 'reset_password', newPassword });
+    if (!res.ok) return this.toast(res.error || 'Đổi mật khẩu thất bại.', true);
+    this.toast('Đã đổi mật khẩu và đăng xuất các phiên cũ!');
+  }
+
+  async deleteSelectedAdminUser() {
+    if (!this.adminSelectedUserId) return;
+    const u = this.adminUsers.find((x) => x.id === this.adminSelectedUserId);
+    if (!u || !window.confirm(`Xóa vĩnh viễn tài khoản @${u.username}?`)) return;
+    const res = await this.apiCall(`/api/admin/users/${this.adminSelectedUserId}`, 'DELETE');
+    if (!res.ok) return this.toast(res.error || 'Xóa thất bại.', true);
+    this.adminSelectedUserId = null;
+    await this.refreshAdminUsers();
+    this.toast(`Đã xóa @${u.username}.`);
   }
 
   validatePlayableDeck(deckObj) {
@@ -1140,12 +1342,16 @@ class VobacaApp {
     this.startLocalMatch(opp.deck.id, `GIẢI · ${badge}`);
   }
 
-  claimTournamentFreePromoPack() {
-    if (!this.shop || !this.activeTournament?.freePromoPending) return;
-    const res = this.shop.openFreePromoPack();
-    if (!res.ok) return this.toast(res.error, true);
-    this.activeTournament.freePromoPending = false;
-    this.tournamentMgr.save(this.activeTournament);
+  async claimTournamentFreePromoPack() {
+    if (!this.shop || !this.activeTournament?.freePromoPending || this.shopBusy) return;
+    this.shopBusy = true;
+    await this.apiCall('/api/account/profile', 'POST', { tournament: this.activeTournament });
+    const apiRes = await this.apiCall('/api/shop/free-promo', 'POST', {});
+    this.shopBusy = false;
+    if (!apiRes.ok || !apiRes.packResult) return this.toast(apiRes.error || 'Không mở được Promo Pack.', true);
+    if (apiRes.account) this.applyServerAccount(apiRes.account);
+    const res = this.shop.hydrateServerPackResult(apiRes.packResult, 0, true);
+    if (!res) return;
     this.renderTournamentBracket();
 
     document.getElementById('bot-setup-modal')?.classList.remove('show');
@@ -1867,6 +2073,7 @@ class VobacaApp {
         this.clearPackFlipTimers();
         document.getElementById('shop-modal')?.classList.remove('show');
         document.getElementById('checkin-modal')?.classList.remove('show');
+        document.getElementById('admin-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
         if (document.getElementById('online-modal')?.classList.contains('show')) {
@@ -2549,8 +2756,15 @@ class VobacaApp {
           tourPrize = out.prize;
           const setBonus = mySets * 30;
           const totalCoins = (tourPrize ? tourPrize.coins : 0) + setBonus + (tourPrize ? 0 : 80);
-          this.shop.awardCoins(totalCoins);
-          this.updateCurrencyUI();
+          this.syncAccountMetaToServer();
+          this.apiCall('/api/account/match-reward', 'POST', {
+            won: isVictory,
+            mySets,
+            playMode: 'bot',
+            tourCoins: tourPrize ? tourPrize.coins : 80,
+          }).then((r) => {
+            if (r.ok && r.account) this.applyServerAccount(r.account);
+          });
 
           const totEl = document.getElementById('match-reward-total');
           const detEl = document.getElementById('match-reward-detail');
@@ -2563,13 +2777,22 @@ class VobacaApp {
             if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''})`;
           }
         } else {
-          const rw = this.shop.awardMatchCoins({ won: isVictory, mySets, playMode: this.playMode });
-          this.updateCurrencyUI();
+          const isOnline = this.playMode === 'online';
+          const base = isOnline ? (isVictory ? 250 : 100) : (isVictory ? 150 : 60);
+          const setBonus = Math.max(0, Number(mySets) || 0) * 30;
+          const total = base + setBonus;
+          this.apiCall('/api/account/match-reward', 'POST', {
+            won: isVictory,
+            mySets,
+            playMode: this.playMode,
+          }).then((r) => {
+            if (r.ok && r.account) this.applyServerAccount(r.account);
+          });
           const totEl = document.getElementById('match-reward-total');
           const detEl = document.getElementById('match-reward-detail');
-          if (totEl) totEl.textContent = `+${rw.total.toLocaleString('vi-VN')} VB COIN`;
-          const parts = [`${isVictory ? 'Thắng' : 'Hoàn thành'} ${this.playMode === 'online' ? 'Online' : 'Bot'} +${rw.base}`];
-          if (rw.setBonus > 0) parts.push(`${mySets} Set +${rw.setBonus}`);
+          if (totEl) totEl.textContent = `+${total.toLocaleString('vi-VN')} VB COIN`;
+          const parts = [`${isVictory ? 'Thắng' : 'Hoàn thành'} ${isOnline ? 'Online' : 'Bot'} +${base}`];
+          if (setBonus > 0) parts.push(`${mySets} Set +${setBonus}`);
           if (detEl) detEl.textContent = parts.join(' · ');
         }
       }
@@ -3327,29 +3550,34 @@ class VobacaApp {
     this.updateCheckInBadge();
   }
 
-  handleClaimDailyCheckIn() {
-    if (!this.shop) return;
-    const res = this.shop.claimDailyCheckIn();
-    if (!res.ok) return this.toast(res.error, true);
+  async handleClaimDailyCheckIn() {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/checkin', 'POST', {});
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể điểm danh.', true);
 
+    if (res.account) this.applyServerAccount(res.account);
     if (res.day === 7) this.sfx.playCardFlip(3);
     else this.sfx.playCraftDust();
 
-    this.updateCurrencyUI();
     this.renderCheckInModal();
 
-    const r = res.reward;
+    const r = res.reward || {};
     const parts = [];
     if (r.coins > 0) parts.push(`+${r.coins.toLocaleString('vi-VN')} VB Coin`);
     if (r.dust > 0) parts.push(`+${r.dust.toLocaleString('vi-VN')} Bụi`);
     if (r.promoPack) parts.push('+1 Promo Pack');
     this.toast(`Điểm danh Ngày ${res.day}: ${parts.join(' · ')}!`);
 
-    if (res.promoPackResult?.ok) {
-      document.getElementById('checkin-modal')?.classList.remove('show');
-      this.clearPackFlipTimers();
-      document.getElementById('shop-modal')?.classList.add('show');
-      this.beginPackSession(res.promoPackResult);
+    if (res.promoPack) {
+      const hydrated = this.shop.hydrateServerPackResult(res.promoPack, 0, true);
+      if (hydrated) {
+        document.getElementById('checkin-modal')?.classList.remove('show');
+        this.clearPackFlipTimers();
+        document.getElementById('shop-modal')?.classList.add('show');
+        this.beginPackSession(hydrated);
+      }
     }
   }
 
@@ -3402,10 +3630,15 @@ class VobacaApp {
     }
   }
 
-  startPurchaseAndOpen(productId, isBox) {
-    if (!this.shop) return;
-    const res = this.shop.buyProduct(productId, isBox);
-    if (!res.ok) return this.toast(res.error, true);
+  async startPurchaseAndOpen(productId, isBox) {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const apiRes = await this.apiCall('/api/shop/buy', 'POST', { productId, isBox });
+    this.shopBusy = false;
+    if (!apiRes.ok || !apiRes.packResult) return this.toast(apiRes.error || 'Mua gói thất bại.', true);
+    if (apiRes.account) this.applyServerAccount(apiRes.account);
+    const res = this.shop.hydrateServerPackResult(apiRes.packResult, apiRes.cost, false);
+    if (!res) return;
     this.clearPackFlipTimers();
     this.updateCurrencyUI();
     this.beginPackSession(res);
@@ -3733,12 +3966,15 @@ class VobacaApp {
     this.packFlipTimers = [];
   }
 
-  handleDismantleExcess() {
-    if (!this.shop) return;
-    const res = this.shop.dismantleAllExcess(4);
+  async handleDismantleExcess() {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/shop/dismantle-excess', 'POST', {});
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không tách được thẻ dư.', true);
     if (res.cardsCount <= 0) return this.toast('Không có thẻ nào dư quá 4 bản.');
+    if (res.account) this.applyServerAccount(res.account);
     this.sfx.playCraftDust();
-    this.updateCurrencyUI();
     if (document.getElementById('deck-builder-modal')?.classList.contains('show')) {
       this.renderDeckBuilderPool();
       if (this.dbPreviewCard) this.updateDeckBuilderCraftBar(this.dbPreviewCard);
@@ -3788,20 +4024,24 @@ class VobacaApp {
     }
   }
 
-  craftCardById(cardId) {
-    if (!cardId || !this.shop) return;
-    const res = this.shop.craftCard(cardId);
-    if (!res.ok) return this.toast(res.error, true);
+  async craftCardById(cardId) {
+    if (!cardId || !this.shop || this.shopBusy) return;
+    const card = this.cardMap.get(cardId);
+    if (!card) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/shop/craft', 'POST', { cardId });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Chế tạo thất bại.', true);
+    if (res.account) this.applyServerAccount(res.account);
     this.sfx.playCraftDust();
-    this.updateCurrencyUI();
-    this.dbPreviewCard = res.card;
-    this.updateDeckBuilderCraftBar(res.card);
+    this.dbPreviewCard = card;
+    this.updateDeckBuilderCraftBar(card);
     const grid = document.getElementById('collection-cards');
     const prevScroll = grid ? grid.scrollTop : 0;
     this.renderDeckBuilderPool();
     if (grid) grid.scrollTop = prevScroll;
     this.renderDeckBuilderList();
-    this.toast(`Đã chế tạo “${this.getDisplayName(res.card)}” (-${res.cost} Bụi)!`);
+    this.toast(`Đã chế tạo “${this.getDisplayName(card)}” (-${res.totalCost} Bụi)!`);
   }
 
   bindDeckBuilderEvents() {
@@ -3815,21 +4055,24 @@ class VobacaApp {
       if (!this.dbPreviewCard) return;
       this.craftCardById(this.dbPreviewCard.cardId);
     });
-    document.getElementById('btn-db-dismantle-card')?.addEventListener('click', () => {
-      if (!this.dbPreviewCard || !this.shop) return;
-      const usage = this.getMaxCardUsageAcrossDecks(this.dbPreviewCard.cardId);
-      const owned = this.shop.getOwnedCount(this.dbPreviewCard.cardId);
+    document.getElementById('btn-db-dismantle-card')?.addEventListener('click', async () => {
+      if (!this.dbPreviewCard || !this.shop || this.shopBusy) return;
+      const card = this.dbPreviewCard;
+      const usage = this.getMaxCardUsageAcrossDecks(card.cardId);
+      const owned = this.shop.getOwnedCount(card.cardId);
       if (owned <= usage.count && usage.deckName) {
         return this.toast(`Thẻ đang dùng ${usage.count} bản trong “${usage.deckName}”.`, true);
       }
-      const res = this.shop.dismantleCard(this.dbPreviewCard.cardId, usage.count);
-      if (!res.ok) return this.toast(res.error, true);
+      this.shopBusy = true;
+      const res = await this.apiCall('/api/shop/dismantle', 'POST', { cardId: card.cardId, minKeep: usage.count });
+      this.shopBusy = false;
+      if (!res.ok) return this.toast(res.error || 'Tách thẻ thất bại.', true);
+      if (res.account) this.applyServerAccount(res.account);
       this.sfx.playCraftDust();
-      this.updateCurrencyUI();
-      this.updateDeckBuilderCraftBar(this.dbPreviewCard);
+      this.updateDeckBuilderCraftBar(card);
       this.renderDeckBuilderPool();
       this.renderDeckBuilderList();
-      this.toast(`Đã tách 1 “${this.getDisplayName(res.card)}” (+${res.dustGained} Bụi)!`);
+      this.toast(`Đã tách 1 “${this.getDisplayName(card)}” (+${res.dustGained} Bụi)!`);
     });
     document.getElementById('btn-db-craft-missing')?.addEventListener('click', () => this.craftAllMissingInDeck());
     document.getElementById('db-load-select')?.addEventListener('change', (e) => {
@@ -4144,28 +4387,28 @@ class VobacaApp {
     btn.textContent = `Chế tạo thiếu (${totalCards} · ${totalDust.toLocaleString('vi-VN')} Bụi)`;
   }
 
-  craftAllMissingInDeck() {
-    if (!this.shop) return;
+  async craftAllMissingInDeck() {
+    if (!this.shop || this.shopBusy) return;
     const { items, totalCards, totalDust } = this.getMissingCardsInDeck();
     if (totalCards <= 0) return;
     const dust = this.shop.getDust();
     if (dust < totalDust) {
       return this.toast(`Cần ${totalDust.toLocaleString('vi-VN')} Bụi để chế tạo ${totalCards} thẻ thiếu (hiện có ${dust.toLocaleString('vi-VN')}).`, true);
     }
-    for (const { card, missing } of items) {
-      for (let i = 0; i < missing; i++) {
-        this.shop.craftCard(card.cardId);
-      }
-    }
+    this.shopBusy = true;
+    const payload = items.map(({ card, missing }) => ({ cardId: card.cardId, count: missing }));
+    const res = await this.apiCall('/api/shop/craft', 'POST', { items: payload });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Chế tạo thẻ thiếu thất bại.', true);
+    if (res.account) this.applyServerAccount(res.account);
     this.sfx.playCraftDust();
-    this.updateCurrencyUI();
     if (this.dbPreviewCard) this.updateDeckBuilderCraftBar(this.dbPreviewCard);
     const grid = document.getElementById('collection-cards');
     const prevScroll = grid ? grid.scrollTop : 0;
     this.renderDeckBuilderPool();
     if (grid) grid.scrollTop = prevScroll;
     this.renderDeckBuilderList();
-    this.toast(`Đã chế tạo ${totalCards} thẻ thiếu (-${totalDust.toLocaleString('vi-VN')} Bụi)!`);
+    this.toast(`Đã chế tạo ${res.totalCards} thẻ thiếu (-${res.totalCost.toLocaleString('vi-VN')} Bụi)!`);
   }
 
   renderDeckBuilderList() {
@@ -4279,6 +4522,7 @@ class VobacaApp {
     }
     this.saveCustomDecks();
     localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+    this.syncAccountMetaToServer();
     this.populateLobbyDecks();
     document.getElementById('deck-builder-modal').classList.remove('show');
     this.toast(`Đã lưu deck “${name}”!`);
@@ -4300,6 +4544,7 @@ class VobacaApp {
     const remaining = this.getAllDecks();
     this.selectedDeckId = remaining[0]?.id || 'new';
     localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+    this.syncAccountMetaToServer();
     this.populateLobbyDecks();
     document.getElementById('deck-builder-modal').classList.remove('show');
     this.toast('Đã xóa deck!');

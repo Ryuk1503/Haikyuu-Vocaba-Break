@@ -14,6 +14,11 @@ bindings = [
   { name = "GAME_ROOM", class_name = "GameRoomDO" }
 ]
 
+[[d1_databases]]
+binding = "DB"
+database_name = "haikyuu-vobaca-db"
+database_id = "0925f90f-bff8-40a8-85e4-03270320d7f7"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LobbyDO", "GameRoomDO"]

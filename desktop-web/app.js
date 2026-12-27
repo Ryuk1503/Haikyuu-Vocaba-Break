@@ -650,19 +650,25 @@ class VobacaApp {
         this.sendWs({ type: 'syncFullState', state: this.state });
         this.openGameScreen(`ONLINE #${this.roomId}`);
         this.renderBoard();
+        if (this.state.hands[1]?.[0]) this.renderCardScout(this.state.hands[1][0], 'preview');
       }
     } else if (msg.type === 'autoActionRelay') {
       if (this.myPlayer === 1 && this.state) {
-        this.engine.applyAction(this.state, msg.action);
+        this.applyActionWithVfx(msg.action);
         this.sendWs({ type: 'syncFullState', state: this.state });
-        this.renderBoard();
       }
     } else if (msg.type === 'fullStateSync') {
+      // Host (P1) owns the authoritative unsanitized match state; only accept fullStateSync on reconnect (when this.state is null)
+      if (this.myPlayer === 1 && this.state) return;
       document.getElementById('online-modal')?.classList.remove('show');
       this.state = msg.state;
       this.playerNames = msg.state.playerNames || this.playerNames;
       this.openGameScreen(`ONLINE #${this.roomId}`);
       this.renderBoard();
+      if (!this.currentPreviewCard) {
+        const firstCard = (this.state.hands?.[this.myPlayer] || []).find((c) => c && !c.hidden);
+        if (firstCard) this.renderCardScout(firstCard, 'preview');
+      }
     } else if (msg.type === 'chat') {
       if (!document.getElementById('game-screen')?.classList.contains('hidden')) {
         this.appendChat(msg.sender, msg.text, 'chat');

@@ -254,7 +254,7 @@ export class GameRoomDO extends DurableObject {
     if (room.started && room.autoState) {
       server.send(JSON.stringify({
         type: 'fullStateSync',
-        state: this.sanitizeForPlayer(room.autoState, playerNumber),
+        state: playerNumber === 1 ? room.autoState : this.sanitizeForPlayer(room.autoState, playerNumber),
       }));
     }
     return new Response(null, { status: 101, webSocket: client });
@@ -326,7 +326,7 @@ export class GameRoomDO extends DurableObject {
       await this.saveRoomData(room);
       for (const sock of this.ctx.getWebSockets()) {
         const m = sock.deserializeAttachment() || {};
-        if (!m.playerNumber) continue;
+        if (!m.playerNumber || m.playerNumber === 1) continue;
         try {
           sock.send(JSON.stringify({
             type: 'fullStateSync',

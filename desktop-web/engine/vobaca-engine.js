@@ -912,6 +912,7 @@ export class VobacaEngine {
 
       if (meta.nextPlayer) {
         const np = meta.nextPlayer;
+        state.turnPlayer = np;
         this.pushPrompt(state, {
           id: uid(),
           kind: 'selectCards',

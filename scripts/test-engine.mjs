@@ -203,16 +203,53 @@ engine.applyAction(bState, { type: 'playCard', cardUniqueId: 'bok-2' });
 if (bState.pendingPrompt !== null || engine.getCardStat(bState, 1, bState.zones[1].attack, 'attack', 'attack') !== 0) {
   throw new Error('Bokuto should NOT trigger when Guts becomes 4 (even) after entering!');
 }
-// Test 6: Opening Coin Toss (Sấp/Ngửa) -> Winner serves first & enters Mulligan
-const coinState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: true, coinToss: true, coinGuesser: 1 });
-if (coinState.phase !== 'coin_toss' || coinState.pendingPrompt?.mode !== 'coin_toss' || coinState.pendingPrompt.player !== 1) {
-  throw new Error('Opening coin toss prompt did not initialize!');
+// Test 6: Opening Coin Toss (Sấp/Ngửa) + Full 2-Player Online Mulligan Sync (both first & second player swap cards!)
+const sanitizeForPlayer = (state, viewer) => {
+  const opp = viewer === 1 ? 2 : 1;
+  const copy = JSON.parse(JSON.stringify(state));
+  if (Array.isArray(copy.hands?.[opp])) copy.hands[opp] = copy.hands[opp].map(() => ({ hidden: true }));
+  if (Array.isArray(copy.decks?.[opp])) copy.decks[opp] = { count: copy.decks[opp].length };
+  if (Array.isArray(copy.scores?.[1])) copy.scores[1] = copy.scores[1].map(() => ({ hidden: true }));
+  if (Array.isArray(copy.scores?.[2])) copy.scores[2] = copy.scores[2].map(() => ({ hidden: true }));
+  if (copy.pendingPrompt && copy.pendingPrompt.player !== viewer && Array.isArray(copy.pendingPrompt.candidates)) {
+    copy.pendingPrompt.candidates = [];
+  }
+  return copy;
+};
+const coinState = engine.createMatch(testDeck, testDeck, { 1: 'Ryuk', 2: 'rjku' }, 2, { mulligan: true, coinToss: true, coinGuesser: 2 });
+if (coinState.phase !== 'coin_toss' || coinState.pendingPrompt?.mode !== 'coin_toss' || coinState.pendingPrompt.player !== 2) {
+  throw new Error('Opening coin toss prompt did not initialize for P2!');
+}
+// P2 sees real 6 cards & artwork after sanitization
+const p2InitView = sanitizeForPlayer(coinState, 2);
+if (p2InitView.hands[2].some((c) => c.hidden || !c.artwork) || !p2InitView.hands[1].every((c) => c.hidden)) {
+  throw new Error('P2 sanitized initial view corrupted P2 hand or leaked P1 hand!');
 }
 engine.applyAction(coinState, { type: 'resolvePrompt', choice: 'heads' });
-if (!coinState.lastCoinToss || coinState.servingPlayer !== coinState.lastCoinToss.winner || coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== coinState.lastCoinToss.winner) {
-  throw new Error('Opening coin toss did not set winner & advance to mulligan!');
+const firstP = coinState.lastCoinToss.winner;
+const secondP = firstP === 1 ? 2 : 1;
+if (coinState.servingPlayer !== firstP || coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== firstP) {
+  throw new Error('Opening coin toss did not set winner & advance to first player mulligan!');
 }
-console.log('PASS: Recall-removed, Interval Guts, Always-Show Peek, Disabled Branch, [Stuffed (5)], Bokuto Odd-Guts, Event Timing, and Opening Coin Toss passed!');
+// First player swaps 2 cards -> MUST advance to second player mulligan with all 6 real candidates!
+const pFirstView = sanitizeForPlayer(coinState, firstP);
+if (pFirstView.pendingPrompt.candidates.length !== 6 || pFirstView.pendingPrompt.candidates.some((c) => c.hidden || !c.artwork)) {
+  throw new Error('First player mulligan candidates missing artwork!');
+}
+engine.applyAction(coinState, { type: 'resolvePrompt', selectedIds: [coinState.hands[firstP][0].uniqueId, coinState.hands[firstP][1].uniqueId] });
+if (coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== secondP || coinState.turnPlayer !== secondP) {
+  throw new Error('Second player did NOT receive mulligan after first player swapped!');
+}
+const pSecondView = sanitizeForPlayer(coinState, secondP);
+if (pSecondView.pendingPrompt.candidates.length !== 6 || pSecondView.pendingPrompt.candidates.some((c) => c.hidden || !c.artwork)) {
+  throw new Error('Second player mulligan candidates missing artwork!');
+}
+// Second player swaps 1 card -> MUST advance cleanly to serve phase with servingPlayer === firstP!
+engine.applyAction(coinState, { type: 'resolvePrompt', selectedIds: [coinState.hands[secondP][0].uniqueId] });
+if (coinState.phase !== 'serve' || coinState.pendingPrompt !== null || coinState.turnPlayer !== firstP || coinState.hands[1].length !== 6 || coinState.hands[2].length !== 6) {
+  throw new Error('Mulligan did not cleanly finish into Serve phase!');
+}
+console.log('PASS: Recall-removed, Interval Guts, Always-Show Peek, Disabled Branch, [Stuffed (5)], Bokuto Odd-Guts, Event Timing, Opening Coin Toss, and 2-Player Online Mulligan Sync passed!');
 
 // Stress Test: 30 full Bot-vs-Bot matches
 const decks = [

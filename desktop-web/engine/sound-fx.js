@@ -6,22 +6,63 @@
  */
 
 const SOUND_STORAGE_KEY = 'vobaca_sound_enabled';
+const SFX_VOL_KEY = 'vobaca_sfx_volume';
+const CROWD_VOL_KEY = 'vobaca_crowd_volume';
+const BASE_AMBIENCE_VOL = 0.13;
 
 export class SoundFX {
   constructor() {
     this.ctx = null;
+    this.sfxMasterGain = null;
     const saved = localStorage.getItem(SOUND_STORAGE_KEY);
     this.enabled = saved === null ? true : saved === 'true';
+    const savedSfx = Number(localStorage.getItem(SFX_VOL_KEY));
+    const savedCrowd = Number(localStorage.getItem(CROWD_VOL_KEY));
+    this.sfxVolume = Number.isFinite(savedSfx) && localStorage.getItem(SFX_VOL_KEY) !== null ? Math.max(0, Math.min(100, Math.round(savedSfx))) : 100;
+    this.crowdVolume = Number.isFinite(savedCrowd) && localStorage.getItem(CROWD_VOL_KEY) !== null ? Math.max(0, Math.min(100, Math.round(savedCrowd))) : 100;
     this.noiseBuffer = null;
 
     // Bundled real stadium audio assets (embedded inside Tauri .exe & web build)
     this.ambienceWanted = false;
-    this.ambienceTargetVol = 0.13;
+    this.ambienceTargetVol = BASE_AMBIENCE_VOL * (this.crowdVolume / 100);
     this.ambienceAudio = null;
     this.ambienceFadeRaf = null;
     this.activeCelebrations = [];
     this.celebrationTimers = [];
     this.unlockBound = false;
+  }
+
+  getSfxVolume() {
+    return this.sfxVolume;
+  }
+
+  setSfxVolume(pct) {
+    this.sfxVolume = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    localStorage.setItem(SFX_VOL_KEY, String(this.sfxVolume));
+    if (this.sfxMasterGain && this.ctx) {
+      this.sfxMasterGain.gain.setValueAtTime(this.sfxVolume / 100, this.ctx.currentTime);
+    }
+  }
+
+  getCrowdVolume() {
+    return this.crowdVolume;
+  }
+
+  setCrowdVolume(pct) {
+    this.crowdVolume = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    localStorage.setItem(CROWD_VOL_KEY, String(this.crowdVolume));
+    this.ambienceTargetVol = BASE_AMBIENCE_VOL * (this.crowdVolume / 100);
+    if (this.ambienceTargetVol <= 0.0005) {
+      this.pauseAmbienceImmediate();
+      this.stopCelebrations();
+    } else if (this.enabled && this.ambienceWanted) {
+      if (this.ambienceAudio && !this.ambienceAudio.paused) {
+        if (this.ambienceFadeRaf) { this.ambienceFadeRaf(); this.ambienceFadeRaf = null; }
+        this.ambienceAudio.volume = this.ambienceTargetVol;
+      } else {
+        this.resumeAmbiencePlayback();
+      }
+    }
   }
 
   isEnabled() {
@@ -46,12 +87,19 @@ export class SoundFX {
   }
 
   ensureContext() {
-    if (!this.enabled) return null;
+    if (!this.enabled || this.sfxVolume <= 0) return null;
     try {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
+      }
+      if (!this.sfxMasterGain && this.ctx) {
+        this.sfxMasterGain = this.ctx.createGain();
+        this.sfxMasterGain.gain.value = this.sfxVolume / 100;
+        this.sfxMasterGain.connect(this.ctx.destination);
+      } else if (this.sfxMasterGain) {
+        this.sfxMasterGain.gain.value = this.sfxVolume / 100;
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -82,7 +130,7 @@ export class SoundFX {
     osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
     gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.sfxMasterGain);
     osc.start(now);
     osc.stop(now + 0.055);
   }
@@ -106,7 +154,7 @@ export class SoundFX {
     gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
 
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.sfxMasterGain);
     src.start(now);
     src.stop(now + 0.09);
   }
@@ -125,7 +173,7 @@ export class SoundFX {
     osc.frequency.exponentialRampToValueAtTime(52, now + 0.095);
     gOsc.gain.setValueAtTime(0.32, now);
     gOsc.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    osc.connect(gOsc).connect(ctx.destination);
+    osc.connect(gOsc).connect(this.sfxMasterGain);
     osc.start(now);
     osc.stop(now + 0.12);
 
@@ -140,7 +188,7 @@ export class SoundFX {
       const gN = ctx.createGain();
       gN.gain.setValueAtTime(0.22, now);
       gN.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-      src.connect(filter).connect(gN).connect(ctx.destination);
+      src.connect(filter).connect(gN).connect(this.sfxMasterGain);
       src.start(now);
       src.stop(now + 0.06);
     }
@@ -161,7 +209,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(0.11, t + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.sfxMasterGain);
       osc.start(t);
       osc.stop(t + 0.17);
     });
@@ -180,7 +228,7 @@ export class SoundFX {
     osc.frequency.exponentialRampToValueAtTime(78, now + 0.12);
     gOsc.gain.setValueAtTime(0.38, now);
     gOsc.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(gOsc).connect(ctx.destination);
+    osc.connect(gOsc).connect(this.sfxMasterGain);
     osc.start(now);
     osc.stop(now + 0.15);
 
@@ -194,7 +242,7 @@ export class SoundFX {
       const gN = ctx.createGain();
       gN.gain.setValueAtTime(0.32, now);
       gN.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      src.connect(filter).connect(gN).connect(ctx.destination);
+      src.connect(filter).connect(gN).connect(this.sfxMasterGain);
       src.start(now);
       src.stop(now + 0.075);
     }
@@ -214,7 +262,7 @@ export class SoundFX {
     impact.frequency.exponentialRampToValueAtTime(42, now + 0.16);
     gImp.gain.setValueAtTime(kind === 'block' ? 0.42 : 0.28, now);
     gImp.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    impact.connect(gImp).connect(ctx.destination);
+    impact.connect(gImp).connect(this.sfxMasterGain);
     impact.start(now);
     impact.stop(now + 0.19);
 
@@ -234,7 +282,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(kind === 'block' ? 0.08 : 0.1, t + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.connect(filter).connect(gain).connect(this.sfxMasterGain);
       osc.start(t);
       osc.stop(t + 0.27);
     });
@@ -255,7 +303,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(0.1, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.sfxMasterGain);
       osc.start(t);
       osc.stop(t + 0.21);
     });
@@ -291,7 +339,7 @@ export class SoundFX {
 
     osc1.connect(master);
     osc2.connect(master);
-    master.connect(ctx.destination);
+    master.connect(this.sfxMasterGain);
 
     osc1.start(now);
     osc2.start(now);
@@ -351,7 +399,7 @@ export class SoundFX {
 
   resumeAmbiencePlayback() {
     const a = this.ensureAmbienceAudio();
-    if (!a || !this.enabled || !this.ambienceWanted) return;
+    if (!a || !this.enabled || !this.ambienceWanted || this.ambienceTargetVol <= 0.0005) return;
     if (this.ambienceFadeRaf) { this.ambienceFadeRaf(); this.ambienceFadeRaf = null; }
     const p = a.play();
     if (p && typeof p.then === 'function') {
@@ -408,11 +456,12 @@ export class SoundFX {
   }
 
   playAudioClip(src, { volume = 0.42, maxDurationMs = 5000, fadeOutMs = 900, delayMs = 0 } = {}) {
-    if (!this.enabled || typeof Audio === 'undefined') return;
+    const scaledVol = volume * (this.crowdVolume / 100);
+    if (!this.enabled || scaledVol <= 0.001 || typeof Audio === 'undefined') return;
     const launch = () => {
-      if (!this.enabled) return;
+      if (!this.enabled || this.crowdVolume <= 0) return;
       const audio = new Audio(src);
-      audio.volume = volume;
+      audio.volume = Math.min(1, scaledVol);
       const entry = { audio, cancelFade: null };
       this.activeCelebrations.push(entry);
       const p = audio.play();
@@ -491,7 +540,7 @@ export class SoundFX {
     gain.gain.linearRampToValueAtTime(0.32, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.sfxMasterGain);
     src.start(now);
     src.stop(now + dur + 0.02);
   }
@@ -519,7 +568,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(tier >= 4 ? 0.14 : 0.11, t + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.001, t + (tier >= 4 ? 0.42 : 0.25));
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.sfxMasterGain);
       osc.start(t);
       osc.stop(t + (tier >= 4 ? 0.44 : 0.27));
     });
@@ -539,7 +588,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(0.11, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.sfxMasterGain);
       osc.start(t);
       osc.stop(t + 0.19);
     });

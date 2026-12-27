@@ -450,7 +450,10 @@
                         <div class="db-card-grid" id="collection-cards"></div>
                     </div>
                     <div class="db-pane db-pane-deck">
-                        <div class="db-pane-title">Deck hiện tại</div>
+                        <div class="db-pane-title">
+                            <span>Deck hiện tại</span>
+                            <button type="button" class="btn btn-primary btn-xs hidden" id="btn-db-craft-missing"></button>
+                        </div>
                         <div class="db-deck-list" id="deck-cards"></div>
                     </div>
                 </div>
@@ -519,23 +522,50 @@
                 <button type="button" class="panel-close-btn" id="btn-close-server-modal">Đóng</button>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill">
-                <div class="menu-window-stack">
-                    <div class="settings-field">
-                        <label class="settings-label" for="player-name-input">Tên người chơi</label>
-                        <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+                <div class="menu-window-stack settings-compact-stack">
+                    <div class="settings-grid-2">
+                        <div class="settings-field">
+                            <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                            <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+                        </div>
+                        <div class="settings-field">
+                            <label class="settings-label">Tốc độ Bot AI mặc định</label>
+                            <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
+                                <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
+                                <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
+                                <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="settings-field">
-                        <label class="settings-label">Tốc độ Bot AI mặc định</label>
-                        <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
-                            <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
-                            <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
-                            <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+                    <div class="settings-grid-2">
+                        <div class="settings-field">
+                            <div class="settings-label-row">
+                                <label class="settings-label" for="settings-sfx-volume">Âm lượng hiệu ứng (SFX)</label>
+                                <span class="settings-vol-val" id="settings-sfx-vol-val">100%</span>
+                            </div>
+                            <input type="range" id="settings-sfx-volume" class="settings-range" min="0" max="100" step="5" value="100">
+                        </div>
+                        <div class="settings-field">
+                            <div class="settings-label-row">
+                                <label class="settings-label" for="settings-crowd-volume">Âm lượng khán đài</label>
+                                <span class="settings-vol-val" id="settings-crowd-vol-val">100%</span>
+                            </div>
+                            <input type="range" id="settings-crowd-volume" class="settings-range" min="0" max="100" step="5" value="100">
                         </div>
                     </div>
                     <div class="settings-field">
                         <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
                         <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
-                        <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
+                    </div>
+                    <div class="settings-field">
+                        <div class="settings-save-row">
+                            <span class="settings-label">Dữ liệu tài khoản (Web ↔ App)</span>
+                            <div class="settings-save-actions">
+                                <button type="button" class="btn btn-secondary btn-sm" id="btn-export-save">Sao lưu (.json)</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btn-import-save">Khôi phục (.json)</button>
+                                <input type="file" id="save-import-file" accept=".json,application/json" class="hidden">
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-btn-row menu-window-footer">

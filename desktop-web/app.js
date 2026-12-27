@@ -2151,20 +2151,17 @@ class VobacaApp {
     footerEl.innerHTML = '';
 
     const maxBlk = this.engine.getMaxBlockers(s, player);
-    const isServe = s.incoming?.type === 'serve';
-    const kindVi = isServe ? 'GIAO BÓNG' : 'ĐẬP BÓNG';
+    const kindVi = s.incoming?.type === 'serve' ? 'GIAO BÓNG' : 'ĐẬP BÓNG';
     titleEl.textContent = 'LƯỢT CỦA BẠN';
-    subEl.innerHTML = `<span>CHỌN PHƯƠNG ÁN PHÒNG THỦ</span>`;
+    subEl.innerHTML = '';
 
-    const powerStrip = document.createElement('div');
-    powerStrip.className = `incoming-power-strip${isServe ? ' is-serve' : ''}`;
-    powerStrip.innerHTML = `
-      <div class="incoming-power-meta">
-        <span class="incoming-power-kind">ĐỐI THỦ ${kindVi}</span>
-        <span class="incoming-power-label">ĐIỂM TẤN CÔNG</span>
-      </div>
-      <div class="incoming-power-badge">
-        <span class="incoming-power-val">${needed}</span>
+    const scoreBand = document.createElement('div');
+    scoreBand.className = 'incoming-score-band';
+    scoreBand.innerHTML = `
+      <span class="incoming-score-num">${needed}</span>
+      <div class="incoming-score-text">
+        <span class="incoming-score-label">ĐIỂM TẤN CÔNG</span>
+        <span class="incoming-score-kind">ĐỐI THỦ ${kindVi}</span>
       </div>
     `;
 
@@ -2186,7 +2183,7 @@ class VobacaApp {
     }));
 
     bodyEl.innerHTML = '';
-    bodyEl.append(powerStrip, grid);
+    bodyEl.append(scoreBand, grid);
     this.applyCourtPeekState();
   }
 

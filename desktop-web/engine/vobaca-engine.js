@@ -21,7 +21,7 @@ export const PHASE_VI = {
   coin_toss: 'TUNG ĐỒNG XU',
   mulligan: 'ĐỔI BÀI ĐẦU TRẬN',
   serve: 'GIAO BÓNG',
-  start: 'CHỌN CHẶN / ĐỠ',
+  start: 'CHỌN ĐỠ / CHẶN',
   block: 'CHẶN BÓNG',
   draw: 'RÚT BÀI',
   receive: 'ĐỠ BÓNG',

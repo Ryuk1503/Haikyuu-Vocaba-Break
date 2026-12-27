@@ -1568,22 +1568,21 @@ input, textarea, select, [contenteditable] { user-select: text; }
 
 .court-dialog {
     pointer-events: auto;
-    width: min(94%, 438px);
+    width: min(94%, 452px);
     max-height: calc(100% - 12px);
-    background: #111317;
-    border: 1px solid #2F3440;
-    border-left: 4px solid var(--orange);
+    background: #101217;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid var(--orange);
     border-radius: 2px;
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.04);
-    padding: 18px 20px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
     overflow: hidden;
     animation: courtDialogIn 0.14s var(--ease);
 }
 .court-dialog.is-picker {
-    width: min(98%, 556px);
+    width: min(98%, 568px);
 }
 @keyframes courtDialogIn {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
@@ -1592,41 +1591,47 @@ input, textarea, select, [contenteditable] { user-select: text; }
 
 .court-dialog-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
-}
-.court-dialog-title-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
+    padding: 0 12px 0 0;
+    background: #0C0D11;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
 }
 .court-dialog-title {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 30px 8px 16px;
+    background: var(--orange);
+    color: var(--ink-on-orange);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
     font-family: var(--font-display);
-    font-size: 1.55rem;
+    font-size: 1.24rem;
     font-weight: 800;
     font-style: italic;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #FFFFFF;
-    line-height: 1.05;
-}
-.court-dialog-sub {
-    font-family: var(--font-display);
-    font-size: 0.9rem;
-    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #B4BCC8;
+    line-height: 1;
+    white-space: nowrap;
+}
+.court-dialog-sub {
+    padding: 10px 18px 0;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #9AA3B2;
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px;
     line-height: 1.25;
 }
+.court-dialog-sub:empty { display: none; }
 .court-dialog-sub .sub-num {
-    font-size: 1.55rem;
+    font-size: 1.35rem;
     font-weight: 800;
     font-style: italic;
     color: var(--orange);
@@ -1639,18 +1644,23 @@ input, textarea, select, [contenteditable] { user-select: text; }
 
 .court-peek-btn {
     flex-shrink: 0;
-    background: #1B1E26;
-    color: var(--ink-secondary);
-    border: 1px solid #303642;
-    border-radius: 3px;
-    padding: 4px 8px;
-    font-size: 0.7rem;
-    font-weight: 600;
+    background: #1A1D24;
+    color: #C7CEDB;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 0;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    padding: 5px 14px;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: border-color 0.14s ease, color 0.14s ease;
+    transition: background 0.14s ease, color 0.14s ease;
 }
 .court-peek-btn:hover {
-    border-color: var(--orange);
+    background: #282D38;
     color: #FFFFFF;
 }
 
@@ -1673,99 +1683,73 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .court-restore-pill:hover { background: var(--orange-hover); }
 
 .court-dialog-body {
+    padding: 14px 18px 18px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     min-height: 0;
+}
+.court-dialog-footer {
+    padding: 0 18px 16px;
 }
 .court-dialog-desc {
     font-size: 0.8rem;
     line-height: 1.48;
     color: #D0D5DE;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid #262A34;
-    border-radius: 4px;
+    background: #090A0D;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
     padding: 9px 11px;
     white-space: pre-line;
     max-height: 120px;
     overflow-y: auto;
 }
 
-/* High-contrast Incoming Attack Power Scoreboard Strip inside Start-Turn Dialog */
-.incoming-power-strip {
+/* Flat Broadcast Scoreboard Row for Incoming Attack Power (Matches Orange-Black HUD) */
+.incoming-score-band {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 10px 14px 10px 16px;
-    margin: 0 2px 12px;
-    background: linear-gradient(90deg, rgba(198, 40, 40, 0.22) 0%, rgba(20, 23, 30, 0.94) 68%);
-    border: 1px solid rgba(255, 77, 77, 0.42);
-    border-left: 4px solid #FF4D4D;
-    border-radius: 3px;
+    justify-content: center;
+    gap: 16px;
+    padding: 10px 14px;
+    background: #090A0D;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
-.incoming-power-strip.is-serve {
-    background: linear-gradient(90deg, rgba(250, 204, 21, 0.18) 0%, rgba(20, 23, 30, 0.94) 68%);
-    border-color: rgba(250, 204, 21, 0.45);
-    border-left-color: #FACC15;
+.incoming-score-num {
+    font-family: var(--font-display);
+    font-size: 3.15rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.86;
+    color: #FFFFFF;
+    letter-spacing: -0.02em;
+    padding-right: 16px;
+    border-right: 2px solid var(--orange);
 }
-.incoming-power-meta {
+.incoming-score-text {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    text-align: left;
 }
-.incoming-power-kind {
+.incoming-score-label {
     font-family: var(--font-display);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: #FF7B7B;
-    text-transform: uppercase;
-}
-.incoming-power-strip.is-serve .incoming-power-kind {
-    color: #FACC15;
-}
-.incoming-power-label {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 800;
     font-style: italic;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: #F3F5F8;
     text-transform: uppercase;
     line-height: 1.05;
 }
-.incoming-power-badge {
-    min-width: 72px;
-    padding: 4px 18px;
-    background: #D92B2B;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 3px;
-    transform: skewX(-8deg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 16px rgba(217, 43, 43, 0.48);
-}
-.incoming-power-strip.is-serve .incoming-power-badge {
-    background: #FACC15;
-    border-color: rgba(15, 17, 21, 0.35);
-    box-shadow: 0 4px 16px rgba(250, 204, 21, 0.36);
-}
-.incoming-power-val {
-    display: inline-block;
-    transform: skewX(8deg);
+.incoming-score-kind {
     font-family: var(--font-display);
-    font-size: 2.55rem;
-    font-weight: 900;
-    font-style: italic;
-    line-height: 0.95;
-    color: #FFFFFF;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-.incoming-power-strip.is-serve .incoming-power-val {
-    color: #0E1014;
-    text-shadow: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--orange);
+    text-transform: uppercase;
 }
 
 /* Bold Slanted Orange Tactical Tiles (Matches BLOCK [1] / RECEIVE [2] screenshot!) */

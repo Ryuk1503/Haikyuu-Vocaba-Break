@@ -625,3 +625,87 @@ for (let m = 0; m < 10; m++) {
   p03Done++;
 }
 console.log(`PASS: HV-P03 Auto-Skills (Ball Boy 001, Goshiki 011, Kageyama Back Attack 020 + 091, Ushijima 099) & ${p03Done}/10 Youth vs Pseudo-Youth matches passed cleanly!`);
+
+// Test 12: Set 4 (HV-P04: Talent and Sense) Auto-Skills & Bot-vs-Bot Matches
+const makeP04Inst = (cardId, uid) => {
+  const c = cards.find((x) => x.cardId === cardId);
+  if (!c) throw new Error('Missing HV-P04 card: ' + cardId);
+  return { ...c, uniqueId: uid, effectiveName: c.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+};
+
+// 12a) HV-P04-011 Koshi Sugawara: Synchronized Attack <Karasuno> (3) when non-Li Karasuno Attack char enters from hand & <=5 Events
+const p04Suga = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p04Suga.phase = 'attack';
+p04Suga.turnPlayer = 1;
+p04Suga.zones[1].set = makeP04Inst('HV-P04-011-I', 'suga-set');
+p04Suga.hands[1] = [makeP04Inst('HV-P04-003-N', 'tsuki-atk')]; // Karasuno MB orig attack=3
+engine.applyAction(p04Suga, { type: 'playCard', cardUniqueId: 'tsuki-atk' });
+if (engine.getCardStat(p04Suga, 1, p04Suga.zones[1].attack, 'attack', 'attack') !== 6) {
+  throw new Error('HV-P04-011 Sugawara Synchronized Attack (3) did not buff Tsukishima from 3 to 6!');
+}
+
+// 12b) HV-P04-039 Yuji Terushima: mill top 3 -> 2 Events among them -> +2 +2 = +4 Attack!
+const p04Teru = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p04Teru.phase = 'attack';
+p04Teru.turnPlayer = 1;
+p04Teru.decks[1].push(makeP04Inst('HV-P04-040-N', 'm-ch'), makeP04Inst('HV-P04-093-R', 'm-ev1'), makeP04Inst('HV-P04-094-N', 'm-ev2'));
+p04Teru.hands[1] = [makeP04Inst('HV-P04-039-S', 'teru-atk')];
+engine.applyAction(p04Teru, { type: 'playCard', cardUniqueId: 'teru-atk' });
+if (!p04Teru.pendingPrompt) throw new Error('HV-P04-039 Terushima did not prompt!');
+engine.applyAction(p04Teru, { type: 'resolvePrompt', accepted: true });
+if (engine.getCardStat(p04Teru, 1, p04Teru.zones[1].attack, 'attack', 'attack') !== 6) {
+  throw new Error('HV-P04-039 Terushima did not gain +4 Attack (2 -> 6) from 2 milled Events!');
+}
+
+// 12c) HV-P04-046 Takeru Nakashima: pay 3 Guts -> +1 Attack + Block Out (2) -> opp block power reduced by 2!
+const p04Naka = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p04Naka.phase = 'attack';
+p04Naka.turnPlayer = 1;
+p04Naka.guts[1].attack = [makeP04Inst('HV-P04-047-N', 'ng1'), makeP04Inst('HV-P04-049-R', 'ng2'), makeP04Inst('HV-P04-050-N', 'ng3')];
+p04Naka.hands[1] = [makeP04Inst('HV-P04-046-S', 'naka-atk')];
+engine.applyAction(p04Naka, { type: 'playCard', cardUniqueId: 'naka-atk' });
+engine.applyAction(p04Naka, { type: 'resolvePrompt', accepted: true });
+if (!p04Naka.pendingDebuffs[2].some((d) => d.type === 'block_out' && d.amount === 2)) {
+  throw new Error('HV-P04-046 Nakashima did not apply Block Out (2) debuff!');
+}
+
+// 12d) HV-P04-083 Tactical One-Point Two-Setter: returns Kageyama to hand, plays Sugawara from hand with Set=3!
+const p04Swap = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p04Swap.phase = 'set';
+p04Swap.turnPlayer = 1;
+p04Swap.zones[1].set = makeP04Inst('HV-P04-002-S', 'kag-set');
+p04Swap.rally.playedInCurrentPhase = true;
+p04Swap.hands[1] = [makeP04Inst('HV-P04-010-H', 'suga-hand'), makeP04Inst('HV-P04-083-N', 'ev-83')];
+engine.applyAction(p04Swap, { type: 'playCard', cardUniqueId: 'ev-83' });
+if (p04Swap.zones[1].set?.name !== 'Koshi Sugawara' || engine.getCardStat(p04Swap, 1, p04Swap.zones[1].set, 'toss', 'set') !== 3) {
+  throw new Error('HV-P04-083 did not swap Kageyama for Sugawara with Set=3!');
+}
+
+// 12e) 10 Bot-vs-Bot full matches using Set 4 Aoba Johsai vs Johzenji/Wakutani decks!
+const p04AobaDeck = {
+  'HV-P04-015-H': 3, 'HV-P04-016-I': 3, 'HV-P04-018-N': 3, 'HV-P04-020-I': 3,
+  'HV-P04-021-R': 3, 'HV-P04-022-N': 3, 'HV-P04-023-S': 3, 'HV-P04-025-S': 3,
+  'HV-P04-027-R': 3, 'HV-P04-028-N': 3, 'HV-P04-030-N': 2,
+  'HV-P04-085-N': 2, 'HV-P04-086-R': 2, 'HV-P04-088-S': 2, 'HV-P04-089-N': 2,
+};
+const p04JohWakuDeck = {
+  'HV-P04-039-S': 3, 'HV-P04-040-N': 3, 'HV-P04-041-R': 3, 'HV-P04-043-N': 3,
+  'HV-P04-045-N': 3, 'HV-P04-046-S': 3, 'HV-P04-047-N': 3, 'HV-P04-048-R': 3,
+  'HV-P04-049-R': 3, 'HV-P04-050-N': 3, 'HV-P04-051-N': 2,
+  'HV-P04-093-R': 2, 'HV-P04-094-N': 2, 'HV-P04-096-R': 2, 'HV-P04-098-N': 2,
+};
+let p04Done = 0;
+for (let m = 0; m < 10; m++) {
+  const s = engine.createMatch(p04AobaDeck, p04JohWakuDeck, { 1: 'Aoba P04 Bot', 2: 'Johzenji/Wakunan Bot' }, (m % 2) + 1);
+  let steps = 0;
+  while (!s.winner && steps < 450) {
+    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const act = chooseBotAction(engine, s, actor);
+    if (!act) throw new Error(`HV-P04 Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
+    engine.applyAction(s, act);
+    steps++;
+  }
+  if (!s.winner) throw new Error(`HV-P04 Match ${m} did not finish within 450 steps!`);
+  p04Done++;
+}
+console.log(`PASS: HV-P04 Auto-Skills (Sugawara 011, Terushima 039, Nakashima 046 Block Out, Two-Setter 083) & ${p04Done}/10 Set 4 matches passed cleanly!`);

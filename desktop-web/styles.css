@@ -3136,21 +3136,44 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .shop-product-grid {
     flex: 1;
     min-height: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    display: flex;
+    flex-direction: row;
+    gap: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #f47a1f #14181e;
+}
+.shop-product-grid::-webkit-scrollbar {
+    height: 10px;
+}
+.shop-product-grid::-webkit-scrollbar-track {
+    background: #14181e;
+    border-radius: 0;
+}
+.shop-product-grid::-webkit-scrollbar-thumb {
+    background: #f47a1f;
+    border-radius: 0;
+}
+.shop-product-grid::-webkit-scrollbar-thumb:hover {
+    background: #ff9442;
 }
 .shop-product-card {
+    flex: 0 0 320px;
     background: #0B0C10;
     border: 1px solid rgba(255, 255, 255, 0.09);
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 18px 16px 14px;
-    gap: 12px;
+    padding: 20px 18px 16px;
+    gap: 14px;
     transition: border-color 0.16s ease;
 }
 .shop-product-card:hover { border-color: rgba(244, 122, 31, 0.55); }
+.shop-product-grid.is-scrolling .shop-product-card { pointer-events: none; }
+.shop-product-grid.is-scrolling .shop-product-card:hover { border-color: rgba(255, 255, 255, 0.09); }
+.shop-product-grid.is-scrolling .shop-product-card:hover .shop-pack-stage img { transform: none; }
 .shop-pack-stage {
     flex: 1;
     min-height: 0;
@@ -3162,7 +3185,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .shop-pack-stage img {
     max-height: 100%;
     max-width: 100%;
-    height: 290px;
+    height: 310px;
     width: auto;
     object-fit: contain;
     display: block;
@@ -3186,7 +3209,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 10px;
 }
 .shop-product-actions .btn { width: 100%; padding: 8px 6px; font-size: 0.84rem; }
 

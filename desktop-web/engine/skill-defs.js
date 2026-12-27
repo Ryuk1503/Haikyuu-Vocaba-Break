@@ -3,6 +3,7 @@
  * Parses Set 1/2/Promo English skills and loads exact Set 3 (HV-P03) structured definitions.
  */
 import { getHvP03SkillDef } from './hvp03-skills.js';
+import { getHvP04SkillDef } from './hvp04-skills.js';
 
 const STAT_MAP = {
   Serve: 'serve',
@@ -802,6 +803,8 @@ function parseSimpleEffects(en) {
 export function compileCardSkill(card) {
   const p03Def = getHvP03SkillDef(card);
   if (p03Def) return p03Def;
+  const p04Def = getHvP04SkillDef(card);
+  if (p04Def) return p04Def;
 
   const en = (card.skillEn || card.skill || '').trim();
   if (!en) return null;

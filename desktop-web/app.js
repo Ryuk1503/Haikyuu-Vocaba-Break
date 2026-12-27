@@ -2871,6 +2871,7 @@ class VobacaApp {
             mySets,
             playMode: 'bot',
             tourCoins: tourPrize ? tourPrize.coins : 80,
+            tourChampion: Boolean(tourPrize?.freePromoPack),
           }).then((r) => {
             if (r.ok && r.account) this.applyServerAccount(r.account);
           });
@@ -3259,10 +3260,10 @@ class VobacaApp {
   formatAffiliationVi(card) {
     const typeLabel = card.type === 'event' ? 'Sự kiện' : 'Nhân vật';
     const rawAff = (card.affiliation || card.school || '')
-      .replace(/Junior High/gi, 'THCS')
-      .replace(/1st Year/gi, 'Năm 1')
-      .replace(/2nd Year/gi, 'Năm 2')
-      .replace(/3rd Year/gi, 'Năm 3')
+      .replace(/Junior High|Jr\.\s*High/gi, 'THCS')
+      .replace(/1st[\s-]Year/gi, 'Năm 1')
+      .replace(/2nd[\s-]Year/gi, 'Năm 2')
+      .replace(/3rd[\s-]Year/gi, 'Năm 3')
       .replace(/\b1st\b/gi, 'Năm 1')
       .replace(/\b2nd\b/gi, 'Năm 2')
       .replace(/\b3rd\b/gi, 'Năm 3')
@@ -3274,6 +3275,9 @@ class VobacaApp {
       Manager: 'Quản lý',
       'Cheer Captain': 'Đội trưởng cổ vũ',
       'Cheer Section': 'Đội cổ vũ',
+      'Cheering Squad': 'Đội cổ vũ',
+      'Ball Boy': 'Nhặt bóng',
+      'Ball Boy, WS': 'Nhặt bóng, WS',
     };
     const posVi = posMap[card.position] || card.position;
     return [typeLabel, rawAff, posVi].filter(Boolean).join(' · ');
@@ -3349,13 +3353,28 @@ class VobacaApp {
       },
       {
         re: /\[(?:Chạm tay chặn|Chạm nhẹ)\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chạm nhẹ (${n})`,
+        title: (n) => `Chạm tay chặn (${n})`,
         desc: (n) => `Giảm -${n} điểm Tấn công của đối thủ, sau đó kết thúc ngay Pha Chặn bóng và bắt đầu Pha Rút bài của bạn.`,
       },
       {
         re: /\[Đập hàng sau\s*\(([^)]+)\)\]/gi,
         title: (n) => `Đập hàng sau (${n})`,
         desc: (n) => `Đưa lá này vào Khu Đập bóng và đặt điểm Đập bóng của nó thành ${n}.`,
+      },
+      {
+        re: /\[Chuyền đẹp A\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Chuyền đẹp A (${n})`,
+        desc: (n) => `Đỡ bóng chuẩn xác: tăng +${n} điểm Tấn công cho pha Chuyền - Đập trong lượt này.`,
+      },
+      {
+        re: /\[Đánh chạm tay chắn\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Đánh chạm tay chắn (${n})`,
+        desc: (n) => `Trong lượt tiếp theo của đối thủ, nếu đối thủ chọn Chặn bóng, tổng điểm Chặn của đối thủ bị giảm -${n}.`,
+      },
+      {
+        re: /\[Tấn công đồng loạt\s*<[^>]+>\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Tấn công đồng loạt (${n})`,
+        desc: (n) => `Nhân vật Đập bóng vừa ra sân nhận thêm +${n} điểm Đập trong lượt này.`,
       },
       {
         re: /\[Bỏ nhỏ\s*\(([^)]+)\)\]/gi,
@@ -3403,7 +3422,7 @@ class VobacaApp {
     const tokenRe = new RegExp(
       [
         '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
-        '(\\[(?:Chặn đứng|Chạm tay chặn|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn)\\s*\\([^)]+\\)\\])',
+        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ|Đập hàng sau|Chuyền đẹp A|Đánh chạm tay chắn|Tấn công đồng loạt\\s*(?:&lt;[^&]+&gt;|<[^>]+>)|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn)\\s*\\([^)]+\\)\\])',
         '(\\d+\\s+(?:lá\\s+)?Ý chí)',
         '(Khu bỏ bài|Khu Bỏ bài|Khu Bài bỏ)',
         '(Pha Rút bài|\\[Rút bài\\]|[Rr]út(?:\\s+tối đa|\\s+thêm|\\s+lại)?\\s+\\d+\\s+lá)',
@@ -3718,6 +3737,37 @@ class VobacaApp {
   renderShopShelf() {
     const grid = document.getElementById('shop-product-grid');
     if (!grid || !this.shop) return;
+    if (!grid.dataset.wheelBound) {
+      grid.dataset.wheelBound = '1';
+      let targetScroll = 0;
+      let rafId = null;
+      let scrollEndTimer = null;
+      const stepScroll = () => {
+        const diff = targetScroll - grid.scrollLeft;
+        if (Math.abs(diff) < 0.8) {
+          grid.scrollLeft = targetScroll;
+          rafId = null;
+          return;
+        }
+        grid.scrollLeft += diff * 0.22;
+        rafId = requestAnimationFrame(stepScroll);
+      };
+      grid.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          const maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+          if (!rafId) targetScroll = grid.scrollLeft;
+          targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + e.deltaY * 1.1));
+          grid.classList.add('is-scrolling');
+          if (scrollEndTimer) clearTimeout(scrollEndTimer);
+          scrollEndTimer = setTimeout(() => {
+            grid.classList.remove('is-scrolling');
+            scrollEndTimer = null;
+          }, 240);
+          if (!rafId) rafId = requestAnimationFrame(stepScroll);
+        }
+      }, { passive: false });
+    }
     grid.innerHTML = '';
     const coins = this.shop.getCoins();
 

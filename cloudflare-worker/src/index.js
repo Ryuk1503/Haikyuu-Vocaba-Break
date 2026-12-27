@@ -4,18 +4,35 @@
  * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { handleAccountRequest } from './account-api.js';
+import { handleAccountRequest, getAuthUser } from './account-api.js';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-};
+const ALLOWED_ORIGINS = new Set([
+  'https://ryuk1503.github.io',
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+  'tauri://localhost',
+]);
 
-function jsonResponse(data, status = 200) {
+function getCorsHeaders(request = null) {
+  const origin = request?.headers?.get('Origin') || '';
+  const isLocalDev = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  const allowOrigin = !origin
+    ? '*'
+    : (ALLOWED_ORIGINS.has(origin) || isLocalDev ? origin : 'https://ryuk1503.github.io');
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  };
+}
+
+function jsonResponse(data, status = 200, request = null) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) },
   });
 }
 
@@ -29,11 +46,12 @@ function randomRoomCode() {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: getCorsHeaders(request) });
     }
+    const respond = (data, status = 200) => jsonResponse(data, status, request);
     const url = new URL(request.url);
     if (url.pathname === '/api/health') {
-      return jsonResponse({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v3-d1' });
+      return respond({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v3-d1' });
     }
     if (
       url.pathname.startsWith('/api/auth/') ||
@@ -41,9 +59,18 @@ export default {
       url.pathname.startsWith('/api/shop/') ||
       url.pathname.startsWith('/api/admin/')
     ) {
-      return handleAccountRequest(request, env, jsonResponse);
+      return handleAccountRequest(request, env, respond);
     }
     if (url.pathname === '/api/rooms') {
+      if (url.searchParams.get('internal') === 'update') {
+        return respond({ ok: false, error: 'Forbidden' }, 403);
+      }
+      if (request.method === 'DELETE' || url.searchParams.get('action') === 'clearAll') {
+        const auth = env.DB ? await getAuthUser(request, env) : null;
+        if (!auth || auth.user.role !== 'admin') {
+          return respond({ ok: false, error: 'Chỉ quản trị viên mới được xóa toàn bộ phòng.' }, 403);
+        }
+      }
       const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));
       return lobbyStub.fetch(request);
     }
@@ -53,7 +80,7 @@ export default {
       const roomStub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
       return roomStub.fetch(request);
     }
-    return jsonResponse({ ok: true, message: 'HAIKYU!! VOBACA!! BREAK Cloudflare Worker v2 is live.' });
+    return respond({ ok: true, message: 'HAIKYU!! VOBACA!! BREAK Cloudflare Worker v2 is live.' });
   },
 };
 

@@ -34,6 +34,7 @@ const PRODUCTS = {
   'HV-P01-EN': { id: 'HV-P01-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
   'HV-P02-EN': { id: 'HV-P02-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
   'HV-P03': { id: 'HV-P03', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
+  'HV-P04': { id: 'HV-P04', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
   'HV-PR-EN': { id: 'HV-PR-EN', kind: 'promo', packPrice: 200, packSize: 3, boxPrice: 900, boxPacks: 5 },
 };
 
@@ -218,7 +219,7 @@ function parseJsonSafe(str, fallback) {
 function hydrateUserRow(row) {
   if (!row) return null;
   const collection = ensureStarterCards(parseJsonSafe(row.collection_json, {}));
-  const pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, ...parseJsonSafe(row.pity_json, {}) };
+  const pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, 'HV-P04': 0, ...parseJsonSafe(row.pity_json, {}) };
   const stats = { packsOpened: 0, boxesOpened: 0, crafted: 0, ...parseJsonSafe(row.stats_json, {}) };
   const dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0, ...parseJsonSafe(row.checkin_json, {}) };
   const customDecks = parseJsonSafe(row.custom_decks_json, []);
@@ -292,7 +293,7 @@ async function saveUserState(db, user) {
   ).run();
 }
 
-async function getAuthUser(request, env) {
+export async function getAuthUser(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const m = auth.match(/^Bearer\s+([a-f0-9]{64})$/i);
   if (!m) return null;
@@ -303,6 +304,26 @@ async function getAuthUser(request, env) {
   ).bind(token, now).first();
   if (!row) return null;
   return { user: hydrateUserRow(row), token };
+}
+
+async function checkRateLimit(db, key, maxHits, windowMs) {
+  const now = Date.now();
+  try {
+    const row = await db.prepare('SELECT count, reset_at FROM rate_limits WHERE key = ?').bind(key).first();
+    if (!row || Number(row.reset_at) <= now) {
+      await db.prepare('INSERT OR REPLACE INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)')
+        .bind(key, now + windowMs).run();
+      return { allowed: true, remaining: maxHits - 1 };
+    }
+    const nextCount = Number(row.count) + 1;
+    if (nextCount > maxHits) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000)) };
+    }
+    await db.prepare('UPDATE rate_limits SET count = ? WHERE key = ?').bind(nextCount, key).run();
+    return { allowed: true, remaining: maxHits - nextCount };
+  } catch {
+    return { allowed: true, remaining: maxHits };
+  }
 }
 
 function commitRollToUser(user, productId, rawCards, packCount, isBox) {
@@ -330,6 +351,11 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   // AUTH: REGISTER / LOGIN / LOGOUT / ME
   // =========================================================================
   if (path === '/api/auth/register' && method === 'POST') {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const rl = await checkRateLimit(env.DB, `reg:${ip}`, 5, 60 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse({ ok: false, error: 'Bạn đã tạo quá nhiều tài khoản. Vui lòng thử lại sau.' }, 429);
+    }
     const body = await request.json().catch(() => ({}));
     const rawUser = String(body.username || '').trim();
     const password = String(body.password || '');
@@ -369,6 +395,11 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   }
 
   if (path === '/api/auth/login' && method === 'POST') {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const rl = await checkRateLimit(env.DB, `login:${ip}`, 15, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse({ ok: false, error: 'Thử đăng nhập quá nhiều lần. Vui lòng chờ vài phút.' }, 429);
+    }
     const body = await request.json().catch(() => ({}));
     const rawUser = String(body.username || '').trim();
     const password = String(body.password || '');
@@ -429,7 +460,13 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       user.selectedDeckId = body.selectedDeckId.slice(0, 64);
     }
     if (body.tournament !== undefined) {
-      user.tournament = body.tournament;
+      // Never let client self-grant freePromoPending; preserve server's flag
+      const prevFreePromo = Boolean(user.tournament?.freePromoPending);
+      if (body.tournament && typeof body.tournament === 'object') {
+        user.tournament = { ...body.tournament, freePromoPending: prevFreePromo };
+      } else {
+        user.tournament = null;
+      }
     }
     await saveUserState(env.DB, user);
     return jsonResponse({ ok: true, account: serializeClientAccount(user) });
@@ -615,23 +652,43 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     const body = await request.json().catch(() => ({}));
     const now = Date.now();
     const lastRewardAt = Number(user.stats.lastMatchRewardAt) || 0;
-    if (now - lastRewardAt < 12000) {
+    if (now - lastRewardAt < 45000) {
       return jsonResponse({ ok: false, error: 'Vui lòng chờ trước khi nhận thưởng trận mới.' }, 429);
     }
-    const mySets = Math.max(0, Math.min(3, Math.floor(Number(body.mySets) || 0)));
+    const today = getVietnamDateKey(now);
+    const dr = user.stats.dailyRewards?.date === today
+      ? { ...user.stats.dailyRewards }
+      : { date: today, count: 0, tourCount: 0, tourChampCount: 0 };
+    if (dr.count >= 40) {
+      return jsonResponse({ ok: false, error: 'Bạn đã đạt giới hạn nhận thưởng trận hôm nay (40 trận/ngày).' }, 429);
+    }
     const won = Boolean(body.won);
+    const rawSets = Math.floor(Number(body.mySets) || 0);
+    const mySets = won ? Math.max(0, Math.min(3, rawSets)) : Math.max(0, Math.min(2, rawSets));
     const playMode = body.playMode === 'online' ? 'online' : 'bot';
-    const tourCoins = Math.max(0, Math.min(800, Math.floor(Number(body.tourCoins) || 0)));
+    const rawTourCoins = Math.max(0, Math.min(600, Math.floor(Number(body.tourCoins) || 0)));
+    const tourCoins = rawTourCoins > 0 && dr.tourCount < 6 ? rawTourCoins : 0;
 
     let total = 0;
     if (tourCoins > 0) {
       total = tourCoins + mySets * 30;
+      dr.tourCount += 1;
+      if (Boolean(body.tourChampion) && won && dr.tourChampCount < 2) {
+        dr.tourChampCount += 1;
+        if (user.tournament && typeof user.tournament === 'object') {
+          user.tournament.freePromoPending = true;
+        } else {
+          user.tournament = { freePromoPending: true };
+        }
+      }
     } else {
       const base = playMode === 'online' ? (won ? 250 : 100) : (won ? 150 : 60);
       total = base + mySets * 30;
     }
+    dr.count += 1;
     user.coins += total;
     user.stats.lastMatchRewardAt = now;
+    user.stats.dailyRewards = dr;
     await saveUserState(env.DB, user);
     return jsonResponse({ ok: true, total, account: serializeClientAccount(user) });
   }
@@ -686,7 +743,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
         target.coins = 0;
         target.dust = 0;
         target.collection = { ...STARTER_COLLECTION };
-        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0 };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, 'HV-P04': 0 };
         target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
         target.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
         target.customDecks = [];
@@ -697,7 +754,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
         target.coins = 150;
         target.dust = 0;
         target.collection = { ...STARTER_COLLECTION };
-        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0 };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, 'HV-P04': 0 };
         target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
         target.dailyCheckIn = { streak: 1, lastClaimDate: getVietnamDateKey(), cycleCount: 0 };
         target.customDecks = [];

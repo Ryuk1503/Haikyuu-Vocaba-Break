@@ -4,145 +4,185 @@
     "skillEn": "[Attack Phase][Hand]\n[Turn 1] (Send this card from your hand into your Event Area): You may use this skill if all of your characters are Pseudo-Youth. Choose one of the following.\n ▶ Draw 1 card.\n ▶ If there are 6 or more cards in your Event Area, add up to 1 character card from your Drop Area to your hand.",
     "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Đặt lá này từ trên tay vào Khu Sự kiện): Kích hoạt nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi. Chọn 1 hiệu ứng:\n ▶ Rút 1 lá.\n ▶ Nếu có 6+ lá ở Khu Sự kiện của bạn, thêm tối đa 1 thẻ nhân vật từ Khu bỏ bài lên tay."
   },
-  "HV-P03-002": { "name": "Shoyo Hinata" },
+  "HV-P03-002": {
+    "name": "Shoyo Hinata"
+  },
   "HV-P03-003": {
     "name": "Kei Tsukishima",
     "skillEn": "[Enter][Attack Area]\nYou may pay 2 Guts. If all of your characters are Karasuno or all of your characters are Pseudo-Youth, and there are 6 or more cards in your Event Area, this character gets +3 Attack Point, and during your opponent's next turn, whenever your opponent's Center Blocker enters, that character gets -3 Block Point.",
-    "skillVi": "[Ra sân][Khu Đập bóng]\nCó thể trả 2 Ý chí. Nếu tất cả nhân vật của bạn đều thuộc Karasuno hoặc đều thuộc Tập huấn Miyagi và có 6+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +3 điểm Đập, và trong lượt tiếp theo của đối thủ, mỗi khi Chắn giữa của đối thủ ra sân, nhân vật đó bị -3 điểm Chặn."
+    "skillVi": "[Ra sân][Khu Đập bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nếu tất cả nhân vật của bạn đều thuộc Karasuno hoặc đều thuộc Tập huấn Miyagi và có 6+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +3 điểm Đập, và trong lượt tiếp theo của đối thủ, mỗi khi Chắn giữa của đối thủ ra sân, nhân vật đó bị -3 điểm Chặn."
   },
-  "HV-P03-004": { "name": "Kei Tsukishima" },
+  "HV-P03-004": {
+    "name": "Kei Tsukishima"
+  },
   "HV-P03-005": {
     "name": "Yutaro Kindaichi",
     "skillEn": "[Enter][Attack Area]\nYou may pay 2 Guts. If there are 4 or more cards in your Event Area, this character gets +2 Attack Point, and during your opponent's next turn, whenever an opponent's character enters, that character gets -2 Attack Point.",
-    "skillVi": "[Ra sân][Khu Đập bóng]\nCó thể trả 2 Ý chí. Nếu có 4+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +2 điểm Đập, và trong lượt tiếp theo của đối thủ, mỗi khi nhân vật đối thủ ra sân, nhân vật đó bị -2 điểm Đập."
+    "skillVi": "[Ra sân][Khu Đập bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nếu có 4+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +2 điểm Đập, và trong lượt tiếp theo của đối thủ, mỗi khi nhân vật đối thủ ra sân, nhân vật đó bị -2 điểm Đập."
   },
   "HV-P03-006": {
     "name": "Yutaro Kindaichi",
     "skillEn": "[Enter][Block Area]\nYou may use this skill if your opponent's Offense Point is 4 or more. [Deflection (2)].",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nKích hoạt nếu điểm Tấn công của đối thủ là 4+. [Chạm nhẹ (2)]."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nKích hoạt nếu điểm Tấn công của đối thủ là 4+. [Chạm tay chặn (2)]."
   },
   "HV-P03-007": {
     "name": "Akira Kunimi",
     "skillEn": "[Enter][Receive Area]\nYou may pay 3 Guts. If all of your characters are Aoba Johsai or all of your characters are Pseudo-Youth, and there are 4 or more cards in your Event Area, draw 1 card; if there are 6 or more cards in your Event Area, this character gets +3 Receive Point.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng]\nCó thể trả 3 Ý chí. Nếu tất cả nhân vật của bạn đều thuộc Aoba Johsai hoặc đều thuộc Tập huấn Miyagi và có 4+ lá ở Khu Sự kiện của bạn, rút 1 lá; nếu có 6+ lá, nhân vật này nhận +3 điểm Đỡ."
+    "skillVi": "[Ra sân][Khu Đỡ bóng]\nBạn có thể trả 3 Ý chí để dùng kỹ năng này. Nếu tất cả nhân vật của bạn đều thuộc Aoba Johsai hoặc đều thuộc Tập huấn Miyagi và có 4+ lá ở Khu Sự kiện của bạn, rút 1 lá; nếu có 6+ lá, nhân vật này nhận +3 điểm Đỡ."
   },
-  "HV-P03-008": { "name": "Akira Kunimi" },
+  "HV-P03-008": {
+    "name": "Akira Kunimi"
+  },
   "HV-P03-009": {
     "name": "Kanji Koganegawa",
     "skillEn": "[Enter][Set Area]\nYou may pay 2 Guts. If there are 4 or more cards in your Event Area, this character gets +2 Set Point; if there are 6 or more cards in your Event Area, during your opponent's next turn, nullify your opponent's [Deflection (N)].",
-    "skillVi": "[Ra sân][Khu Chuyền bóng]\nCó thể trả 2 Ý chí. Nếu có 4+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +2 điểm Chuyền; nếu có 6+ lá, trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chạm nhẹ (N)] của đối thủ."
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nếu có 4+ lá ở Khu Sự kiện của bạn, nhân vật này nhận +2 điểm Chuyền; nếu có 6+ lá, trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chạm tay chặn (N)] của đối thủ."
   },
-  "HV-P03-010": { "name": "Kanji Koganegawa" },
+  "HV-P03-010": {
+    "name": "Kanji Koganegawa"
+  },
   "HV-P03-011": {
     "name": "Tsutomu Goshiki",
     "skillEn": "[Receive Phase][Hand]\n(Discard this card from your hand): If all of your characters are Shiratorizawa or all of your characters are Pseudo-Youth, and there are 4 or more cards in your Event Area, play this card into your Receive Area and this character gets +4 Receive Point.",
-    "skillVi": "[Pha Đỡ bóng][Trên tay]\n(Bỏ lá này từ trên tay vào Khu bỏ bài): Nếu tất cả nhân vật của bạn đều thuộc Shiratorizawa hoặc đều thuộc Tập huấn Miyagi và có 4+ lá ở Khu Sự kiện của bạn, đưa lá này ra Khu Đỡ bóng và nhân vật này nhận +4 điểm Đỡ."
+    "skillVi": "[Pha Đỡ bóng][Trên tay]\n(Bỏ lá này từ trên tay vào Khu bỏ bài): Nếu tất cả nhân vật của bạn đều thuộc Shiratorizawa hoặc đều thuộc Tập huấn Miyagi và có 4+ lá ở Khu Sự kiện của bạn, đưa lá này từ Khu bỏ bài ra Khu Đỡ bóng và nhân vật này nhận +4 điểm Đỡ."
   },
-  "HV-P03-012": { "name": "Tsutomu Goshiki" },
+  "HV-P03-012": {
+    "name": "Tsutomu Goshiki"
+  },
   "HV-P03-013": {
     "name": "Yusho Sagae",
     "skillEn": "[Attack Phase][Hand]\n[Turn 1] (Send this card from your hand into your Event Area): If all of your characters are Pseudo-Youth, reveal the top 2 cards of your deck, add up to 1 character card among them to your hand, and put the rest on the bottom of your deck in any order.",
-    "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Đặt lá này từ trên tay vào Khu Sự kiện): Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, xem 2 lá đầu bộ bài, thêm tối đa 1 thẻ nhân vật lên tay, đặt các lá còn lại xuống đáy bộ bài."
+    "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Đặt lá này từ trên tay vào Khu Sự kiện): Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, xem 2 lá trên cùng bộ bài, thêm tối đa 1 thẻ nhân vật lên tay, đặt các lá còn lại xuống đáy bộ bài."
   },
   "HV-P03-014": {
     "name": "Kai Akakura",
     "skillEn": "[Attack Phase][Hand]\n[Turn 1] (Send this card from your hand into your Event Area): If all of your characters are Pseudo-Youth, reveal the top 3 cards of your deck, add all Event cards among them to your hand, and put the rest on the bottom of your deck in any order.",
-    "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Đặt lá này từ trên tay vào Khu Sự kiện): Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, xem 3 lá đầu bộ bài, thêm tất cả thẻ Sự kiện lên tay, đặt các lá còn lại xuống đáy bộ bài."
+    "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Đặt lá này từ trên tay vào Khu Sự kiện): Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, xem 3 lá trên cùng bộ bài, thêm tất cả thẻ Sự kiện lên tay, đặt các lá còn lại xuống đáy bộ bài."
   },
-  "HV-P03-015": { "name": "Shota Yura" },
+  "HV-P03-015": {
+    "name": "Shota Yura"
+  },
   "HV-P03-016": {
     "name": "Yudai Hyakuzawa",
     "skillEn": "When your character enters your Set Area, if all of your characters are Kakugawa or all of your characters are Pseudo-Youth and this character is in your Receive Area, you may pay 1 Guts. Add this character to your hand, and during this turn, whenever your “Yudai Hyakuzawa” enters, that character gets +2 Attack Point.",
-    "skillVi": "Khi nhân vật của bạn vào Khu Chuyền bóng, nếu tất cả nhân vật của bạn đều thuộc Kakugawa hoặc đều thuộc Tập huấn Miyagi và nhân vật này đang ở Khu Đỡ bóng, có thể trả 1 Ý chí. Đưa nhân vật này lên tay, và trong lượt này, mỗi khi “Yudai Hyakuzawa” của bạn ra sân, nhân vật đó nhận +2 điểm Đập."
+    "skillVi": "Khi nhân vật của bạn vào Khu Chuyền bóng, nếu tất cả nhân vật của bạn đều thuộc Kakugawa hoặc đều thuộc Tập huấn Miyagi và nhân vật này đang ở Khu Đỡ bóng, bạn có thể trả 1 Ý chí để dùng kỹ năng này. Đưa nhân vật này lên tay, và trong lượt này, mỗi khi “Yudai Hyakuzawa” của bạn ra sân, nhân vật đó nhận +2 điểm Đập."
   },
-  "HV-P03-017": { "name": "Yudai Hyakuzawa" },
-  "HV-P03-018": { "name": "Junji Kuroishi" },
-  "HV-P03-019": { "name": "Yumeto Nagamatsu" },
+  "HV-P03-017": {
+    "name": "Yudai Hyakuzawa"
+  },
+  "HV-P03-018": {
+    "name": "Junji Kuroishi"
+  },
+  "HV-P03-019": {
+    "name": "Yumeto Nagamatsu"
+  },
   "HV-P03-020": {
     "name": "Tobio Kageyama",
     "skillEn": "When your character with original Attack Point of 3 enters your Attack Area, if this character is in your Receive Area, you may send 1 Youth card from your Event Area to your Drop Area. [Back Attack (4)], and during your opponent's next turn, your Offense Point cannot be reduced.",
-    "skillVi": "Khi nhân vật có điểm Đập gốc 3 của bạn vào Khu Đập bóng, nếu nhân vật này đang ở Khu Đỡ bóng, có thể bỏ 1 lá Tuyển Trẻ từ Khu Sự kiện vào Khu bỏ bài. [Đập hàng sau (4)], và trong lượt tiếp theo của đối thủ, điểm Tấn công của bạn không thể bị giảm."
+    "skillVi": "Khi nhân vật có điểm Đập gốc 3 của bạn vào Khu Đập bóng, nếu nhân vật này đang ở Khu Đỡ bóng, bạn có thể bỏ 1 lá Youth từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. [Đập hàng sau (4)], và trong lượt tiếp theo của đối thủ, điểm Tấn công của bạn không thể bị giảm."
   },
   "HV-P03-021": {
     "name": "Atsumu Miya",
     "skillEn": "[Enter][Set Area]\nYou may pay 3 Guts. This character gets +2 Set Point, and add up to 1 Youth Event card from your Drop Area to your hand. If you added a card, discard 1 card from your hand.",
-    "skillVi": "[Ra sân][Khu Chuyền bóng]\nCó thể trả 3 Ý chí. Nhân vật này nhận +2 điểm Chuyền, và thêm tối đa 1 thẻ Sự kiện Tuyển Trẻ từ Khu bỏ bài lên tay. Nếu đã thêm, bỏ 1 lá từ trên tay vào Khu bỏ bài."
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể trả 3 Ý chí để dùng kỹ năng này. Nhân vật này nhận +2 điểm Chuyền, và thêm tối đa 1 thẻ Sự kiện Youth từ Khu bỏ bài lên tay. Nếu đã thêm, bỏ 1 lá từ trên tay vào Khu bỏ bài."
   },
-  "HV-P03-022": { "name": "Atsumu Miya" },
+  "HV-P03-022": {
+    "name": "Atsumu Miya"
+  },
   "HV-P03-023": {
     "name": "Korai Hoshiumi",
     "skillEn": "[Enter][Block Area][Receive Area][Attack Area]\nIf all of your characters are Youth, you may send 1 Youth card from your Event Area to your Drop Area. 1 parameter of this character gets +3.",
-    "skillVi": "[Ra sân][Khu Chặn bóng][Khu Đỡ bóng][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Tuyển Trẻ, có thể bỏ 1 lá Tuyển Trẻ từ Khu Sự kiện vào Khu bỏ bài. Chọn 1 chỉ số của nhân vật này nhận +3."
+    "skillVi": "[Ra sân][Khu Chặn bóng][Khu Đỡ bóng][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Youth, bạn có thể bỏ 1 lá Youth từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +3."
   },
-  "HV-P03-024": { "name": "Korai Hoshiumi" },
-  "HV-P03-025": { "name": "Korai Hoshiumi" },
+  "HV-P03-024": {
+    "name": "Korai Hoshiumi"
+  },
+  "HV-P03-025": {
+    "name": "Korai Hoshiumi"
+  },
   "HV-P03-026": {
     "name": "Kiyoomi Sakusa",
     "skillEn": "[Enter][Block Area]\nYou may send 1 Youth card from your Event Area to your Drop Area. This character gets +2 Block Point.",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nCó thể bỏ 1 lá Tuyển Trẻ từ Khu Sự kiện vào Khu bỏ bài. Nhân vật này nhận +2 điểm Chặn."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nBạn có thể bỏ 1 lá Youth từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. Nhân vật này nhận +2 điểm Chặn."
   },
-  "HV-P03-027": { "name": "Kiyoomi Sakusa" },
+  "HV-P03-027": {
+    "name": "Kiyoomi Sakusa"
+  },
   "HV-P03-028": {
     "name": "Motoya Komori",
     "skillEn": "When your Youth character enters your Set Area, if this character is in your Receive Area, you may put 1 “Tobio Kageyama” from the Guts of your Receive Area on top of this character. During this turn, whenever your character enters by [Back Attack (N)], that character gets +1 Attack Point.",
-    "skillVi": "Khi nhân vật Tuyển Trẻ của bạn vào Khu Chuyền bóng, nếu nhân vật này đang ở Khu Đỡ bóng, có thể đặt 1 Ý chí “Tobio Kageyama” ở Khu Đỡ bóng lên trên nhân vật này. Trong lượt này, mỗi khi nhân vật của bạn ra sân bằng [Đập hàng sau (N)], nhân vật đó nhận +1 điểm Đập."
+    "skillVi": "Khi nhân vật Youth của bạn vào Khu Chuyền bóng, nếu nhân vật này đang ở Khu Đỡ bóng, bạn có thể đưa 1 lá Ý chí “Tobio Kageyama” ở Khu Đỡ bóng đặt đè lên nhân vật này để dùng kỹ năng này. Trong lượt này, mỗi khi nhân vật của bạn ra sân bằng [Đập hàng sau (N)], nhân vật đó nhận +1 điểm Đập."
   },
-  "HV-P03-029": { "name": "Motoya Komori" },
+  "HV-P03-029": {
+    "name": "Motoya Komori"
+  },
   "HV-P03-030": {
     "name": "Eikichi Chigaya",
     "skillEn": "[Enter][Block Area]\nIf all of your characters are Youth and your opponent's Offense Point is 8 or more, end the Block Phase immediately and start your Draw Phase. In addition, during this turn, whenever your character enters your Receive Area, that character gets +2 Receive Point.",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nNếu tất cả nhân vật của bạn đều thuộc Tuyển Trẻ và điểm Tấn công đối thủ là 8+, kết thúc ngay pha Chặn bóng và chuyển sang pha Rút bài. Ngoài ra, trong lượt này, mỗi khi nhân vật vào Khu Đỡ bóng của bạn, nhân vật đó nhận +2 điểm Đỡ."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nNếu tất cả nhân vật của bạn đều thuộc Youth và điểm Tấn công đối thủ là 8+, kết thúc ngay Pha Chặn bóng và chuyển sang Pha Rút bài. Ngoài ra, trong lượt này, mỗi khi nhân vật vào Khu Đỡ bóng của bạn, nhân vật đó nhận +2 điểm Đỡ."
   },
   "HV-P03-031": {
     "name": "Kenma Kozume",
     "skillEn": "[Enter][Set Area]\nYou may pay 2 Guts. If all cards paid were Nekoma S characters, this character gets +2 Set Point, and look at the top 3 cards of your deck, reveal up to 1 Nekoma or Nekoma Jr. High Event card among them, add it to your hand, and put the rest on the bottom of your deck.",
-    "skillVi": "[Ra sân][Khu Chuyền bóng]\nCó thể trả 2 Ý chí. Nếu tất cả lá đã trả đều là nhân vật S của Nekoma, nhân vật này nhận +2 điểm Chuyền, và xem 3 lá đầu bộ bài, thêm tối đa 1 thẻ Sự kiện Nekoma hoặc THCS Nekoma lên tay, đặt các lá còn lại xuống đáy bộ bài."
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nếu tất cả lá đã trả đều là nhân vật S của Nekoma, nhân vật này nhận +2 điểm Chuyền, và xem 3 lá trên cùng bộ bài, thêm tối đa 1 thẻ Sự kiện Nekoma hoặc THCS Nekoma lên tay, đặt các lá còn lại xuống đáy bộ bài."
   },
-  "HV-P03-032": { "name": "Kenma Kozume" },
+  "HV-P03-032": {
+    "name": "Kenma Kozume"
+  },
   "HV-P03-033": {
     "name": "Tetsuro Kuroo",
     "skillEn": "When your Nekoma character enters your Attack Area, if this character is in your Serve Area, you may pay 1 Guts. [Back Attack (4)].",
-    "skillVi": "Khi nhân vật Nekoma của bạn vào Khu Đập bóng, nếu nhân vật này đang ở Khu Giao bóng, có thể trả 1 Ý chí. [Đập hàng sau (4)]."
+    "skillVi": "Khi nhân vật Nekoma của bạn vào Khu Đập bóng, nếu nhân vật này đang ở Khu Giao bóng, bạn có thể trả 1 Ý chí để dùng kỹ năng này. [Đập hàng sau (4)]."
   },
-  "HV-P03-034": { "name": "Tetsuro Kuroo" },
+  "HV-P03-034": {
+    "name": "Tetsuro Kuroo"
+  },
   "HV-P03-035": {
     "name": "Morisuke Yaku",
     "skillEn": "[Enter][Receive Area]\nYou may pay 3 Guts. Draw 1 card, and this character gets +2 Receive Point.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng]\nCó thể trả 3 Ý chí. Rút 1 lá và nhân vật này nhận +2 điểm Đỡ."
+    "skillVi": "[Ra sân][Khu Đỡ bóng]\nBạn có thể trả 3 Ý chí để dùng kỹ năng này. Rút 1 lá và nhân vật này nhận +2 điểm Đỡ."
   },
   "HV-P03-036": {
     "name": "Lev Haiba",
     "skillEn": "[Enter][Block Area]\nYou may use this skill if your opponent's Offense Point is 4 or more. [Deflection (2)].",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nKích hoạt nếu điểm Tấn công của đối thủ là 4+. [Chạm nhẹ (2)]."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nKích hoạt nếu điểm Tấn công của đối thủ là 4+. [Chạm tay chặn (2)]."
   },
-  "HV-P03-037": { "name": "Taketora Yamamoto" },
+  "HV-P03-037": {
+    "name": "Taketora Yamamoto"
+  },
   "HV-P03-038": {
     "name": "So Inuoka",
     "skillEn": "[Enter][Block Area]\nYou may discard 1 Nekoma card from your hand. This character gets +3 Block Point, and if your opponent has 2 or fewer cards in their hand, it gets an additional +2 Block Point.",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nCó thể bỏ 1 lá Nekoma từ trên tay. Nhân vật này nhận +3 điểm Chặn, và nếu đối thủ còn 2- lá trên tay, nhận thêm +2 điểm Chặn."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nBạn có thể bỏ 1 lá Nekoma từ trên tay để dùng kỹ năng này. Nhân vật này nhận +3 điểm Chặn, và nếu đối thủ còn 2- lá trên tay, nhận thêm +2 điểm Chặn."
   },
   "HV-P03-039": {
     "name": "Atsumu Miya",
     "skillEn": "When you play an Inarizaki Event card from your hand during the Serve Phase, if this character is in your Serve Area, you may send 2 Inarizaki cards that can be played as [Serve] from your Event Area to your Drop Area. This character gets +1 Serve Point.",
-    "skillVi": "Khi bạn dùng thẻ Sự kiện Inarizaki từ trên tay trong pha Giao bóng, nếu nhân vật này đang ở Khu Giao bóng, có thể bỏ 2 lá Inarizaki có thể dùng ở pha [Giao bóng] từ Khu Sự kiện vào Khu bỏ bài. Nhân vật này nhận +1 điểm Giao."
+    "skillVi": "Khi bạn dùng thẻ Sự kiện Inarizaki từ trên tay trong Pha Giao bóng, nếu nhân vật này đang ở Khu Giao bóng, bạn có thể bỏ 2 lá Sự kiện Inarizaki dùng được ở Pha Giao bóng từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. Nhân vật này nhận +1 điểm Giao."
   },
-  "HV-P03-040": { "name": "Atsumu Miya" },
+  "HV-P03-040": {
+    "name": "Atsumu Miya"
+  },
   "HV-P03-041": {
     "name": "Osamu Miya",
     "skillEn": "[Enter][Attack Area]\nIf this character entered by a skill and you have 3 or fewer cards in your hand, this character gets +2 Attack Point, and during this turn, this character's parameters cannot be reduced.",
     "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật này ra sân bằng kỹ năng và bạn còn 3- lá trên tay, nhân vật này nhận +2 điểm Đập, và trong lượt này, chỉ số của nhân vật này không thể bị giảm."
   },
-  "HV-P03-042": { "name": "Osamu Miya" },
-  "HV-P03-043": { "name": "Shinsuke Kita" },
+  "HV-P03-042": {
+    "name": "Osamu Miya"
+  },
+  "HV-P03-043": {
+    "name": "Shinsuke Kita"
+  },
   "HV-P03-044": {
     "name": "Rintaro Suna",
     "skillEn": "When your Inarizaki character enters your Block Area, if this character is in your Attack Area, you may discard 1 card from your hand. Enter this character into your Block Area as a Side Blocker.",
-    "skillVi": "Khi nhân vật Inarizaki của bạn vào Khu Chặn bóng, nếu nhân vật này đang ở Khu Đập bóng, có thể bỏ 1 lá từ trên tay. Đưa nhân vật này vào Khu Chặn bóng với vai trò Chắn biên."
+    "skillVi": "Khi nhân vật Inarizaki của bạn vào Khu Chặn bóng, nếu nhân vật này đang ở Khu Đập bóng, bạn có thể bỏ 1 lá từ trên tay để dùng kỹ năng này. Đưa nhân vật này vào Khu Chặn bóng với vai trò Chắn biên."
   },
   "HV-P03-045": {
     "name": "Aran Ojiro",
     "skillEn": "[Enter][Receive Area][Attack Area]\nYou may discard 1 Inarizaki card from your hand. 1 parameter of this character gets +2.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nCó thể bỏ 1 lá Inarizaki từ trên tay. Chọn 1 chỉ số của nhân vật này nhận +2."
+    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nBạn có thể bỏ 1 lá Inarizaki từ trên tay để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +2."
   },
   "HV-P03-046": {
     "name": "Michinari Akagi",
@@ -152,79 +192,103 @@
   "HV-P03-047": {
     "name": "Tobio Kageyama",
     "skillEn": "During your Attack Phase, when you play an Event card from your hand, if this character is in your Set Area, this character gets +1 Set Point (cannot reach 4 or more via this skill during this turn).",
-    "skillVi": "Trong pha Đập bóng của bạn, khi bạn dùng thẻ Sự kiện từ trên tay, nếu nhân vật này đang ở Khu Chuyền bóng, nhân vật này nhận +1 điểm Chuyền (không thể vượt quá 3 từ kỹ năng này trong lượt)."
+    "skillVi": "Trong Pha Đập bóng của bạn, khi bạn dùng thẻ Sự kiện từ trên tay, nếu nhân vật này đang ở Khu Chuyền bóng, nhân vật này nhận +1 điểm Chuyền (tối đa +3 trong mỗi lượt từ kỹ năng này)."
   },
-  "HV-P03-048": { "name": "Tobio Kageyama" },
-  "HV-P03-049": { "name": "Kei Tsukishima" },
-  "HV-P03-050": { "name": "Tadashi Yamaguchi" },
+  "HV-P03-048": {
+    "name": "Tobio Kageyama"
+  },
+  "HV-P03-049": {
+    "name": "Kei Tsukishima"
+  },
+  "HV-P03-050": {
+    "name": "Tadashi Yamaguchi"
+  },
   "HV-P03-051": {
     "name": "Yu Nishinoya",
     "skillEn": "[Enter][Receive Area]\nYou may pay 2 Guts. If all cards paid were Karasuno, this character gets +2 Receive Point, and if the character in your opponent's Attack Area has an original Attack Point of 0, your opponent's Attack Offense Point gets -3.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng]\nCó thể trả 2 Ý chí. Nếu tất cả lá đã trả đều là Karasuno, nhân vật này nhận +2 điểm Đỡ, và nếu nhân vật ở Khu Đập bóng đối thủ có điểm Đập gốc là 0, điểm Đập bóng của đối thủ bị -3."
+    "skillVi": "[Ra sân][Khu Đỡ bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nếu tất cả lá đã trả đều là Karasuno, nhân vật này nhận +2 điểm Đỡ, và nếu nhân vật ở Khu Đập bóng đối thủ có điểm Đập gốc là 0, điểm Đập bóng của đối thủ bị -3."
   },
   "HV-P03-052": {
     "name": "Ryunosuke Tanaka",
     "skillEn": "[Enter][Serve Area]\nYou may send 1 card from your hand to the bottom of your deck. Draw 1 card, and this character gets +5 Serve Point.",
-    "skillVi": "[Ra sân][Khu Giao bóng]\nCó thể đặt 1 lá từ trên tay xuống đáy bộ bài. Rút 1 lá và nhân vật này nhận +5 điểm Giao."
+    "skillVi": "[Ra sân][Khu Giao bóng]\nBạn có thể đặt 1 lá từ trên tay xuống đáy bộ bài để dùng kỹ năng này. Rút 1 lá và nhân vật này nhận +5 điểm Giao."
   },
   "HV-P03-053": {
     "name": "Asahi Azumane",
     "skillEn": "[Enter][Attack Area]\nIf the character in your Set Area is “Tobio Kageyama”, you may pay 3 Guts. This character gets +3 Attack Point, and during your opponent's next turn, nullify your opponent's [Stuffed (N)] and whenever your opponent's Center Blocker enters, that character gets -4 Block Point.",
-    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật ở Khu Chuyền bóng của bạn là “Tobio Kageyama”, có thể trả 3 Ý chí. Nhân vật này nhận +3 điểm Đập, và trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chặn đứng (N)] của đối thủ và mỗi khi Chắn giữa đối thủ ra sân, nhân vật đó bị -4 điểm Chặn."
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật ở Khu Chuyền bóng của bạn là “Tobio Kageyama”, bạn có thể trả 3 Ý chí để dùng kỹ năng này. Nhân vật này nhận +3 điểm Đập, và trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chặn đứng (N)] của đối thủ và mỗi khi Chắn giữa đối thủ ra sân, nhân vật đó bị -4 điểm Chặn."
   },
   "HV-P03-054": {
     "name": "Makoto Shimada",
     "skillEn": "[Enter][Serve Area]\nDuring your opponent's next turn, whenever an S character enters your opponent's Set Area from their hand, set that character's Set Point to 1.",
-    "skillVi": "[Ra sân][Khu Giao bóng]\nTrong lượt tiếp theo của đối thủ, mỗi khi nhân vật S vào Khu Chuyền bóng của họ từ trên tay, đặt điểm Chuyền của nhân vật đó thành 1."
+    "skillVi": "[Ra sân][Khu Giao bóng]\nTrong lượt tiếp theo của đối thủ, mỗi khi đối thủ đưa nhân vật S từ trên tay vào Khu Chuyền bóng, đặt điểm Chuyền của nhân vật đó thành 1."
   },
-  "HV-P03-055": { "name": "Yusuke Takinoue" },
+  "HV-P03-055": {
+    "name": "Yusuke Takinoue"
+  },
   "HV-P03-056": {
     "name": "Hidemi Tashiro",
-    "skillEn": "[Attack Phase][Hand]\n[Turn 1] (Discard this card from your hand): Add 1 3rd-Year Karasuno character card from your Drop Area to your hand.",
+    "skillEn": "[Attack Phase][Hand]\n[Turn 1] (Discard this card from your hand): Add 1 3rd Year Karasuno character card from your Drop Area to your hand.",
     "skillVi": "[Pha Đập bóng][Trên tay]\n[1/Lượt] (Bỏ lá này từ trên tay): Thêm 1 thẻ nhân vật Karasuno năm 3 từ Khu bỏ bài lên tay."
   },
   "HV-P03-057": {
     "name": "Hiroki Kurokawa",
-    "skillEn": "[Draw Phase][Hand]\n(Discard this card from your hand): During this turn, whenever your 2nd-Year or 3rd-Year Karasuno character enters, that character gets +2 Receive Point and its parameters cannot be reduced.",
+    "skillEn": "[Draw Phase][Hand]\n(Discard this card from your hand): During this turn, whenever your 2nd Year or 3rd Year Karasuno character enters, that character gets +2 Receive Point and its parameters cannot be reduced.",
     "skillVi": "[Pha Rút bài][Trên tay]\n(Bỏ lá này từ trên tay): Trong lượt này, mỗi khi nhân vật Karasuno năm 2 hoặc năm 3 của bạn ra sân, nhân vật đó nhận +2 điểm Đỡ và chỉ số không thể bị giảm."
   },
-  "HV-P03-058": { "name": "Toru Oikawa" },
-  "HV-P03-059": { "name": "Hajime Iwaizumi" },
-  "HV-P03-060": { "name": "Akira Kunimi" },
+  "HV-P03-058": {
+    "name": "Toru Oikawa"
+  },
+  "HV-P03-059": {
+    "name": "Hajime Iwaizumi"
+  },
+  "HV-P03-060": {
+    "name": "Akira Kunimi"
+  },
   "HV-P03-061": {
     "name": "Kotaro Bokuto",
     "skillEn": "[Enter][Serve Area][Attack Area]\nYou may discard 1 “Kotaro Bokuto” from your hand. Draw 1 card, and 1 parameter of this character gets +3.",
-    "skillVi": "[Ra sân][Khu Giao bóng][Khu Đập bóng]\nCó thể bỏ 1 “Kotaro Bokuto” từ trên tay. Rút 1 lá và chọn 1 chỉ số của nhân vật này nhận +3."
+    "skillVi": "[Ra sân][Khu Giao bóng][Khu Đập bóng]\nBạn có thể bỏ 1 “Kotaro Bokuto” từ trên tay để dùng kỹ năng này. Rút 1 lá và chọn 1 chỉ số của nhân vật này nhận +3."
   },
-  "HV-P03-062": { "name": "Akinori Konoha" },
+  "HV-P03-062": {
+    "name": "Akinori Konoha"
+  },
   "HV-P03-063": {
     "name": "Takanobu Aone",
     "skillEn": "[Enter][Serve Area]\nSend the top card of your deck to your Drop Area. If that card is a Date Tech character card, this character gets +3 Serve Point, and during your opponent's next turn, nullify skills of your opponent's [Attack] Event cards.",
-    "skillVi": "[Ra sân][Khu Giao bóng]\nĐưa lá đầu bộ bài vào Khu bỏ bài. Nếu đó là thẻ nhân vật Date Tech, nhân vật này nhận +3 điểm Giao, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng thẻ Sự kiện [Đập bóng] của đối thủ."
+    "skillVi": "[Ra sân][Khu Giao bóng]\nĐưa lá trên cùng bộ bài vào Khu bỏ bài. Nếu đó là thẻ nhân vật Date Tech, nhân vật này nhận +3 điểm Giao, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng thẻ Sự kiện Pha Đập bóng của đối thủ."
   },
   "HV-P03-064": {
     "name": "Kenji Futakuchi",
     "skillEn": "[Enter][Block Area]\nYou may discard 2 Date Tech cards from your hand. Draw 1 card, this character gets +4 Block Point, and during this turn, this character's Block Point cannot be reduced.",
-    "skillVi": "[Ra sân][Khu Chặn bóng]\nCó thể bỏ 2 lá Date Tech từ trên tay. Rút 1 lá, nhân vật này nhận +4 điểm Chặn, và trong lượt này, điểm Chặn của nhân vật này không thể bị giảm."
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nBạn có thể bỏ 2 lá Date Tech từ trên tay để dùng kỹ năng này. Rút 1 lá, nhân vật này nhận +4 điểm Chặn, và trong lượt này, điểm Chặn của nhân vật này không thể bị giảm."
   },
-  "HV-P03-065": { "name": "Taro Onagawa" },
-  "HV-P03-066": { "name": "Jingo Fukiage" },
+  "HV-P03-065": {
+    "name": "Taro Onagawa"
+  },
+  "HV-P03-066": {
+    "name": "Jingo Fukiage"
+  },
   "HV-P03-067": {
     "name": "Wakatoshi Ushijima",
     "skillEn": "[Enter][Receive Area]\nYou may pay 2 Guts. This character gets +4 Receive Point. If the character in your opponent's Attack Area has an original Attack Point of 1 or less, you may send 1 of your Shiratorizawa characters in your Block Area to your Drop Area; your opponent's Attack Offense Point gets -2.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng]\nCó thể trả 2 Ý chí. Nhân vật này nhận +4 điểm Đỡ. Nếu nhân vật Khu Đập bóng đối thủ có điểm Đập gốc 1-, có thể bỏ 1 nhân vật Shiratorizawa ở Khu Chặn bóng của bạn vào Khu bỏ bài để giảm -2 điểm Đập bóng đối thủ."
+    "skillVi": "[Ra sân][Khu Đỡ bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +4 điểm Đỡ. Nếu nhân vật Khu Đập bóng đối thủ có điểm Đập gốc 1-, bạn có thể bỏ 1 nhân vật Shiratorizawa ở Khu Chặn bóng của bạn vào Khu bỏ bài để giảm -2 điểm Đập bóng đối thủ."
   },
-  "HV-P03-068": { "name": "Satori Tendo" },
+  "HV-P03-068": {
+    "name": "Satori Tendo"
+  },
   "HV-P03-069": {
     "name": "Kenjiro Shirabu",
     "skillEn": "[Enter][Set Area]\nYou may pay 2 Guts. Draw 1 card, and this character gets +1 Set Point.",
-    "skillVi": "[Ra sân][Khu Chuyền bóng]\nCó thể trả 2 Ý chí. Rút 1 lá và nhân vật này nhận +1 điểm Chuyền."
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể trả 2 Ý chí để dùng kỹ năng này. Rút 1 lá và nhân vật này nhận +1 điểm Chuyền."
   },
-  "HV-P03-070": { "name": "Tsutomu Goshiki" },
+  "HV-P03-070": {
+    "name": "Tsutomu Goshiki"
+  },
   "HV-P03-071": {
     "name": "Hayato Yamagata",
-    "skillEn": "[Enter][Receive Area]\nIf the total number of Score cards between both players is 1 or fewer, you may pay 3 Guts. This character gets +2 Receive Point, and add up to 1 3rd-Year Shiratorizawa character card other than “Hayato Yamagata” from your Drop Area to your hand.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng]\nNếu tổng số lá Điểm số của hai bên là 1-, có thể trả 3 Ý chí. Nhân vật này nhận +2 điểm Đỡ, và thêm tối đa 1 thẻ nhân vật Shiratorizawa năm 3 khác “Hayato Yamagata” từ Khu bỏ bài lên tay."
+    "skillEn": "[Enter][Receive Area]\nIf the total number of Score cards between both players is 1 or fewer, you may pay 3 Guts. This character gets +2 Receive Point, and add up to 1 3rd Year Shiratorizawa character card other than “Hayato Yamagata” from your Drop Area to your hand.",
+    "skillVi": "[Ra sân][Khu Đỡ bóng]\nNếu tổng số lá Điểm số của hai bên là 1-, bạn có thể trả 3 Ý chí để dùng kỹ năng này. Nhân vật này nhận +2 điểm Đỡ, và thêm tối đa 1 thẻ nhân vật Shiratorizawa năm 3 khác “Hayato Yamagata” từ Khu bỏ bài lên tay."
   },
   "HV-P03-072": {
     "name": "Eita Semi",
@@ -234,15 +298,19 @@
   "HV-P03-073": {
     "name": "Daiki Ogano",
     "skillEn": "[Enter][Attack Area]\nYou may pay 2 Guts each from your Receive Area, Set Area, and Attack Area. This character gets +5 Attack Point, and during your opponent's next turn, nullify the skills of your opponent's characters in their Block Area.",
-    "skillVi": "[Ra sân][Khu Đập bóng]\nCó thể trả 2 Ý chí từ mỗi khu Đỡ bóng, Chuyền bóng và Đập bóng của bạn. Nhân vật này nhận +5 điểm Đập, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng các nhân vật ở Khu Chặn bóng của đối thủ."
+    "skillVi": "[Ra sân][Khu Đập bóng]\nBạn có thể trả 2 Ý chí từ mỗi khu (Khu Đỡ bóng, Khu Chuyền bóng và Khu Đập bóng) để dùng kỹ năng này. Nhân vật này nhận +5 điểm Đập, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng của các nhân vật ở Khu Chặn bóng của đối thủ."
   },
-  "HV-P03-074": { "name": "Masaki Gora" },
+  "HV-P03-074": {
+    "name": "Masaki Gora"
+  },
   "HV-P03-075": {
     "name": "Motoki Teradomari",
     "skillEn": "[Enter][Receive Area][Attack Area]\nIf the character in your Set Area is “Sakae Echigo”, you may pay 3 Guts. 1 parameter of this character gets +3.",
-    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nNếu nhân vật ở Khu Chuyền bóng của bạn là “Sakae Echigo”, có thể trả 3 Ý chí. Chọn 1 chỉ số của nhân vật này nhận +3."
+    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nNếu nhân vật ở Khu Chuyền bóng của bạn là “Sakae Echigo”, bạn có thể trả 3 Ý chí để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +3."
   },
-  "HV-P03-076": { "name": "Tomonari Shiga" },
+  "HV-P03-076": {
+    "name": "Tomonari Shiga"
+  },
   "HV-P03-077": {
     "name": "Hinata · Hyakuzawa",
     "skillEn": "When playing this card, treat its card name as “Shoyo Hinata” or “Yudai Hyakuzawa” instead of “Hinata · Hyakuzawa”.",
@@ -252,19 +320,19 @@
     "name": "Takaaki Anabara",
     "nameVi": "Takaaki Anabara",
     "skillEn": "[Draw]\nLook at the top 3 cards of your deck, reveal up to 1 Johzenji or Pseudo-Youth character card among them, add it to your hand, and put the remaining cards on top or bottom of your deck in any order.",
-    "skillVi": "[Rút bài]\nXem 3 lá đầu bộ bài, thêm tối đa 1 thẻ nhân vật Johzenji hoặc Tập huấn Miyagi lên tay, đặt các lá còn lại lên đầu hoặc xuống đáy bộ bài."
+    "skillVi": "[Rút bài]\nXem 3 lá trên cùng bộ bài, thêm tối đa 1 thẻ nhân vật Johzenji hoặc Tập huấn Miyagi lên tay, đặt các lá còn lại lên đầu hoặc xuống đáy bộ bài."
   },
   "HV-P03-079": {
     "name": "I SEE NO VALUE IN YOU WITHOUT A SETTER NAMED KAGEYAMA",
     "nameVi": "KHÔNG CÓ KAGEYAMA, CẬU CHẲNG CÓ GIÁ TRỊ GÌ",
     "skillEn": "[Draw]\nLook at the top 5 cards of your deck, add up to 1 Pseudo-Youth WS/MB/S/Li character card among them to your hand. If you added one, add up to 1 Ball Boy character card from the remaining cards to your hand. Put the rest on the bottom of your deck.",
-    "skillVi": "[Rút bài]\nXem 5 lá đầu bộ bài, thêm tối đa 1 nhân vật Tập huấn Miyagi vị trí WS/MB/S/Li lên tay. Nếu đã thêm, thêm tiếp tối đa 1 nhân vật Nhặt bóng trong số còn lại lên tay. Đặt phần còn lại xuống đáy bộ bài."
+    "skillVi": "[Rút bài]\nXem 5 lá trên cùng bộ bài, thêm tối đa 1 nhân vật Tập huấn Miyagi vị trí WS/MB/S/Li lên tay. Nếu đã thêm, thêm tiếp tối đa 1 nhân vật Nhặt bóng trong số còn lại lên tay. Đặt phần còn lại xuống đáy bộ bài."
   },
   "HV-P03-080": {
     "name": "SEARCH",
     "nameVi": "TÌM ĐI",
     "skillEn": "[Draw]\nYou may pay 2 Guts each from your Receive Area, Set Area, and Attack Area. Add up to 2 cards other than “SEARCH” from your Event Area to your hand.",
-    "skillVi": "[Rút bài]\nCó thể trả 2 Ý chí từ mỗi khu Đỡ bóng, Chuyền bóng và Đập bóng của bạn. Thêm tối đa 2 lá khác “TÌM ĐI” từ Khu Sự kiện lên tay."
+    "skillVi": "[Rút bài]\nBạn có thể trả 2 Ý chí từ mỗi khu (Khu Đỡ bóng, Khu Chuyền bóng và Khu Đập bóng) để dùng kỹ năng này. Thêm tối đa 2 lá khác “TÌM ĐI” từ Khu Sự kiện lên tay."
   },
   "HV-P03-081": {
     "name": "THE COURT IS FULL OF INFORMATION",
@@ -282,31 +350,31 @@
     "name": "Kotaro Hitaki",
     "nameVi": "Kotaro Hitaki",
     "skillEn": "[Receive]\nIf all of your characters are Youth, draw 1 card, 1 of your characters gets +1 Receive Point, and swap up to 1 Youth Guts each between your Receive Area and your Attack Area.",
-    "skillVi": "[Đỡ]\nNếu tất cả nhân vật của bạn đều thuộc Tuyển Trẻ, rút 1 lá, 1 nhân vật của bạn nhận +1 điểm Đỡ, và hoán đổi tối đa 1 Ý chí Tuyển Trẻ giữa Khu Đỡ bóng và Khu Đập bóng."
+    "skillVi": "[Đỡ]\nNếu tất cả nhân vật của bạn đều thuộc Youth, rút 1 lá, 1 nhân vật của bạn nhận +1 điểm Đỡ, và hoán đổi tối đa 1 Ý chí Youth giữa Khu Đỡ bóng và Khu Đập bóng."
   },
   "HV-P03-084": {
     "name": "Fuki Hibarida",
     "nameVi": "Fuki Hibarida",
     "skillEn": "[Receive]\n[Turn 1] If all of your characters are Youth, draw 1 card, 1 of your characters gets +1 Receive Point, and if there are 2 or fewer cards in your Event Area, it gets an additional +1 Receive Point.",
-    "skillVi": "[Đỡ]\n[1/Lượt] Nếu tất cả nhân vật của bạn đều thuộc Tuyển Trẻ, rút 1 lá, 1 nhân vật của bạn nhận +1 điểm Đỡ, và nếu có 2- lá ở Khu Sự kiện của bạn, nhận thêm +1 điểm Đỡ."
+    "skillVi": "[Đỡ]\n[1/Lượt] Nếu tất cả nhân vật của bạn đều thuộc Youth, rút 1 lá, 1 nhân vật của bạn nhận +1 điểm Đỡ, và nếu có 2- lá ở Khu Sự kiện của bạn, nhận thêm +1 điểm Đỡ."
   },
   "HV-P03-085": {
     "name": "BOOM!",
     "nameVi": "ĐOÀNG!",
     "skillEn": "[Attack]\n[Turn 1] Draw 1 card, and 1 of your Youth characters gets +1 Attack Point. If that character is “Korai Hoshiumi”, you may pay 3 Guts from your Attack Area; it gets an additional +2 Attack Point.",
-    "skillVi": "[Đập]\n[1/Lượt] Rút 1 lá và 1 nhân vật Tuyển Trẻ của bạn nhận +1 điểm Đập. Nếu nhân vật đó là “Korai Hoshiumi”, có thể trả 3 Ý chí từ Khu Đập bóng để nhận thêm +2 điểm Đập."
+    "skillVi": "[Đập]\n[1/Lượt] Rút 1 lá và 1 nhân vật Youth của bạn nhận +1 điểm Đập. Nếu nhân vật đó là “Korai Hoshiumi”, bạn có thể trả 3 Ý chí từ Khu Đập bóng để nhận thêm +2 điểm Đập."
   },
   "HV-P03-086": {
     "name": "YOU PLAY PRETTY GOODIE-TWO-SHOES, HUH",
     "nameVi": "CẬU ĐÁNH CÓ VẺ NGOAN HIỀN QUÁ NHỈ",
     "skillEn": "[Set]\nSet the Set Point of 1 of your S characters in your Set Area to 2. You may put this card on the bottom of your deck; add up to 1 card that can only be played as [Attack] from your Event Area to your hand.",
-    "skillVi": "[Chuyền]\nĐặt điểm Chuyền của 1 nhân vật S ở Khu Chuyền bóng của bạn thành 2. Có thể đặt lá này xuống đáy bộ bài để thêm tối đa 1 lá chỉ dùng ở pha [Đập bóng] từ Khu Sự kiện lên tay."
+    "skillVi": "[Chuyền]\nĐặt điểm Chuyền của 1 nhân vật S ở Khu Chuyền bóng của bạn thành 2. Bạn có thể đặt lá này xuống đáy bộ bài để thêm tối đa 1 lá chỉ dùng ở Pha Đập bóng từ Khu Sự kiện lên tay."
   },
   "HV-P03-087": {
     "name": "PULLED UP BY EVERYONE ELSE'S SKILL",
     "nameVi": "BỊ CUỐN THEO TRÌNH ĐỘ CỦA MỌI NGƯỜI",
     "skillEn": "[Receive][Attack]\n[Turn 1] If all of your characters are Karasuno or all of your characters are Youth, draw 1 card and 1 of your characters gets +1 Attack Point. If that character is “Tobio Kageyama”, you may pay a total of 6 Guts from your court; 1 parameter of that character gets +2.",
-    "skillVi": "[Đỡ][Đập]\n[1/Lượt] Nếu tất cả nhân vật của bạn đều thuộc Karasuno hoặc đều thuộc Tuyển Trẻ, rút 1 lá và 1 nhân vật của bạn nhận +1 điểm Đập. Nếu nhân vật đó là “Tobio Kageyama”, có thể trả tổng 6 Ý chí từ sân của bạn để chọn 1 chỉ số nhận +2."
+    "skillVi": "[Đỡ][Đập]\n[1/Lượt] Nếu tất cả nhân vật của bạn đều thuộc Karasuno hoặc đều thuộc Youth, rút 1 lá và 1 nhân vật của bạn nhận +1 điểm Đập. Nếu nhân vật đó là “Tobio Kageyama”, bạn có thể trả tổng 6 Ý chí từ sân của bạn để chọn 1 chỉ số nhận +2."
   },
   "HV-P03-088": {
     "name": "Akane Yamamoto · Alisa Haiba",
@@ -330,31 +398,31 @@
     "name": "DON'T GET IN THE WAY OF MY SERVE, YOU NOISY PIGS",
     "nameVi": "ĐỪNG CẢN CÚ GIAO BÓNG CỦA TAO, ĐÁM ỒN ÀO",
     "skillEn": "[Serve][Draw]\nDraw 1 card. If it is during the Serve Phase and the character in your Serve Area is “Atsumu Miya”, set that character's Serve Point to 6, and during this turn, when this card is sent from your Event Area to your Drop Area, draw 1 card.",
-    "skillVi": "[Giao][Rút bài]\nRút 1 lá. Nếu đang ở pha Giao bóng và nhân vật ở Khu Giao bóng là “Atsumu Miya”, đặt điểm Giao của nhân vật đó thành 6, và trong lượt này khi lá này bị bỏ từ Khu Sự kiện vào Khu bỏ bài, rút 1 lá."
+    "skillVi": "[Giao][Rút bài]\nRút 1 lá. Nếu đang ở Pha Giao bóng và nhân vật ở Khu Giao bóng là “Atsumu Miya”, đặt điểm Giao của nhân vật đó thành 6, và trong lượt này khi lá này bị bỏ từ Khu Sự kiện vào Khu bỏ bài, rút 1 lá."
   },
   "HV-P03-092": {
     "name": "YOU'RE PRETTY GOOD AT BLOCKING",
     "nameVi": "CẬU CHẶN BÓNG CŨNG GIỎI ĐẤY",
     "skillEn": "[Attack]\nDraw 1 card, and during your opponent's next turn, nullify your opponent's [Stuffed (N)] and [Deflection (N)]. If the character in your Attack Area is “Rintaro Suna”, you may pay 2 Guts from your Attack Area; that character gets +2 Attack Point.",
-    "skillVi": "[Đập]\nRút 1 lá, và trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chặn đứng (N)] và [Chạm nhẹ (N)] của đối thủ. Nếu nhân vật ở Khu Đập bóng là “Rintaro Suna”, có thể trả 2 Ý chí từ Khu Đập bóng để nhận +2 điểm Đập."
+    "skillVi": "[Đập]\nRút 1 lá, và trong lượt tiếp theo của đối thủ, vô hiệu hóa [Chặn đứng (N)] và [Chạm tay chặn (N)] của đối thủ. Nếu nhân vật ở Khu Đập bóng là “Rintaro Suna”, bạn có thể trả 2 Ý chí từ Khu Đập bóng để nhận +2 điểm Đập."
   },
   "HV-P03-093": {
     "name": "CONTINUATION OF DESPAIR",
     "nameVi": "SỰ TIẾP DIỄN CỦA TUYỆT VỌNG",
     "skillEn": "[Receive]\nDraw 1 card. Choose one of the following.\n ▶ 1 of your Inarizaki characters gets +1 Receive Point.\n ▶ Play up to 1 “Shinsuke Kita” from the Guts of your Receive Area into your Receive Area.",
-    "skillVi": "[Đỡ]\nRút 1 lá. Chọn 1 hiệu ứng:\n ▶ 1 nhân vật Inarizaki của bạn nhận +1 điểm Đỡ.\n ▶ Đưa tối đa 1 Ý chí “Shinsuke Kita” từ Khu Đỡ bóng ra Khu Đỡ bóng."
+    "skillVi": "[Đỡ]\nRút 1 lá. Chọn 1 hiệu ứng:\n ▶ 1 nhân vật Inarizaki của bạn nhận +1 điểm Đỡ.\n ▶ Đưa tối đa 1 lá Ý chí “Shinsuke Kita” đang nằm dưới Khu Đỡ bóng lên làm nhân vật Đỡ bóng."
   },
   "HV-P03-094": {
     "name": "Kiyoko Shimizu",
     "nameVi": "Kiyoko Shimizu",
     "skillEn": "[Draw]\n[Turn 1] Reveal the top 3 cards of your deck, add up to 1 Karasuno Event card among them to your hand, and put the remaining cards on the bottom of your deck. If you added a card, return this card to your hand.",
-    "skillVi": "[Rút bài]\n[1/Lượt] Xem 3 lá đầu bộ bài, thêm tối đa 1 thẻ Sự kiện Karasuno lên tay, đặt các lá còn lại xuống đáy bộ bài. Nếu đã thêm, đưa chính lá này trở về tay."
+    "skillVi": "[Rút bài]\n[1/Lượt] Xem 3 lá trên cùng bộ bài, thêm tối đa 1 thẻ Sự kiện Karasuno lên tay, đặt các lá còn lại xuống đáy bộ bài. Nếu đã thêm, đưa chính lá này trở về tay."
   },
   "HV-P03-095": {
     "name": "Keishin Ukai",
     "nameVi": "Keishin Ukai",
     "skillEn": "[Attack]\n1 of your Karasuno characters gets +1 Attack Point. If all of your characters are Karasuno, you may pay a total of 6 Guts from your court; draw 2 cards.",
-    "skillVi": "[Đập]\n1 nhân vật Karasuno của bạn nhận +1 điểm Đập. Nếu tất cả nhân vật của bạn đều thuộc Karasuno, có thể trả tổng 6 Ý chí từ sân của bạn để rút 2 lá."
+    "skillVi": "[Đập]\n1 nhân vật Karasuno của bạn nhận +1 điểm Đập. Nếu tất cả nhân vật của bạn đều thuộc Karasuno, bạn có thể trả tổng 6 Ý chí từ sân của bạn để rút 2 lá."
   },
   "HV-P03-096": {
     "name": "Natsu Hinata",
@@ -372,7 +440,7 @@
     "name": "CRUSH THEM!!!",
     "nameVi": "NGHIỀN NÁT CHÚNG!!!",
     "skillEn": "[Serve][Block]\nIf all of your characters are Date Tech, draw 1 card and choose one of the following.\n ▶ 1 of your characters gets +1 Block Point.\n ▶ If it is during the Serve Phase, during your opponent's next turn, whenever an S character enters your opponent's Set Area from their hand, that character gets -1 Set Point.",
-    "skillVi": "[Giao][Chặn]\nNếu tất cả nhân vật của bạn đều thuộc Date Tech, rút 1 lá và chọn 1 hiệu ứng:\n ▶ 1 nhân vật của bạn nhận +1 điểm Chặn.\n ▶ Nếu đang ở pha Giao bóng, trong lượt tiếp theo của đối thủ, mỗi khi nhân vật S vào Khu Chuyền bóng từ tay họ, nhân vật đó bị -1 điểm Chuyền."
+    "skillVi": "[Giao][Chặn]\nNếu tất cả nhân vật của bạn đều thuộc Date Tech, rút 1 lá và chọn 1 hiệu ứng:\n ▶ 1 nhân vật của bạn nhận +1 điểm Chặn.\n ▶ Nếu đang ở Pha Giao bóng, trong lượt tiếp theo của đối thủ, mỗi khi nhân vật S vào Khu Chuyền bóng từ tay họ, nhân vật đó bị -1 điểm Chuyền."
   },
   "HV-P03-099": {
     "name": "...SO WHAT ARE YOU DOING?",

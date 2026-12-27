@@ -13,6 +13,15 @@ export class SoundFX {
     const saved = localStorage.getItem(SOUND_STORAGE_KEY);
     this.enabled = saved === null ? true : saved === 'true';
     this.noiseBuffer = null;
+
+    // Bundled real stadium audio assets (embedded inside Tauri .exe & web build)
+    this.ambienceWanted = false;
+    this.ambienceTargetVol = 0.13;
+    this.ambienceAudio = null;
+    this.ambienceFadeRaf = null;
+    this.activeCelebrations = [];
+    this.celebrationTimers = [];
+    this.unlockBound = false;
   }
 
   isEnabled() {
@@ -22,7 +31,13 @@ export class SoundFX {
   setEnabled(val) {
     this.enabled = Boolean(val);
     localStorage.setItem(SOUND_STORAGE_KEY, String(this.enabled));
-    if (this.enabled) this.playUiClick();
+    if (this.enabled) {
+      this.playUiClick();
+      if (this.ambienceWanted) this.resumeAmbiencePlayback();
+    } else {
+      this.pauseAmbienceImmediate();
+      this.stopCelebrations();
+    }
   }
 
   toggle() {
@@ -284,5 +299,167 @@ export class SoundFX {
     osc1.stop(now + 0.47);
     osc2.stop(now + 0.47);
     lfo.stop(now + 0.47);
+  }
+
+  // =========================================================================
+  // STADIUM CROWD AMBIENCE LOOP + SET / MATCH VICTORY APPLAUSE & CHEERING
+  // =========================================================================
+  ensureAmbienceAudio() {
+    if (typeof Audio === 'undefined') return null;
+    if (!this.ambienceAudio) {
+      const a = new Audio('assets/audio/crowd-ambience.mp3');
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0;
+      this.ambienceAudio = a;
+    }
+    return this.ambienceAudio;
+  }
+
+  fadeAudioVolume(audio, toVol, durationMs, onDone = null) {
+    if (!audio) return null;
+    const fromVol = audio.volume;
+    const start = performance.now();
+    let rafId = null;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / Math.max(1, durationMs));
+      audio.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else if (onDone) {
+        onDone();
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => { if (rafId) cancelAnimationFrame(rafId); };
+  }
+
+  bindAutoplayUnlock() {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const unlock = () => {
+      if (this.ambienceWanted && this.enabled) {
+        this.resumeAmbiencePlayback();
+      }
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+      this.unlockBound = false;
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
+
+  resumeAmbiencePlayback() {
+    const a = this.ensureAmbienceAudio();
+    if (!a || !this.enabled || !this.ambienceWanted) return;
+    if (this.ambienceFadeRaf) { this.ambienceFadeRaf(); this.ambienceFadeRaf = null; }
+    const p = a.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (!this.ambienceWanted || !this.enabled) { a.pause(); return; }
+        this.ambienceFadeRaf = this.fadeAudioVolume(a, this.ambienceTargetVol, 900);
+      }).catch(() => {
+        this.bindAutoplayUnlock();
+      });
+    } else {
+      this.ambienceFadeRaf = this.fadeAudioVolume(a, this.ambienceTargetVol, 900);
+    }
+  }
+
+  pauseAmbienceImmediate() {
+    if (this.ambienceFadeRaf) { this.ambienceFadeRaf(); this.ambienceFadeRaf = null; }
+    if (this.ambienceAudio) {
+      this.ambienceAudio.pause();
+      this.ambienceAudio.volume = 0;
+    }
+  }
+
+  startMatchAmbience() {
+    this.ambienceWanted = true;
+    if (!this.enabled) return;
+    this.resumeAmbiencePlayback();
+  }
+
+  stopMatchAmbience() {
+    this.ambienceWanted = false;
+    this.stopCelebrations();
+    if (this.ambienceFadeRaf) { this.ambienceFadeRaf(); this.ambienceFadeRaf = null; }
+    const a = this.ambienceAudio;
+    if (!a || a.paused) {
+      if (a) { a.currentTime = 0; a.volume = 0; }
+      return;
+    }
+    this.ambienceFadeRaf = this.fadeAudioVolume(a, 0, 420, () => {
+      if (!this.ambienceWanted) {
+        a.pause();
+        a.currentTime = 0;
+      }
+    });
+  }
+
+  stopCelebrations() {
+    for (const tid of this.celebrationTimers) clearTimeout(tid);
+    this.celebrationTimers = [];
+    for (const item of this.activeCelebrations) {
+      if (item.cancelFade) item.cancelFade();
+      try { item.audio.pause(); item.audio.currentTime = 0; } catch {}
+    }
+    this.activeCelebrations = [];
+  }
+
+  playAudioClip(src, { volume = 0.42, maxDurationMs = 5000, fadeOutMs = 900, delayMs = 0 } = {}) {
+    if (!this.enabled || typeof Audio === 'undefined') return;
+    const launch = () => {
+      if (!this.enabled) return;
+      const audio = new Audio(src);
+      audio.volume = volume;
+      const entry = { audio, cancelFade: null };
+      this.activeCelebrations.push(entry);
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+
+      const fadeAt = Math.max(250, maxDurationMs - fadeOutMs);
+      const tFade = setTimeout(() => {
+        entry.cancelFade = this.fadeAudioVolume(audio, 0, fadeOutMs, () => {
+          try { audio.pause(); } catch {}
+          this.activeCelebrations = this.activeCelebrations.filter((x) => x !== entry);
+        });
+      }, fadeAt);
+      this.celebrationTimers.push(tFade);
+    };
+
+    if (delayMs > 0) {
+      this.celebrationTimers.push(setTimeout(launch, delayMs));
+    } else {
+      launch();
+    }
+  }
+
+  // Applause & cheering burst on winning a Set
+  playSetWinCelebration() {
+    if (!this.enabled) return;
+    this.stopCelebrations();
+    this.playAudioClip('assets/audio/set-win-applause.mp3', {
+      volume: 0.42,
+      maxDurationMs: 4400,
+      fadeOutMs: 950,
+    });
+  }
+
+  // Huge stadium cheering & roaring applause on Match Victory
+  playMatchWinCelebration() {
+    if (!this.enabled) return;
+    this.stopCelebrations();
+    this.playAudioClip('assets/audio/match-win-cheer.mp3', {
+      volume: 0.46,
+      maxDurationMs: 7400,
+      fadeOutMs: 1300,
+    });
+    this.playAudioClip('assets/audio/set-win-applause.mp3', {
+      volume: 0.34,
+      maxDurationMs: 6800,
+      fadeOutMs: 1200,
+      delayMs: 220,
+    });
   }
 }

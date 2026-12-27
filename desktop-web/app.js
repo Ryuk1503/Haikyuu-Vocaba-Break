@@ -101,6 +101,7 @@ class VobacaApp {
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.coinFlipTimer = null;
+    this.lastCelebratedScoreKey = '0-0-0';
     this.extraBotDelayMs = 0;
     this.cachedOnlineRooms = [];
     this.createRoomPrivate = false;
@@ -649,6 +650,7 @@ class VobacaApp {
         this.skillBannerHoldUntil = 0;
         this.lastShownCoinTossId = null;
         this.coinFlipHoldUntil = 0;
+        this.lastCelebratedScoreKey = '0-0-0';
         this.clearVfxStage(true);
         document.getElementById('chat-messages').innerHTML = '';
         this.sendWs({ type: 'syncFullState', state: this.state });
@@ -778,6 +780,7 @@ class VobacaApp {
     this.skillBannerHoldUntil = 0;
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
+    this.lastCelebratedScoreKey = '0-0-0';
     this.justEnteredCardIds.clear();
     this.justDrawnCardIds.clear();
     this.clearVfxStage(true);
@@ -793,6 +796,19 @@ class VobacaApp {
     document.getElementById('lobby-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('match-mode-badge').textContent = badgeText;
+    this.sfx.startMatchAmbience();
+  }
+
+  exitToLobby() {
+    this.clearBotTimer();
+    this.cancelPointerDrag();
+    this.clearVfxStage(true);
+    this.sfx.stopMatchAmbience();
+    if (this.playMode === 'online') this.leaveOnlineRoom();
+    this.hideCourtOverlay();
+    document.getElementById('match-result-modal')?.classList.remove('show');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('lobby-screen').classList.remove('hidden');
   }
 
   clearBotTimer() {
@@ -923,7 +939,7 @@ class VobacaApp {
     // 1) Set Won / Match Won
     if (after.sets[1] !== before.sets[1] || after.sets[2] !== before.sets[2]) {
       const scorer = after.sets[1] > before.sets[1] ? 1 : 2;
-      this.sfx.playWhistle();
+      this.triggerScoreCelebrationAudio(after.sets[1], after.sets[2], after.winner || 0);
       this.showPhaseBanner(
         after.winner ? `${this.playerNames[scorer]} CHIẾN THẮNG!` : `${this.playerNames[scorer]} GHI ĐIỂM SET!`,
         `TỈ SỐ SET: ${after.sets[1]} - ${after.sets[2]}`,
@@ -1272,13 +1288,7 @@ class VobacaApp {
     });
 
     document.getElementById('btn-exit-match')?.addEventListener('click', () => {
-      this.clearBotTimer();
-      this.cancelPointerDrag();
-      this.clearVfxStage(true);
-      if (this.playMode === 'online') this.leaveOnlineRoom();
-      this.hideCourtOverlay();
-      document.getElementById('game-screen').classList.add('hidden');
-      document.getElementById('lobby-screen').classList.remove('hidden');
+      this.exitToLobby();
     });
 
     for (const [id, visualP] of [['p1-sets', 1], ['p2-sets', 2]]) {
@@ -1719,6 +1729,14 @@ class VobacaApp {
       this.showSkillCutInBanner(s.lastSkillBanner);
     }
 
+    // Sync set-win / match-win whistle + crowd applause & cheering for Online Guest too
+    const s1 = s.sets?.[1] ?? 0;
+    const s2 = s.sets?.[2] ?? 0;
+    const w = s.winner || 0;
+    if (s1 > 0 || s2 > 0 || w) {
+      this.triggerScoreCelebrationAudio(s1, s2, w);
+    }
+
     document.getElementById('p1-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p1Actual);
     document.getElementById('p2-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p2Actual);
 
@@ -1950,10 +1968,10 @@ class VobacaApp {
       return;
     }
 
-    // Concise Bottom Prompt + Centered Court Dialog for Start Turn (Block vs Receive)
+    // Concise Bottom Prompt + Centered Court Dialog for Start Turn (Receive vs Block)
     const needed = s.incoming?.power || 0;
     if (s.phase === 'start') {
-      promptBody.innerHTML = `<span class="bottom-prompt-main">Điểm Tấn công của đối thủ là ${needed}. Chặn bóng hay Đỡ bóng?</span>`;
+      promptBody.innerHTML = `<span class="bottom-prompt-main">Điểm Tấn công của đối thủ là ${needed}. Đỡ bóng hay Chặn bóng?</span>`;
       if (this.zoneInspectState) this.renderZoneInspectOverlay();
       else this.renderCourtStartTurnOverlay(s, p, needed);
     } else {
@@ -2014,6 +2032,18 @@ class VobacaApp {
       this.dispatchAutoAction({ type: 'declareLost', player: p });
     });
     controlsEl.appendChild(lostBtn);
+  }
+
+  triggerScoreCelebrationAudio(s1, s2, winner = 0) {
+    const key = `${s1}-${s2}-${winner}`;
+    if (key === this.lastCelebratedScoreKey) return;
+    this.lastCelebratedScoreKey = key;
+    this.sfx.playWhistle();
+    if (winner) {
+      this.sfx.playMatchWinCelebration();
+    } else {
+      this.sfx.playSetWinCelebration();
+    }
   }
 
   resetLostConfirm() {
@@ -2128,18 +2158,18 @@ class VobacaApp {
     const grid = document.createElement('div');
     grid.className = 'tactical-grid';
     grid.appendChild(this.makeTacticalTile({
-      label: 'CHẶN',
-      hotkey: 1,
-      variant: 'primary',
-      desc: `Tối đa ${maxBlk} nhân vật, tổng điểm Chặn ${needed}+`,
-      onClick: () => this.dispatchAutoAction({ type: 'chooseStartBranch', branch: 'block' }),
-    }));
-    grid.appendChild(this.makeTacticalTile({
       label: 'ĐỠ',
-      hotkey: 2,
+      hotkey: 1,
       variant: 'primary',
       desc: `Rút 1 lá, điểm Đỡ ${needed}+ rồi Chuyền và Đập`,
       onClick: () => this.dispatchAutoAction({ type: 'chooseStartBranch', branch: 'receive' }),
+    }));
+    grid.appendChild(this.makeTacticalTile({
+      label: 'CHẶN',
+      hotkey: 2,
+      variant: 'primary',
+      desc: `Tối đa ${maxBlk} nhân vật, tổng điểm Chặn ${needed}+`,
+      onClick: () => this.dispatchAutoAction({ type: 'chooseStartBranch', branch: 'block' }),
     }));
 
     bodyEl.innerHTML = '';

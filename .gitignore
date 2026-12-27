@@ -4,3 +4,9 @@ node_modules/
 .DS_Store
 *.db
 *.db-journal
+
+# Tauri & Cloudflare Worker build artifacts
+src-tauri/target/
+cloudflare-worker/node_modules/
+cloudflare-worker/.wrangler/
+.work/

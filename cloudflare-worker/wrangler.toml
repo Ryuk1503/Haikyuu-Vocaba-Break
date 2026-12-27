@@ -1,0 +1,19 @@
+name = "haikyuu-vobaca-break"
+main = "src/index.js"
+compatibility_date = "2026-12-26"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[durable_objects]
+bindings = [
+  { name = "LOBBY", class_name = "LobbyDO" },
+  { name = "GAME_ROOM", class_name = "GameRoomDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LobbyDO", "GameRoomDO"]

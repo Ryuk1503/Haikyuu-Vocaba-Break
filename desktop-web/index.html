@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAIKYU!! VOBACA!! BREAK - Desktop Tabletop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- ============================================ -->
+    <!-- MAIN MENU - LEFT ORANGE TRAPEZOID GAME MENU  -->
+    <!-- ============================================ -->
+    <div class="screen lobby-screen" id="lobby-screen">
+        <div class="screen-backdrop-scrim"></div>
+
+        <!-- Top-right subtle status bar (Server auto-connect + active player/deck) -->
+        <div class="menu-topbar">
+            <div class="menu-status-chip" id="menu-server-chip" title="Trạng thái Server Online tự động">
+                <span class="status-dot" id="server-status-dot"></span>
+                <span id="server-status-label">Đang kết nối Server...</span>
+            </div>
+            <div class="menu-status-chip">
+                <span class="menu-chip-muted">NGƯỜI CHƠI</span>
+                <strong id="menu-player-badge">Karasuno Player</strong>
+            </div>
+        </div>
+
+        <div class="lobby-shell">
+            <!-- LEFT EDGE PROTRUDING GAME MENU -->
+            <div class="menu-left-column">
+                <div class="menu-brand-block">
+                    <img src="assets/vobaca-en/official/logo.svg" alt="HAIKYU!! VOBACA!! BREAK" class="menu-official-logo">
+                    <span class="menu-brand-sub">AUTO SKILL · VIỆT HÓA · ONLINE</span>
+                </div>
+
+                <!-- Primary 4-button stack -->
+                <nav class="menu-nav-stack" id="menu-main-list" aria-label="Menu chính">
+                    <button type="button" class="menu-trap-btn is-hero" id="btn-menu-play">
+                        <span class="menu-trap-text">PLAY</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn" id="btn-menu-settings">
+                        <span class="menu-trap-text">CÀI ĐẶT</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn" id="btn-menu-deck">
+                        <span class="menu-trap-text">XÂY DỰNG BỘ BÀI</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn is-exit" id="btn-menu-exit">
+                        <span class="menu-trap-text">THOÁT</span>
+                    </button>
+                </nav>
+
+                <!-- PLAY sub-menu stack (CHƠI ONLINE / CHƠI VỚI BOT) -->
+                <nav class="menu-nav-stack hidden" id="menu-play-list" aria-label="Chọn chế độ chơi">
+                    <button type="button" class="menu-trap-btn is-hero" id="btn-play-online">
+                        <span class="menu-trap-text">CHƠI ONLINE</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn" id="btn-play-bot">
+                        <span class="menu-trap-text">CHƠI VỚI BOT</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn is-back" id="btn-play-back">
+                        <span class="menu-trap-text">← QUAY LẠI</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- RIGHT SIDE STAGE: BOT SETUP PANEL OR ONLINE ROOMS PANEL -->
+            <div class="menu-right-stage">
+                <!-- BOT MATCH SETUP PANEL (Opens when clicking CHƠI VỚI BOT) -->
+                <div class="online-panel hidden" id="bot-setup-panel">
+                    <div class="online-panel-head">
+                        <div>
+                            <h2>CHUẨN BỊ TRẬN ĐẤU</h2>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-bot-panel">Đóng</button>
+                    </div>
+
+                    <div class="setup-form-stack">
+                        <div class="settings-field">
+                            <div class="setup-field-row">
+                                <label class="settings-label" for="deck-select">Bộ bài của bạn</label>
+                                <span class="setup-deck-meta" id="deck-info">40 lá · 8 Sự kiện</span>
+                            </div>
+                            <select id="deck-select" class="select-input"></select>
+                        </div>
+
+                        <div class="settings-field">
+                            <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
+                            <select id="bot-opp-select" class="select-input">
+                                <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
+                                <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
+                                <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
+                                <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
+                        <span>VÀO TRẬN →</span>
+                    </button>
+                </div>
+
+                <!-- ONLINE ROOMS PANEL (Opens when clicking CHƠI ONLINE) -->
+                <div class="online-panel hidden" id="online-panel">
+                    <div class="online-panel-head">
+                        <div>
+                            <h2>CHUẨN BỊ TRẬN ĐẤU</h2>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-online-panel">Đóng</button>
+                    </div>
+
+                    <div class="settings-field">
+                        <div class="setup-field-row">
+                            <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
+                            <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
+                        </div>
+                        <select id="online-deck-select" class="select-input"></select>
+                    </div>
+
+                    <div class="online-lobby-body" id="online-lobby-body">
+                        <div class="online-create-row">
+                            <button type="button" class="btn btn-primary" id="btn-create-room">+ Tạo phòng mới</button>
+                            <div class="join-code-row">
+                                <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG (6 KÝ TỰ)" maxlength="8">
+                                <button type="button" class="btn btn-secondary" id="btn-join-by-code">Vào phòng</button>
+                            </div>
+                        </div>
+
+                        <div class="room-list-section" id="room-list-section">
+                            <div class="room-list-header">
+                                <h3>Phòng đang chờ</h3>
+                                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
+                            </div>
+                            <div class="room-list" id="room-list">
+                                <div class="room-list-empty">Đang tải danh sách phòng...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="waiting-room hidden" id="waiting-room">
+                        <div class="waiting-header">
+                            <span class="waiting-label">PHÒNG CHỜ ONLINE</span>
+                            <div class="room-code-pill">
+                                <span>MÃ PHÒNG:</span>
+                                <strong id="waiting-room-code">------</strong>
+                                <button type="button" class="btn-copy-mini" id="btn-copy-room-code">Copy</button>
+                            </div>
+                        </div>
+                        <div class="player-slots">
+                            <div class="player-slot" id="slot-p1">
+                                <div class="slot-tag">CHỦ PHÒNG · P1</div>
+                                <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
+                                <div class="slot-status" id="status-p1"></div>
+                            </div>
+                            <div class="vs-divider">VS</div>
+                            <div class="player-slot" id="slot-p2">
+                                <div class="slot-tag">ĐỐI THỦ · P2</div>
+                                <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
+                                <div class="slot-status" id="status-p2"></div>
+                            </div>
+                        </div>
+                        <div class="waiting-actions">
+                            <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
+                            <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- GAME SCREEN - EXACT REFERENCE ARCHITECTURE   -->
+    <!-- Top Stepper | Left Opp+Log | Center Vertical Playmat+Hand | Right Pure Card | Bottom Prompt -->
+    <!-- ============================================ -->
+    <div class="screen game-screen hidden" id="game-screen">
+        <div class="game-shell">
+            <!-- TOP BAR -->
+            <header class="top-bar">
+                <div class="top-left">
+                    <span class="top-brand">HAIKYU!! VOBACA!! BREAK</span>
+                    <span class="top-set-badge" id="top-set-badge">SET <strong>1</strong></span>
+                </div>
+
+                <nav class="phase-stepper" id="phase-stepper" aria-label="Pha hiện tại">
+                    <span class="phase-step" data-phase="serve">Giao</span>
+                    <span class="phase-step" data-phase="block">Chặn</span>
+                    <span class="phase-step" data-phase="draw">Rút</span>
+                    <span class="phase-step" data-phase="receive">Đỡ</span>
+                    <span class="phase-step" data-phase="set">Chuyền</span>
+                    <span class="phase-step" data-phase="attack">Đập</span>
+                    <span class="phase-step" data-phase="end">Kết</span>
+                </nav>
+
+                <div class="top-phase-pill" id="top-phase-pill">Pha Giao của bạn</div>
+
+                <div class="top-right">
+                    <div class="speed-group" id="bot-speed-group" title="Tốc độ Bot AI & Hiệu ứng">
+                        <button type="button" class="speed-btn" data-speed="1050">1x</button>
+                        <button type="button" class="speed-btn active" data-speed="680">2x</button>
+                        <button type="button" class="speed-btn" data-speed="340">3x</button>
+                    </div>
+                    <button type="button" class="btn-sound-toggle on" id="btn-sound-toggle" title="Bật / Tắt âm thanh hiệu ứng">Âm: BẬT</button>
+                    <span class="mode-tag" id="match-mode-badge">VS BOT</span>
+                    <button type="button" class="btn-menu-skew" id="btn-exit-match">Menu</button>
+                </div>
+            </header>
+
+            <!-- MAIN 3-COLUMN ARENA -->
+            <div class="arena-body">
+                <!-- LEFT COLUMN: Opponent Hand Box + Active Modifiers + Match Log & Chat -->
+                <aside class="left-column">
+                    <!-- Opponent Hand Widget (Left-protruding Orange-Black Ribbon Header) -->
+                    <div class="opp-hand-widget">
+                        <div class="opp-hand-head">
+                            <div class="opp-name-group">
+                                <span class="hud-ribbon-tag" id="p2-hand-owner">CPU</span>
+                                <span class="serve-right-badge hidden" id="p2-serve-right">GIAO</span>
+                            </div>
+                            <span class="opp-hand-count">TAY <strong id="p2-hand-count">6</strong></span>
+                        </div>
+                        <div class="opp-hand-cards" id="p2-hand" data-drop-type="hand" data-player="2"></div>
+                    </div>
+
+                    <!-- Active Modifiers (Hidden when empty) -->
+                    <div class="modifiers-bar hidden" id="active-modifiers-section">
+                        <div class="modifier-chips" id="active-modifiers-list"></div>
+                    </div>
+
+                    <!-- Match Log & Chat (Left-protruding Orange-Black Ribbon Header) -->
+                    <div class="log-chat-panel" id="chat-dock">
+                        <div class="log-chat-header" id="chat-dock-toggle">
+                            <span class="hud-ribbon-tag">NHẬT KÝ &amp; CHAT</span>
+                            <span class="log-chat-sub" id="log-turn-sub">Lượt 1</span>
+                        </div>
+                        <div class="chat-messages" id="chat-messages"></div>
+                        <div class="chat-input-row">
+                            <input type="text" id="chat-input" class="chat-input" placeholder="Nhắn tin..." maxlength="200">
+                            <button class="chat-send-btn" id="chat-send-btn">Gửi</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- CENTER COLUMN: Compact Vertical Orange-Framed Playmat + Free-Floating Hand -->
+                <main class="center-arena">
+                    <div class="playmat-frame" id="vobaca-board">
+                        <!-- OPPONENT HALF (P2 - 180° MIRRORED LIKE REAL TABLETOP) -->
+                        <div class="mat-half opp-half" data-player="2">
+                            <!-- Left Sideline (Opp Drop top, Opp Deck bottom) -->
+                            <div class="mat-wing">
+                                <div class="wing-slot drop-slot" id="p2-drop" data-drop-type="drop" data-player="2" title="Khu bỏ bài đối thủ">
+                                    <span class="wing-label">BỎ BÀI</span>
+                                    <span class="wing-count" id="p2-drop-count">0</span>
+                                </div>
+                                <div class="wing-slot deck-slot" id="p2-deck" data-player="2" title="Bộ bài đối thủ">
+                                    <span class="wing-label">DECK</span>
+                                    <div class="wing-card-back"><span class="wing-count-overlay" id="p2-deck-count">32</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Center 3x3 Playmat Grid (Mirrored: Backcourt -> Attack/Set/Receive -> Block) -->
+                            <div class="mat-grid">
+                                <!-- Row 1: Event | Serve | Logo -->
+                                <div class="mat-row">
+                                    <div class="mat-zone event-zone" data-zone="event" data-player="2" title="Khu Sự kiện">
+                                        <span class="mat-zone-title">EVENT</span>
+                                        <span class="mat-corner-count" id="p2-event-count">0</span>
+                                        <div class="zone-cards" id="p2-event-cards"></div>
+                                    </div>
+                                    <div class="mat-zone serve-zone" data-zone="serve" data-player="2">
+                                        <span class="mat-zone-title" id="p2-serve-label">SERVE</span>
+                                        <button class="guts-badge" data-player="2" data-zone="serve" title="Ý chí"><span id="p2-serve-guts">0</span></button>
+                                        <div class="zone-cards" id="p2-serve-cards"></div>
+                                    </div>
+                                    <div class="mat-logo-cell">
+                                        <img src="assets/vobaca-en/official/logo.svg" alt="Vobaca!! Break">
+                                    </div>
+                                </div>
+
+                                <!-- Row 2: Attack (Red) | Set (Green) | Receive (Blue) -->
+                                <div class="mat-row">
+                                    <div class="mat-zone attack-zone" data-zone="attack" data-player="2">
+                                        <span class="mat-zone-title" id="p2-attack-label">ATTACK</span>
+                                        <button class="guts-badge" data-player="2" data-zone="attack" title="Ý chí"><span id="p2-attack-guts">0</span></button>
+                                        <div class="zone-cards" id="p2-attack-cards"></div>
+                                    </div>
+                                    <div class="mat-zone set-zone" data-zone="set" data-player="2">
+                                        <span class="mat-zone-title" id="p2-set-label">SET</span>
+                                        <button class="guts-badge" data-player="2" data-zone="set" title="Ý chí"><span id="p2-set-guts">0</span></button>
+                                        <div class="zone-cards" id="p2-set-cards"></div>
+                                    </div>
+                                    <div class="mat-zone receive-zone" data-zone="receive" data-player="2">
+                                        <span class="mat-zone-title" id="p2-receive-label">RECEIVE</span>
+                                        <button class="guts-badge" data-player="2" data-zone="receive" title="Ý chí"><span id="p2-receive-guts">0</span></button>
+                                        <div class="zone-cards" id="p2-receive-cards"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3: Unified Block Area (1 single rectangle + 1 shared center Block Guts cluster) -->
+                                <div class="mat-row block-row-grid">
+                                    <div class="mat-zone block-slot block-area-merged" data-zone="block" data-player="2">
+                                        <span class="mat-zone-title" id="p2-block-label">CHẶN</span>
+                                        <button class="guts-badge" data-player="2" data-zone="block" title="Ý chí Khu Chặn"><span id="p2-block-guts">0</span></button>
+                                        <div class="zone-cards block-multi-cards" id="p2-block-cards"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Sideline (Opp Score Area) -->
+                            <div class="mat-wing">
+                                <div class="wing-slot score-slot" id="p2-score-zone" data-drop-type="score" data-player="2" title="Khu Điểm số đối thủ">
+                                    <span class="wing-label">SCORE</span>
+                                    <div class="wing-stack" id="p2-score-cards"></div>
+                                    <span class="wing-count" id="p2-score-count">2</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CENTER NET SCORE STRIP (Matches reference: CPU 2 SERVE | 0 SETS 0 | - YOU) -->
+                        <div class="mat-center-bar">
+                            <div class="mat-side-stat left">
+                                <span class="mat-side-name" id="p2-name-tag">CPU</span>
+                                <strong class="mat-side-power" id="p2-live-power">-</strong>
+                                <span class="mat-side-kind" id="p2-live-kind"></span>
+                            </div>
+
+                            <div class="mat-sets-pill">
+                                <strong class="editable-score" id="p2-sets" contenteditable="true">0</strong>
+                                <span>SETS</span>
+                                <strong class="editable-score" id="p1-sets" contenteditable="true">0</strong>
+                            </div>
+
+                            <div class="mat-side-stat right">
+                                <span class="mat-side-kind" id="p1-live-kind"></span>
+                                <strong class="mat-side-power" id="p1-live-power">-</strong>
+                                <span class="mat-side-name" id="p1-name-tag">BẠN</span>
+                            </div>
+                        </div>
+
+                        <!-- MY HALF (P1 - OFFICIAL PLAYSHEET ORIENTATION) -->
+                        <div class="mat-half my-half" data-player="1">
+                            <!-- Left Sideline (My Score Area) -->
+                            <div class="mat-wing">
+                                <div class="wing-slot score-slot" id="p1-score-zone" data-drop-type="score" data-player="1" title="Khu Điểm số của bạn">
+                                    <div class="wing-stack" id="p1-score-cards"></div>
+                                    <span class="wing-count" id="p1-score-count">2</span>
+                                    <span class="wing-label">SCORE</span>
+                                </div>
+                            </div>
+
+                            <!-- Center 3x3 Playmat Grid (Block -> Receive/Set/Attack -> Logo/Serve/Event) -->
+                            <div class="mat-grid">
+                                <!-- Row 1: Unified Block Area (1 single rectangle + 1 shared center Block Guts cluster) -->
+                                <div class="mat-row block-row-grid">
+                                    <div class="mat-zone block-slot block-area-merged" data-zone="block" data-player="1">
+                                        <span class="mat-zone-title" id="p1-block-label">CHẶN</span>
+                                        <button class="guts-badge" data-player="1" data-zone="block" title="Ý chí Khu Chặn"><span id="p1-block-guts">0</span></button>
+                                        <div class="zone-cards block-multi-cards" id="p1-block-cards"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 2: Receive (Blue) | Set (Green) | Attack (Red) -->
+                                <div class="mat-row">
+                                    <div class="mat-zone receive-zone" data-zone="receive" data-player="1">
+                                        <span class="mat-zone-title" id="p1-receive-label">RECEIVE</span>
+                                        <button class="guts-badge" data-player="1" data-zone="receive" title="Ý chí"><span id="p1-receive-guts">0</span></button>
+                                        <div class="zone-cards" id="p1-receive-cards"></div>
+                                    </div>
+                                    <div class="mat-zone set-zone" data-zone="set" data-player="1">
+                                        <span class="mat-zone-title" id="p1-set-label">SET</span>
+                                        <button class="guts-badge" data-player="1" data-zone="set" title="Ý chí"><span id="p1-set-guts">0</span></button>
+                                        <div class="zone-cards" id="p1-set-cards"></div>
+                                    </div>
+                                    <div class="mat-zone attack-zone" data-zone="attack" data-player="1">
+                                        <span class="mat-zone-title" id="p1-attack-label">ATTACK</span>
+                                        <button class="guts-badge" data-player="1" data-zone="attack" title="Ý chí"><span id="p1-attack-guts">0</span></button>
+                                        <div class="zone-cards" id="p1-attack-cards"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3: Logo | Serve (Yellow) | Event -->
+                                <div class="mat-row">
+                                    <div class="mat-logo-cell">
+                                        <img src="assets/vobaca-en/official/logo.svg" alt="Vobaca!! Break">
+                                    </div>
+                                    <div class="mat-zone serve-zone" data-zone="serve" data-player="1">
+                                        <span class="mat-zone-title" id="p1-serve-label">SERVE</span>
+                                        <button class="guts-badge" data-player="1" data-zone="serve" title="Ý chí"><span id="p1-serve-guts">0</span></button>
+                                        <div class="zone-cards" id="p1-serve-cards"></div>
+                                    </div>
+                                    <div class="mat-zone event-zone" data-zone="event" data-player="1" title="Khu Sự kiện">
+                                        <span class="mat-zone-title">EVENT</span>
+                                        <span class="mat-corner-count" id="p1-event-count">0</span>
+                                        <div class="zone-cards" id="p1-event-cards"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Sideline (My Deck top, My Drop bottom) -->
+                            <div class="mat-wing">
+                                <div class="wing-slot deck-slot" id="p1-deck" data-player="1" title="Bộ bài của bạn">
+                                    <div class="wing-card-back"><span class="wing-count-overlay" id="p1-deck-count">32</span></div>
+                                    <span class="wing-label">DECK</span>
+                                </div>
+                                <div class="wing-slot drop-slot" id="p1-drop" data-drop-type="drop" data-player="1" title="Khu bỏ bài của bạn">
+                                    <span class="wing-count" id="p1-drop-count">0</span>
+                                    <span class="wing-label">BỎ BÀI</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VFX STAGE OVER PLAYMAT (Phase Sweep Banners, Clash VS Cards, Flying Volleyball) -->
+                    <div class="vfx-stage" id="vfx-stage" aria-hidden="true"></div>
+
+                    <!-- CENTERED COURT TACTICAL OVERLAY (Start Turn, Mulligan, Duo Name, Skill Confirm, Search Deck/Drop) -->
+                    <div class="court-overlay hidden" id="court-overlay" aria-live="polite">
+                        <div class="court-dialog" id="court-dialog">
+                            <div class="court-dialog-head">
+                                <div class="court-dialog-title-wrap">
+                                    <h3 class="court-dialog-title" id="court-dialog-title">LƯỢT CỦA BẠN</h3>
+                                    <div class="court-dialog-sub" id="court-dialog-sub"></div>
+                                </div>
+                                <button type="button" class="court-peek-btn" id="btn-court-peek" title="Thu nhỏ tạm để xem sân">Xem sân</button>
+                            </div>
+                            <div class="court-dialog-body" id="court-dialog-body"></div>
+                            <div class="court-dialog-footer hidden" id="court-dialog-footer"></div>
+                        </div>
+                        <button type="button" class="court-restore-pill hidden" id="btn-court-restore">Hiện bảng chọn ↑</button>
+                    </div>
+
+                    <!-- YOUR HAND ROW (Floats freely below playmat - ZERO hover clipping!) -->
+                    <div class="my-hand-tray" id="p1-hand" data-drop-type="hand" data-player="1"></div>
+                </main>
+
+                <!-- RIGHT COLUMN: 100% FULL-HEIGHT CARD PREVIEW -->
+                <aside class="right-column">
+                    <div class="card-preview-panel" id="card-preview-panel">
+                        <div class="preview-full-card" id="preview-full-card">
+                            <div class="card-placeholder"></div>
+                        </div>
+                        <div class="preview-identity">
+                            <div class="preview-name" id="preview-name">-</div>
+                            <div class="preview-meta" id="preview-meta"></div>
+                        </div>
+                        <div class="preview-stats" id="preview-stats">
+                            <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
+                            <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
+                            <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
+                            <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
+                            <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                        </div>
+                        <div class="preview-skill-box hidden" id="preview-skill-box"></div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- BOTTOM PROMPT & ACTION BAR ("Prompt ở cuối" - Left-Protruding Orange-Black Ribbon) -->
+            <footer class="bottom-prompt-bar" id="bottom-prompt-bar">
+                <div class="bottom-you-meta">
+                    <div class="bottom-you-ribbon">
+                        <span class="bottom-you-tag" id="p1-hand-owner">BẠN</span>
+                        <span class="serve-right-badge is-on-orange hidden" id="p1-serve-right">GIAO</span>
+                    </div>
+                    <span class="bottom-hand-count">TAY <strong id="p1-hand-count">6</strong></span>
+                </div>
+
+                <div class="bottom-prompt-content" id="prompt-body">
+                    <span class="bottom-prompt-main">Chọn nhân vật để bắt đầu.</span>
+                </div>
+
+                <div class="bottom-actions" id="auto-action-controls"></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- CARD PICKER MODAL (Multi-Card Skill Choices) -->
+    <!-- ============================================ -->
+    <div class="modal" id="card-picker-modal">
+        <div class="modal-content picker-modal-content">
+            <div class="picker-header">
+                <div>
+                    <span class="brand-kicker" id="picker-source-label">CHỌN THẺ</span>
+                    <h2 id="picker-title">Chọn thẻ cho kỹ năng</h2>
+                </div>
+                <span class="picker-counter" id="picker-counter">Đã chọn 0 / 1</span>
+            </div>
+            <p class="modal-desc" id="picker-desc"></p>
+            <div class="picker-grid" id="picker-grid"></div>
+            <div class="modal-btn-row">
+                <button class="btn btn-ghost hidden" id="btn-picker-skip">Không chọn</button>
+                <button class="btn btn-primary" id="btn-picker-confirm" disabled>Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- DECK BUILDER MODAL -->
+    <!-- ============================================ -->
+    <div class="modal" id="deck-builder-modal">
+        <div class="deck-builder-shell">
+            <div class="modal-content deck-builder-content">
+                <div class="deck-builder-header">
+                    <div>
+                        <span class="brand-kicker">VOBACA!! BREAK · 40 LÁ / TỐI ĐA 8 SỰ KIỆN</span>
+                        <h2>DECK BUILDER</h2>
+                    </div>
+                    <div class="deck-counters">
+                        <div class="counter-chip"><span>TỔNG</span><strong id="db-total-count">0</strong><small>/40</small></div>
+                        <div class="counter-chip"><span>SỰ KIỆN</span><strong id="db-event-count">0</strong><small>/8</small></div>
+                    </div>
+                </div>
+                <div class="deck-builder-body">
+                    <div class="db-pane">
+                        <div class="db-pane-title">Kho thẻ (<span id="db-filtered-count">0</span>)</div>
+                        <div class="db-filters">
+                            <input type="text" id="filter-search" class="text-input" placeholder="Tìm tên, mã thẻ, kỹ năng...">
+                            <select id="filter-set" class="select-input"><option value="all">Tất cả Set</option></select>
+                            <select id="filter-school" class="select-input"><option value="all">Tất cả trường</option></select>
+                            <select id="filter-type" class="select-input">
+                                <option value="all">Tất cả loại</option>
+                                <option value="character">Nhân vật</option>
+                                <option value="event">Sự kiện</option>
+                            </select>
+                        </div>
+                        <div class="db-card-grid" id="collection-cards"></div>
+                    </div>
+                    <div class="db-pane db-pane-deck">
+                        <div class="db-pane-title">Deck hiện tại</div>
+                        <div class="db-deck-list" id="deck-cards"></div>
+                    </div>
+                </div>
+                <div class="deck-builder-footer">
+                    <div class="db-footer-left">
+                        <select id="db-load-select" class="select-input"></select>
+                        <input type="text" id="db-deck-name" class="text-input" placeholder="Tên deck mới...">
+                    </div>
+                    <div class="db-footer-right">
+                        <button class="btn btn-danger-ghost hidden" id="btn-delete-deck">Xóa</button>
+                        <button class="btn btn-ghost" id="btn-close-deck-builder">Đóng</button>
+                        <button class="btn btn-primary" id="btn-save-deck">Lưu Deck</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-preview-panel db-preview-panel" id="db-preview-panel">
+                <div class="preview-full-card" id="db-preview-full-card"><div class="card-placeholder"></div></div>
+                <div class="preview-identity">
+                    <div class="preview-name" id="db-preview-name">-</div>
+                    <div class="preview-meta" id="db-preview-meta"></div>
+                </div>
+                <div class="preview-stats" id="db-preview-stats">
+                    <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
+                    <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
+                    <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
+                    <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
+                    <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                </div>
+                <div class="preview-skill-box hidden" id="db-preview-skill-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS & ZONE STACK MODALS -->
+    <div class="modal" id="server-settings-modal">
+        <div class="modal-content modal-compact">
+            <span class="brand-kicker">HAIKYU!! VOBACA!! BREAK</span>
+            <h2>CÀI ĐẶT</h2>
+            <div class="settings-field">
+                <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+            </div>
+            <div class="settings-field">
+                <label class="settings-label">Tốc độ Bot AI mặc định</label>
+                <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
+                    <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
+                    <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
+                    <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+                </div>
+            </div>
+            <div class="settings-field">
+                <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
+                <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
+                <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
+            </div>
+            <div class="modal-btn-row">
+                <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
+                <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
+                <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
+                <button type="button" class="btn btn-ghost" id="btn-close-server-modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

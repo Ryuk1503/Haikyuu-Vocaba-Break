@@ -1,0 +1,381 @@
+{
+  "series": [
+    {
+      "id": "1",
+      "product_type": "HV-P01-EN",
+      "product_name": "HAIKYU!! VOBACA!! BREAK Booster Pack The Dumpster Battle",
+      "order": "101",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "10",
+      "product_type": "HV-P02-EN",
+      "product_name": "HAIKYU!! VOBACA!! BREAK Booster Pack The Greatest Contender",
+      "order": "102",
+      "sdate": "2026-12-09 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "2",
+      "product_type": "HV-D01-EN",
+      "product_name": "HAIKYU!! VOBACA!! BREAK Starter Deck - Karasuno High School",
+      "order": "201",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "3",
+      "product_type": "HV-D02-EN",
+      "product_name": "HAIKYU!! VOBACA!! BREAK Starter Deck - Nekoma High School",
+      "order": "202",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "11",
+      "product_type": "HV-D03-EN",
+      "product_name": "HAIKYU!! VOBACA!! BREAK Starter Deck - Inarizaki High School",
+      "order": "203",
+      "sdate": "2026-12-09 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "9",
+      "product_type": "HV-PR-EN",
+      "product_name": "Promo Card",
+      "order": "301",
+      "sdate": "2026-10-20 00:00:00",
+      "flg": "0"
+    }
+  ],
+  "affiliation": [
+    {
+      "id": "1",
+      "name": "Karasuno",
+      "name_ruby": "",
+      "color": "#E96F24",
+      "order": "1",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "2",
+      "name": "Aoba Johsai",
+      "name_ruby": "",
+      "color": "#32A5A4",
+      "order": "2",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "3",
+      "name": "Nekoma",
+      "name_ruby": "",
+      "color": "#D60527",
+      "order": "3",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "4",
+      "name": "Tokonami",
+      "name_ruby": "",
+      "color": "#34A4BC",
+      "order": "4",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "5",
+      "name": "Date Tech",
+      "name_ruby": "",
+      "color": "#135410",
+      "order": "5",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "6",
+      "name": "Shiratorizawa",
+      "name_ruby": "",
+      "color": "#6D0272",
+      "order": "6",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "7",
+      "name": "Fukurodani",
+      "name_ruby": "",
+      "color": "#9F7E4E",
+      "order": "7",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "8",
+      "name": "Ohgi Minami",
+      "name_ruby": "",
+      "color": "#390279",
+      "order": "10",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "9",
+      "name": "Kakugawa",
+      "name_ruby": "",
+      "color": "#42B728",
+      "order": "11",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "10",
+      "name": "Johzenji",
+      "name_ruby": "",
+      "color": "#F4C000",
+      "order": "12",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "11",
+      "name": "Wakutani Minami",
+      "name_ruby": "",
+      "color": "#EF7B95",
+      "order": "13",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "12",
+      "name": "Inarizaki",
+      "name_ruby": "",
+      "color": "#98021F",
+      "order": "14",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "20",
+      "name": "Kamomedai",
+      "name_ruby": "",
+      "color": "#8ACEEB",
+      "order": "15",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "21",
+      "name": "Itachiyama",
+      "name_ruby": "",
+      "color": "#FBED03",
+      "order": "16",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "22",
+      "name": "Tsubakihara",
+      "name_ruby": "",
+      "color": "#F8E39B",
+      "order": "17",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "23",
+      "name": "Sarukawa Tech",
+      "name_ruby": "",
+      "color": "#2A2F82",
+      "order": "18",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "24",
+      "name": "Nohebi",
+      "name_ruby": "",
+      "color": "#2FA35F",
+      "order": "19",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "25",
+      "name": "Niiyama Jyoshi",
+      "name_ruby": "",
+      "color": "#e83c5f",
+      "order": "21",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "26",
+      "name": "Nekoma Junior High",
+      "name_ruby": "",
+      "color": "#D60527",
+      "order": "102",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    }
+  ],
+  "position": [
+    {
+      "id": "4",
+      "name": "WS",
+      "name_ruby": "",
+      "order": "1",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "2",
+      "name": "MB",
+      "name_ruby": "",
+      "order": "2",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "3",
+      "name": "S",
+      "name_ruby": "",
+      "order": "4",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "1",
+      "name": "Li",
+      "name_ruby": "",
+      "order": "5",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "5",
+      "name": "Manager",
+      "name_ruby": "",
+      "order": "101",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "8",
+      "name": "Head Coach",
+      "name_ruby": "",
+      "order": "102",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "13",
+      "name": "Coach",
+      "name_ruby": "",
+      "order": "103",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "6",
+      "name": "Former Head Coach",
+      "name_ruby": "",
+      "order": "201",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "7",
+      "name": "Cheer Captain",
+      "name_ruby": "",
+      "order": "202",
+      "sdate": "2026-09-15 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "14",
+      "name": "Cheer Section",
+      "name_ruby": "",
+      "order": "203",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "15",
+      "name": "Mascot",
+      "name_ruby": "",
+      "order": "204",
+      "sdate": "2026-12-11 00:00:00",
+      "flg": "0"
+    }
+  ],
+  "vobarity": [
+    {
+      "id": "8",
+      "v_name": "UT",
+      "image_end": "UT",
+      "order": "1",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "3",
+      "v_name": "SEC",
+      "image_end": "SEC",
+      "order": "3",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "4",
+      "v_name": "SR",
+      "image_end": "SR",
+      "order": "4",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "6",
+      "v_name": "R",
+      "image_end": "R",
+      "order": "6",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "7",
+      "v_name": "UC",
+      "image_end": "UC",
+      "order": "8",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "11",
+      "v_name": "C",
+      "image_end": "C",
+      "order": "10",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "1",
+      "v_name": "D",
+      "image_end": "D",
+      "order": "12",
+      "sdate": "2026-09-16 00:00:00",
+      "flg": "0"
+    },
+    {
+      "id": "14",
+      "v_name": "P",
+      "image_end": "P",
+      "order": "14",
+      "sdate": "2026-10-20 00:00:00",
+      "flg": "0"
+    }
+  ]
+}

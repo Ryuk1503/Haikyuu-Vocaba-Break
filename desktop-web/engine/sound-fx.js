@@ -1,0 +1,288 @@
+/**
+ * HAIKYU!! VOBACA!! BREAK — Tactile Web Audio API Sound FX Engine
+ * Zero external audio assets required; crisp dry sports-tabletop sound palette:
+ * - Card place thud/slap, card draw flick, phase chime, volleyball spike smack,
+ *   Receive/Block clash impact, skill activation chime, referee whistle.
+ */
+
+const SOUND_STORAGE_KEY = 'vobaca_sound_enabled';
+
+export class SoundFX {
+  constructor() {
+    this.ctx = null;
+    const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+    this.enabled = saved === null ? true : saved === 'true';
+    this.noiseBuffer = null;
+  }
+
+  isEnabled() {
+    return this.enabled;
+  }
+
+  setEnabled(val) {
+    this.enabled = Boolean(val);
+    localStorage.setItem(SOUND_STORAGE_KEY, String(this.enabled));
+    if (this.enabled) this.playUiClick();
+  }
+
+  toggle() {
+    this.setEnabled(!this.enabled);
+    return this.enabled;
+  }
+
+  ensureContext() {
+    if (!this.enabled) return null;
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.noiseBuffer && this.ctx) {
+        const sampleRate = this.ctx.sampleRate;
+        const len = Math.floor(sampleRate * 0.35);
+        const buf = this.ctx.createBuffer(1, len, sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        this.noiseBuffer = buf;
+      }
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  // Subtle crisp UI button click
+  playUiClick() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  // Crisp paper flick when drawing a card
+  playCardDraw() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2200, now);
+    filter.frequency.exponentialRampToValueAtTime(4200, now + 0.075);
+    filter.Q.value = 1.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.09);
+  }
+
+  // Dry punchy card slam onto playmat (matches test.mp4 card placement thud)
+  playCardPlace() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Low membrane thud
+    const osc = ctx.createOscillator();
+    const gOsc = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.095);
+    gOsc.gain.setValueAtTime(0.32, now);
+    gOsc.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gOsc).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+
+    // Crisp card-slap transient
+    if (this.noiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1150, now);
+      filter.Q.value = 0.9;
+      const gN = ctx.createGain();
+      gN.gain.setValueAtTime(0.22, now);
+      gN.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      src.connect(filter).connect(gN).connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.06);
+    }
+  }
+
+  // Clean two-note phase sweep chime (matches test.mp4 phase banner)
+  playPhaseChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 783.99]; // C5 -> G5
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.065;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  }
+
+  // Tight leather volleyball smack when ball launches over the net
+  playVolleyballHit() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gOsc = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(78, now + 0.12);
+    gOsc.gain.setValueAtTime(0.38, now);
+    gOsc.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gOsc).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    if (this.noiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1600, now);
+      filter.Q.value = 1.6;
+      const gN = ctx.createGain();
+      gN.gain.setValueAtTime(0.32, now);
+      gN.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      src.connect(filter).connect(gN).connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.075);
+    }
+  }
+
+  // Clash result sound (Receive success vs Block shutdown)
+  playClashResult(kind = 'receive') {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Impact punch
+    const impact = ctx.createOscillator();
+    const gImp = ctx.createGain();
+    impact.type = 'sine';
+    impact.frequency.setValueAtTime(kind === 'block' ? 140 : 190, now);
+    impact.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    gImp.gain.setValueAtTime(kind === 'block' ? 0.42 : 0.28, now);
+    gImp.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    impact.connect(gImp).connect(ctx.destination);
+    impact.start(now);
+    impact.stop(now + 0.19);
+
+    // Harmonic confirm chord
+    const chord = kind === 'block' ? [392.0, 587.33, 783.99] : [523.25, 659.25, 783.99];
+    chord.forEach((freq, idx) => {
+      const t = now + 0.04 + idx * 0.035;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = kind === 'block' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(kind === 'block' ? 1800 : 2600, t);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(kind === 'block' ? 0.08 : 0.1, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.27);
+    });
+  }
+
+  // Rising sparkle triad for Skill / Event activation
+  playSkillTrigger() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.045;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.21);
+    });
+  }
+
+  // Crisp sports referee whistle on Set Point / Victory
+  playWhistle() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const master = ctx.createGain();
+
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(2880, now);
+    osc2.frequency.setValueAtTime(3020, now);
+
+    // Classic pea-whistle trill
+    lfo.frequency.setValueAtTime(36, now);
+    lfoGain.gain.setValueAtTime(75, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc1.frequency);
+
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    master.gain.setValueAtTime(0.1, now + 0.34);
+    master.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+    osc1.connect(master);
+    osc2.connect(master);
+    master.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    lfo.start(now);
+    osc1.stop(now + 0.47);
+    osc2.stop(now + 0.47);
+    lfo.stop(now + 0.47);
+  }
+}

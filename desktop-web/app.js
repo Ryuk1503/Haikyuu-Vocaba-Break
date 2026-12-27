@@ -1,0 +1,2528 @@
+/**
+ * HAIKYU!! VOBACA!! BREAK - Desktop Tabletop App
+ * Supports:
+ * - Auto-Skill Mode (VobacaEngine + 179 Vietnamese-translated skills + Interactive Prompts & Card Picker)
+ * - Solo vs Bot AI, Solo 2-Player Hotseat, and Free Cloudflare Workers Online Multiplayer
+ * - Sandbox Mode (Manual drag-and-drop & right-click context menus)
+ */
+import { VobacaEngine, PHASE_VI } from './engine/vobaca-engine.js';
+import { chooseBotAction } from './engine/bot-ai.js';
+import { SoundFX } from './engine/sound-fx.js';
+
+const DEFAULT_SERVER_URL = 'https://haikyuu-vobaca-break.dungcogion21.workers.dev';
+
+const STORAGE_KEYS = {
+  PLAYER_NAME: 'vobaca_player_name',
+  CUSTOM_DECKS: 'vobaca_custom_decks_en',
+  DELETED_PRESETS: 'vobaca_deleted_presets_en',
+  SELECTED_DECK: 'vobaca_selected_deck_en',
+  SERVER_URL: 'vobaca_cf_server_url',
+  BOT_SPEED: 'vobaca_bot_speed_ms',
+};
+
+const STARTER_DECKS = [
+  {
+    id: 'preset_karasuno',
+    name: '[Starter] Karasuno High School (HV-D01)',
+    preset: true,
+    cards: {
+      'HV-D01-001-EN-D': 4, 'HV-D01-002-EN-D': 4, 'HV-D01-003-EN-D': 4,
+      'HV-D01-004-EN-D': 3, 'HV-D01-005-EN-D': 3, 'HV-D01-006-EN-D': 3,
+      'HV-D01-007-EN-D': 2, 'HV-D01-008-EN-D': 3, 'HV-D01-009-EN-D': 3,
+      'HV-D01-010-EN-D': 3, 'HV-D01-011-EN-D': 4, 'HV-D01-012-EN-D': 4,
+    },
+  },
+  {
+    id: 'preset_nekoma',
+    name: '[Starter] Nekoma High School (HV-D02)',
+    preset: true,
+    cards: {
+      'HV-D02-001-EN-D': 4, 'HV-D02-002-EN-D': 4, 'HV-D02-003-EN-D': 4,
+      'HV-D02-004-EN-D': 3, 'HV-D02-005-EN-D': 3, 'HV-D02-006-EN-D': 3,
+      'HV-D02-007-EN-D': 3, 'HV-D02-008-EN-D': 3, 'HV-D02-009-EN-D': 3,
+      'HV-D02-010-EN-D': 2, 'HV-D02-011-EN-D': 4, 'HV-D02-012-EN-D': 4,
+    },
+  },
+  {
+    id: 'preset_inarizaki',
+    name: '[Starter] Inarizaki High School (HV-D03)',
+    preset: true,
+    cards: {
+      'HV-D03-001-EN-D': 4, 'HV-D03-002-EN-D': 4, 'HV-D03-003-EN-D': 3,
+      'HV-D03-004-EN-D': 3, 'HV-D03-005-EN-D': 3, 'HV-D03-006-EN-D': 3,
+      'HV-D03-007-EN-D': 3, 'HV-D03-008-EN-D': 3, 'HV-D03-009-EN-D': 2,
+      'HV-D03-010-EN-D': 2, 'HV-D03-011-EN-D': 2, 'HV-D03-012-EN-D': 4,
+      'HV-D03-013-EN-D': 4,
+    },
+  },
+];
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+class VobacaApp {
+  constructor() {
+    this.cards = [];
+    this.cardMap = new Map();
+    this.engine = null;
+    this.customDecks = [];
+    this.deletedPresetIds = new Set();
+    this.selectedDeckId = localStorage.getItem(STORAGE_KEYS.SELECTED_DECK) || STARTER_DECKS[0].id;
+    this.playerName = localStorage.getItem(STORAGE_KEYS.PLAYER_NAME) || 'Karasuno Player';
+    this.serverUrl = (localStorage.getItem(STORAGE_KEYS.SERVER_URL) || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+    this.serverHealthy = false;
+    this.rulesMode = 'auto'; // Auto-Skill only (Sandbox removed)
+
+    // Deck Builder state
+    this.buildingDeck = {};
+    this.editingDeckId = 'new';
+
+    // Match state
+    this.playMode = 'bot'; // 'bot' | 'online'
+    this.ws = null;
+    this.roomId = null;
+    this.myPlayer = 1;
+    this.playerNames = { 1: this.playerName, 2: 'Bot AI' };
+    this.state = null;
+    this.botTimer = null;
+    this.botSpeedMs = Number(localStorage.getItem(STORAGE_KEYS.BOT_SPEED)) || 680;
+    this.lastLogCount = 0;
+
+    // Sound FX & Animation state
+    this.sfx = new SoundFX();
+    this.prevRenderSnap = null;
+    this.justEnteredCardIds = new Set();
+    this.justDrawnCardIds = new Set();
+    this.vfxTimer = null;
+    this.extraBotDelayMs = 0;
+
+    // UI interaction state (Custom Pointer-Event Drag for 100% Tauri WebView2 compatibility!)
+    this.currentPreviewCard = null;
+    this.pointerDrag = null;
+    this.pickerSelected = new Set();
+    this.courtPeeked = false;
+    this.activeOverlayKey = null;
+    this.lostConfirmArmed = false;
+    this.lostArmTimer = null;
+
+    this.init();
+  }
+
+  getDisplayName(card) {
+    if (!card) return '';
+    if (card.effectiveName && card.effectiveName !== card.name) return card.effectiveName;
+    return card.nameVi || card.name || '';
+  }
+
+  async init() {
+    this.loadCustomDecks();
+    await this.loadCardDatabase();
+    this.bindLobbyEvents();
+    this.bindDeckBuilderEvents();
+    this.bindGameEvents();
+    this.populateLobbyDecks();
+    this.syncPlayerBadgeAndSpeedUI();
+    this.updateServerStatusUI();
+
+    // Global tactile UI click sound on every button across Main Menu, Modals & In-Game HUD
+    document.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('button:not(:disabled), .menu-status-chip');
+      if (!btn || btn.id === 'btn-sound-toggle') return;
+      this.sfx.playUiClick();
+    }, true);
+
+    // Auto-connect to Cloudflare Worker server on launch!
+    this.checkServerHealth(false);
+
+    window.vobacaApp = this;
+  }
+
+  syncPlayerBadgeAndSpeedUI() {
+    const nameBadge = document.getElementById('menu-player-badge');
+    if (nameBadge) nameBadge.textContent = this.playerName;
+    const nameInput = document.getElementById('player-name-input');
+    if (nameInput) nameInput.value = this.playerName;
+    document.querySelectorAll('#bot-speed-group .speed-btn, #settings-bot-speed .seg-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.speed) === this.botSpeedMs);
+    });
+    this.updateSoundButtonUI();
+  }
+
+  updateSoundButtonUI() {
+    const btn = document.getElementById('btn-sound-toggle');
+    if (!btn) return;
+    const on = this.sfx.isEnabled();
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? 'Âm: BẬT' : 'Âm: TẮT';
+  }
+
+  async loadCardDatabase() {
+    try {
+      const res = await fetch('assets/vobaca-en/cards.json');
+      this.cards = await res.json();
+      this.cardMap.clear();
+      for (const c of this.cards) this.cardMap.set(c.cardId, c);
+      this.engine = new VobacaEngine(this.cards);
+      this.populateDeckBuilderFilters();
+      const infoEl = document.getElementById('lobby-info');
+      if (infoEl) infoEl.textContent = `${this.cards.length} lá bài Vobaca!! Break (179 kỹ năng tự động đã Việt hóa) sẵn sàng.`;
+    } catch (err) {
+      console.error('Failed to load cards.json:', err);
+      this.toast('Không tải được dữ liệu thẻ bài', true);
+    }
+  }
+
+  // =========================================================================
+  // DECK STORAGE
+  // =========================================================================
+  loadCustomDecks() {
+    try { this.customDecks = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_DECKS) || '[]'); }
+    catch { this.customDecks = []; }
+    try { this.deletedPresetIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETED_PRESETS) || '[]')); }
+    catch { this.deletedPresetIds = new Set(); }
+  }
+  saveCustomDecks() { localStorage.setItem(STORAGE_KEYS.CUSTOM_DECKS, JSON.stringify(this.customDecks)); }
+  saveDeletedPresets() { localStorage.setItem(STORAGE_KEYS.DELETED_PRESETS, JSON.stringify([...this.deletedPresetIds])); }
+  getAllDecks() {
+    return [
+      ...STARTER_DECKS.filter((d) => !this.deletedPresetIds.has(d.id)),
+      ...this.customDecks,
+    ];
+  }
+  getSelectedDeck() {
+    const all = this.getAllDecks();
+    return all.find((d) => d.id === this.selectedDeckId) || all[0] || { id: 'new', name: 'Deck mới', preset: false, cards: {} };
+  }
+
+  computeDeckStats(cardCounts) {
+    let total = 0;
+    let events = 0;
+    for (const [cardId, qty] of Object.entries(cardCounts || {})) {
+      if (qty <= 0) continue;
+      total += qty;
+      if (this.cardMap.get(cardId)?.type === 'event') events += qty;
+    }
+    return { total, events };
+  }
+
+  populateLobbyDecks() {
+    const decks = this.getAllDecks();
+    const selectedId = this.getSelectedDeck().id;
+    for (const id of ['deck-select', 'online-deck-select']) {
+      const sel = document.getElementById(id);
+      if (!sel) continue;
+      sel.innerHTML = '';
+      for (const d of decks) {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name;
+        sel.appendChild(opt);
+      }
+      sel.value = selectedId;
+    }
+    this.updateLobbyDeckMeta();
+  }
+
+  updateLobbyDeckMeta() {
+    const { total, events } = this.computeDeckStats(this.getSelectedDeck().cards);
+    const txt = `${total} lá · ${events} Sự kiện`;
+    for (const id of ['deck-info', 'online-deck-info']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    }
+  }
+
+  // =========================================================================
+  // MAIN MENU, PLAY SUB-MENU, BOT SETUP, SETTINGS & ONLINE SERVER
+  // =========================================================================
+  bindLobbyEvents() {
+    const mainList = document.getElementById('menu-main-list');
+    const playList = document.getElementById('menu-play-list');
+    const onlinePanel = document.getElementById('online-panel');
+    const botPanel = document.getElementById('bot-setup-panel');
+
+    // Primary 4 Left-Protruding Buttons
+    document.getElementById('btn-menu-play')?.addEventListener('click', () => {
+      mainList?.classList.add('hidden');
+      playList?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
+      this.openSettingsModal();
+    });
+
+    document.getElementById('btn-menu-deck')?.addEventListener('click', () => {
+      this.openDeckBuilder();
+    });
+
+    document.getElementById('btn-menu-exit')?.addEventListener('click', async () => {
+      try {
+        if (window.__TAURI__?.core?.invoke) {
+          await window.__TAURI__.core.invoke('exit_app');
+          return;
+        }
+      } catch {}
+      window.close();
+      this.toast('Đóng cửa sổ để thoát ứng dụng.');
+    });
+
+    // PLAY Sub-menu (CHƠI ONLINE / CHƠI VỚI BOT / QUAY LẠI)
+    document.getElementById('btn-play-online')?.addEventListener('click', async () => {
+      botPanel?.classList.add('hidden');
+      onlinePanel?.classList.remove('hidden');
+      if (!this.serverHealthy) await this.checkServerHealth(false);
+      await this.fetchOnlineRooms();
+    });
+
+    document.getElementById('btn-play-bot')?.addEventListener('click', () => {
+      if (this.ws) this.leaveOnlineRoom();
+      onlinePanel?.classList.add('hidden');
+      botPanel?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-bot-panel')?.addEventListener('click', () => {
+      botPanel?.classList.add('hidden');
+    });
+
+    document.getElementById('btn-launch-bot')?.addEventListener('click', () => {
+      botPanel?.classList.add('hidden');
+      const oppChoice = document.getElementById('bot-opp-select')?.value || 'auto';
+      this.startLocalMatch(oppChoice);
+    });
+
+    document.getElementById('btn-play-back')?.addEventListener('click', () => {
+      if (this.ws) this.leaveOnlineRoom();
+      onlinePanel?.classList.add('hidden');
+      botPanel?.classList.add('hidden');
+      playList?.classList.add('hidden');
+      mainList?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-online-panel')?.addEventListener('click', () => {
+      if (this.ws) this.leaveOnlineRoom();
+      onlinePanel?.classList.add('hidden');
+    });
+
+    document.getElementById('menu-server-chip')?.addEventListener('click', () => {
+      this.openSettingsModal();
+    });
+
+    // Synced Deck Selectors (Bot Setup + Online Panel)
+    for (const id of ['deck-select', 'online-deck-select']) {
+      document.getElementById(id)?.addEventListener('change', (e) => {
+        this.selectedDeckId = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+        for (const otherId of ['deck-select', 'online-deck-select']) {
+          const other = document.getElementById(otherId);
+          if (other && other.value !== this.selectedDeckId) other.value = this.selectedDeckId;
+        }
+        this.updateLobbyDeckMeta();
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
+        }
+      });
+    }
+
+    // Settings Modal
+    document.querySelectorAll('#settings-bot-speed .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.botSpeedMs = Number(btn.dataset.speed) || 500;
+        localStorage.setItem(STORAGE_KEYS.BOT_SPEED, String(this.botSpeedMs));
+        this.syncPlayerBadgeAndSpeedUI();
+      });
+    });
+
+    document.getElementById('btn-close-server-modal')?.addEventListener('click', () => {
+      document.getElementById('server-settings-modal').classList.remove('show');
+    });
+
+    document.getElementById('btn-reset-server-url')?.addEventListener('click', () => {
+      document.getElementById('server-url-input').value = DEFAULT_SERVER_URL;
+    });
+
+    document.getElementById('btn-test-server')?.addEventListener('click', async () => {
+      const val = (document.getElementById('server-url-input').value.trim() || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+      this.serverUrl = val;
+      await this.checkServerHealth(true);
+    });
+
+    document.getElementById('btn-save-server-url')?.addEventListener('click', async () => {
+      const nameVal = document.getElementById('player-name-input').value.trim() || 'Karasuno Player';
+      this.playerName = nameVal;
+      localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
+
+      const urlVal = (document.getElementById('server-url-input').value.trim() || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+      this.serverUrl = urlVal;
+      if (urlVal === DEFAULT_SERVER_URL) localStorage.removeItem(STORAGE_KEYS.SERVER_URL);
+      else localStorage.setItem(STORAGE_KEYS.SERVER_URL, urlVal);
+
+      this.syncPlayerBadgeAndSpeedUI();
+      document.getElementById('server-settings-modal').classList.remove('show');
+      await this.checkServerHealth(true);
+    });
+
+    // Online rooms
+    document.getElementById('btn-create-room')?.addEventListener('click', () => this.createOnlineRoom());
+    document.getElementById('btn-refresh-rooms')?.addEventListener('click', () => this.fetchOnlineRooms());
+    document.getElementById('btn-join-by-code')?.addEventListener('click', () => {
+      const code = document.getElementById('join-room-code-input').value.trim().toUpperCase();
+      if (!code) return this.toast('Nhập mã phòng 6 ký tự', true);
+      this.joinOnlineRoom(code);
+    });
+    document.getElementById('btn-copy-room-code')?.addEventListener('click', () => {
+      if (this.roomId) { navigator.clipboard?.writeText(this.roomId); this.toast(`Đã sao chép mã ${this.roomId}`); }
+    });
+    document.getElementById('btn-start-match')?.addEventListener('click', () => {
+      this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
+      this.sendWs({ type: 'startGame', rulesMode: 'auto' });
+    });
+    document.getElementById('btn-leave-room')?.addEventListener('click', () => this.leaveOnlineRoom());
+  }
+
+  openSettingsModal() {
+    document.getElementById('player-name-input').value = this.playerName;
+    document.getElementById('server-url-input').value = this.serverUrl || DEFAULT_SERVER_URL;
+    this.syncPlayerBadgeAndSpeedUI();
+    document.getElementById('server-settings-modal').classList.add('show');
+  }
+
+  updateServerStatusUI() {
+    const dot = document.getElementById('server-status-dot');
+    const label = document.getElementById('server-status-label');
+    if (!dot || !label) return;
+    dot.classList.remove('online', 'error');
+    if (this.serverHealthy) { dot.classList.add('online'); label.textContent = 'Server Online'; }
+    else { dot.classList.add('error'); label.textContent = 'Đang kết nối lại...'; }
+  }
+
+  async checkServerHealth(notify = false) {
+    if (!this.serverUrl) this.serverUrl = DEFAULT_SERVER_URL;
+    try {
+      const res = await fetch(`${this.serverUrl}/api/health`);
+      const data = await res.json();
+      this.serverHealthy = Boolean(data?.ok);
+      this.updateServerStatusUI();
+      if (notify) this.toast(this.serverHealthy ? 'Đã kết nối Server Online thành công!' : 'Server phản hồi lỗi', !this.serverHealthy);
+      return this.serverHealthy;
+    } catch {
+      this.serverHealthy = false;
+      this.updateServerStatusUI();
+      if (notify) this.toast('Chưa kết nối được tới Server Online', true);
+      return false;
+    }
+  }
+
+  ensureServerConfigured() {
+    if (!this.serverUrl) this.serverUrl = DEFAULT_SERVER_URL;
+    return true;
+  }
+
+  async createOnlineRoom() {
+    if (!this.ensureServerConfigured()) return;
+    try {
+      const res = await fetch(`${this.serverUrl}/api/rooms`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostName: this.playerName }),
+      });
+      const data = await res.json();
+      if (!data.ok || !data.roomId) throw new Error(data.error || 'Lỗi tạo phòng');
+      this.connectRoomWebSocket(data.roomId);
+    } catch (err) {
+      this.toast('Không tạo được phòng online: ' + err.message, true);
+    }
+  }
+
+  async toggleOnlineRoomList() {
+    if (!this.ensureServerConfigured()) return;
+    const sec = document.getElementById('room-list-section');
+    sec.classList.toggle('hidden');
+    if (!sec.classList.contains('hidden')) await this.fetchOnlineRooms();
+  }
+
+  async fetchOnlineRooms() {
+    const listEl = document.getElementById('room-list');
+    listEl.innerHTML = '<div class="room-list-empty">Đang tải...</div>';
+    try {
+      const res = await fetch(`${this.serverUrl}/api/rooms`);
+      const data = await res.json();
+      const rooms = data.rooms || [];
+      if (rooms.length === 0) {
+        listEl.innerHTML = '<div class="room-list-empty">Hiện chưa có phòng nào đang chờ.</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const r of rooms) {
+        const row = document.createElement('div');
+        row.className = 'room-list-item';
+        row.innerHTML = `
+          <div><strong>${r.hostName}</strong> <span style="color:var(--ink-muted)">#${r.roomId}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--ink-secondary);font-size:0.78rem;">${r.playerCount}/2</span>
+            <button class="btn btn-primary btn-sm">Vào</button>
+          </div>
+        `;
+        row.querySelector('button').addEventListener('click', () => this.joinOnlineRoom(r.roomId));
+        listEl.appendChild(row);
+      }
+    } catch {
+      listEl.innerHTML = '<div class="room-list-empty">Lỗi kết nối server Cloudflare.</div>';
+    }
+  }
+
+  joinOnlineRoom(roomId) {
+    if (!this.ensureServerConfigured()) return;
+    this.connectRoomWebSocket(roomId);
+  }
+
+  connectRoomWebSocket(roomId) {
+    if (this.ws) { try { this.ws.close(); } catch {} }
+    const wsBase = this.serverUrl.replace(/^http/, 'ws');
+    const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}?name=${encodeURIComponent(this.playerName)}`);
+    this.ws = ws;
+    this.roomId = roomId;
+    this.playMode = 'online';
+
+    ws.addEventListener('open', () => {
+      this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
+      document.getElementById('online-lobby-body')?.classList.add('hidden');
+      document.getElementById('waiting-room')?.classList.remove('hidden');
+      document.getElementById('waiting-room-code').textContent = roomId;
+    });
+
+    ws.addEventListener('message', (ev) => {
+      try { this.handleWsMessage(JSON.parse(ev.data)); } catch {}
+    });
+  }
+
+  sendWs(payload) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload));
+  }
+
+  handleWsMessage(msg) {
+    if (msg.type === 'welcome') {
+      this.myPlayer = msg.playerNumber;
+      this.updateWaitingRoomUI(msg.players);
+    } else if (msg.type === 'roomUpdate') {
+      this.updateWaitingRoomUI(msg.players);
+    } else if (msg.type === 'autoMatchInit') {
+      if (this.myPlayer === 1) {
+        const d1 = msg.playerDecks?.[1] || this.getSelectedDeck().cards;
+        const d2 = msg.playerDecks?.[2] || STARTER_DECKS[1].cards;
+        this.state = this.engine.createMatch(d1, d2, msg.playerNames, 1, { mulligan: true });
+        this.playerNames = msg.playerNames;
+        this.lastLogCount = 0;
+        this.courtPeeked = false;
+        this.activeOverlayKey = null;
+        document.getElementById('chat-messages').innerHTML = '';
+        this.sendWs({ type: 'syncFullState', state: this.state });
+        this.openGameScreen(`ONLINE #${this.roomId}`);
+        this.renderBoard();
+      }
+    } else if (msg.type === 'autoActionRelay') {
+      if (this.myPlayer === 1 && this.state) {
+        this.engine.applyAction(this.state, msg.action);
+        this.sendWs({ type: 'syncFullState', state: this.state });
+        this.renderBoard();
+      }
+    } else if (msg.type === 'fullStateSync') {
+      this.state = msg.state;
+      this.playerNames = msg.state.playerNames || this.playerNames;
+      this.openGameScreen(`ONLINE #${this.roomId}`);
+      this.renderBoard();
+    } else if (msg.type === 'chat') {
+      this.appendChat(msg.sender, msg.text, 'chat');
+    } else if (msg.type === 'log') {
+      this.appendChat('Log', msg.text, 'log');
+    } else if (msg.type === 'error') {
+      this.toast(msg.message, true);
+    }
+  }
+
+  updateWaitingRoomUI(players) {
+    const p1 = players?.[1];
+    const p2 = players?.[2];
+    document.getElementById('slot-p1-name').textContent = p1 || 'Đang chờ...';
+    document.getElementById('slot-p2-name').textContent = p2 || 'Đang chờ đối thủ...';
+    document.getElementById('status-p1').textContent = p1 ? 'Sẵn sàng' : '';
+    document.getElementById('status-p2').textContent = p2 ? 'Sẵn sàng' : '';
+    document.getElementById('slot-p1').classList.toggle('joined', Boolean(p1));
+    document.getElementById('slot-p2').classList.toggle('joined', Boolean(p2));
+    document.getElementById('btn-start-match').disabled = !(this.myPlayer === 1 && p1 && p2);
+  }
+
+  leaveOnlineRoom() {
+    if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; }
+    this.roomId = null;
+    this.state = null;
+    document.getElementById('waiting-room')?.classList.add('hidden');
+    document.getElementById('online-lobby-body')?.classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // START LOCAL MATCH VS BOT AI (AUTO-SKILL ONLY)
+  // =========================================================================
+  startLocalMatch(oppPresetId = 'auto') {
+    if (!this.engine) return this.toast('Dữ liệu thẻ đang tải...', true);
+    this.clearBotTimer();
+    this.playMode = 'bot';
+    this.myPlayer = 1;
+    const p1Deck = this.getSelectedDeck().cards;
+    let p2Preset = STARTER_DECKS.find((d) => d.id === oppPresetId);
+    if (!p2Preset) {
+      const others = STARTER_DECKS.filter((d) => d.id !== this.selectedDeckId);
+      p2Preset = others[Math.floor(Math.random() * others.length)] || STARTER_DECKS[1];
+    }
+    const p2Name = `Bot (${p2Preset.name.split(' ')[1]})`;
+
+    this.playerNames = { 1: this.playerName, 2: p2Name };
+    this.state = this.engine.createMatch(p1Deck, p2Preset.cards, this.playerNames, 1, { mulligan: true });
+    this.lastLogCount = 0;
+    this.courtPeeked = false;
+    this.activeOverlayKey = null;
+    this.prevRenderSnap = null;
+    this.justEnteredCardIds.clear();
+    this.justDrawnCardIds.clear();
+    this.clearVfxStage();
+
+    document.getElementById('chat-messages').innerHTML = '';
+    this.openGameScreen('VS BOT');
+    this.renderBoard();
+    if (this.state.hands[1][0]) this.renderCardScout(this.state.hands[1][0], 'preview');
+    this.scheduleBotIfNeeded();
+  }
+
+  openGameScreen(badgeText) {
+    document.getElementById('lobby-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('match-mode-badge').textContent = badgeText;
+  }
+
+  clearBotTimer() {
+    if (this.botTimer) { clearTimeout(this.botTimer); this.botTimer = null; }
+  }
+
+  scheduleBotIfNeeded() {
+    this.clearBotTimer();
+    if (this.rulesMode !== 'auto' || this.playMode !== 'bot' || !this.state || this.state.winner) return;
+    const actor = this.state.pendingPrompt ? this.state.pendingPrompt.player : this.state.turnPlayer;
+    if (actor !== 2) return;
+
+    const waitMs = (this.botSpeedMs || 680) + (this.extraBotDelayMs || 0);
+    this.extraBotDelayMs = 0;
+
+    this.botTimer = setTimeout(() => {
+      if (!this.state || this.state.winner) return;
+      const act = chooseBotAction(this.engine, this.state, 2);
+      if (act) {
+        this.applyActionWithVfx(act);
+        this.scheduleBotIfNeeded();
+      }
+    }, waitMs);
+  }
+
+  // =========================================================================
+  // AUTO-SKILL ACTION DISPATCH + ANIMATIONS & SOUND FX
+  // =========================================================================
+  dispatchAutoAction(action) {
+    if (!this.state) return;
+    if (this.playMode === 'online') {
+      if (this.myPlayer === 1) {
+        this.applyActionWithVfx(action);
+        this.sendWs({ type: 'syncFullState', state: this.state });
+      } else {
+        this.sendWs({ type: 'autoActionRelay', action });
+      }
+      return;
+    }
+    this.applyActionWithVfx(action);
+    this.scheduleBotIfNeeded();
+  }
+
+  captureVfxSnapshot(s) {
+    if (!s) return null;
+    const zoneIds = {};
+    for (const p of [1, 2]) {
+      zoneIds[p] = {};
+      for (const z of Object.keys(s.zones[p] || {})) {
+        zoneIds[p][z] = s.zones[p][z]?.uniqueId || null;
+      }
+    }
+    return {
+      phase: s.phase,
+      turnPlayer: s.turnPlayer,
+      sets: { 1: s.sets[1], 2: s.sets[2] },
+      winner: s.winner,
+      incomingPower: s.incoming?.power || 0,
+      incomingType: s.incoming?.type || null,
+      receivePower: s.phase === 'receive' ? this.engine.getCurrentReceivePower(s, s.turnPlayer) : 0,
+      blockPower: s.phase === 'block' ? this.engine.getCurrentBlockPower(s, s.turnPlayer) : 0,
+      stuffedValue: s.rally?.stuffedValue ?? null,
+      deflectionTotal: s.rally?.deflectionTotal || 0,
+      handIds: {
+        1: new Set((s.hands[1] || []).map((c) => c.uniqueId)),
+        2: new Set((s.hands[2] || []).map((c) => c.uniqueId)),
+      },
+      eventCounts: { 1: (s.events[1] || []).length, 2: (s.events[2] || []).length },
+      zoneIds,
+    };
+  }
+
+  applyActionWithVfx(action) {
+    this.resetLostConfirm();
+    const before = this.captureVfxSnapshot(this.state);
+    this.engine.applyAction(this.state, action);
+    const after = this.captureVfxSnapshot(this.state);
+
+    // Track newly entered court cards & newly drawn hand cards for slam/draw CSS animations
+    this.justEnteredCardIds.clear();
+    this.justDrawnCardIds.clear();
+    const enteredZones = [];
+    let playedEvent = false;
+    let drewAny = false;
+
+    if (before && after) {
+      for (const p of [1, 2]) {
+        for (const z of Object.keys(after.zoneIds[p])) {
+          const id = after.zoneIds[p][z];
+          if (id && id !== before.zoneIds[p][z]) {
+            this.justEnteredCardIds.add(id);
+            enteredZones.push({ player: p, zone: z });
+          }
+        }
+        if (after.eventCounts[p] > before.eventCounts[p]) {
+          const topEv = this.state.events[p][this.state.events[p].length - 1];
+          if (topEv) this.justEnteredCardIds.add(topEv.uniqueId);
+          playedEvent = true;
+        }
+        for (const id of after.handIds[p]) {
+          if (!before.handIds[p].has(id)) {
+            if (p === this.perspectivePlayer(1)) this.justDrawnCardIds.add(id);
+            drewAny = true;
+          }
+        }
+      }
+    }
+
+    this.renderBoard();
+
+    // Flash zones where cards just slammed in
+    for (const { player, zone } of enteredZones) {
+      const visualP = player === this.perspectivePlayer(1) ? 1 : 2;
+      const cssZone = zone.startsWith('block-') ? 'block' : zone;
+      const zEl = document.querySelector(`.mat-zone[data-player="${visualP}"][data-zone="${cssZone}"]`);
+      if (zEl) {
+        zEl.classList.remove('zone-impact-flash');
+        void zEl.offsetWidth;
+        zEl.classList.add('zone-impact-flash');
+      }
+    }
+
+    // Trigger Sound FX + Visual Banners / Volleyball Arc
+    if (!before || !after) return;
+
+    const speedScale = (this.botSpeedMs || 680) / 680;
+
+    // 1) Set Won / Match Won
+    if (after.sets[1] !== before.sets[1] || after.sets[2] !== before.sets[2]) {
+      const scorer = after.sets[1] > before.sets[1] ? 1 : 2;
+      this.sfx.playWhistle();
+      this.showPhaseBanner(
+        after.winner ? `${this.playerNames[scorer]} CHIẾN THẮNG!` : `${this.playerNames[scorer]} GHI ĐIỂM SET!`,
+        `TỈ SỐ SET: ${after.sets[1]} - ${after.sets[2]}`,
+        Math.round(1150 * speedScale),
+      );
+      this.extraBotDelayMs = Math.round(550 * speedScale);
+      return;
+    }
+
+    // 2) Receive Success Clash Card (DEFENSE vs OFFENSE -> ĐỠ THÀNH CÔNG!)
+    if (before.phase === 'receive' && after.phase === 'set') {
+      this.sfx.playClashResult('receive');
+      this.showClashCard({
+        kicker: 'ĐỠ BÓNG',
+        leftLabel: 'ĐỠ',
+        leftVal: before.receivePower,
+        rightLabel: 'CÔNG',
+        rightVal: before.incomingPower,
+        stamp: 'ĐỠ THÀNH CÔNG!',
+        duration: Math.round(780 * speedScale),
+      });
+      this.extraBotDelayMs = Math.round(480 * speedScale);
+      return;
+    }
+
+    // 3) Block Success Clash Card + Volleyball Bounce Back!
+    if (before.phase === 'block' && after.turnPlayer !== before.turnPlayer) {
+      this.sfx.playClashResult('block');
+      const stamp = before.stuffedValue !== null ? `CHẶN ĐỨNG (${before.stuffedValue})!` : 'CHẶN THÀNH CÔNG!';
+      this.showClashCard({
+        kicker: 'CHẶN BÓNG',
+        leftLabel: 'CHẶN',
+        leftVal: before.blockPower,
+        rightLabel: 'CÔNG',
+        rightVal: before.incomingPower,
+        stamp,
+        duration: Math.round(860 * speedScale),
+      });
+      this.launchVolleyballArc(before.turnPlayer, 'block');
+      this.extraBotDelayMs = Math.round(520 * speedScale);
+      return;
+    }
+
+    // 4) Block Deflection -> Receive
+    if (before.phase === 'block' && (after.phase === 'draw' || after.phase === 'receive') && after.turnPlayer === before.turnPlayer) {
+      this.sfx.playCardPlace();
+      this.showPhaseBanner(
+        'CHẠM TAY CHẶN!',
+        `GIẢM CÔNG CÒN ${after.incomingPower} · CHUYỂN SANG ĐỠ`,
+        Math.round(680 * speedScale),
+      );
+      this.extraBotDelayMs = Math.round(320 * speedScale);
+      return;
+    }
+
+    // 5) Serve / Attack / Setter Dump -> Flying Volleyball across the net!
+    if ((before.phase === 'serve' || before.phase === 'attack' || before.phase === 'set') && after.turnPlayer !== before.turnPlayer) {
+      this.sfx.playVolleyballHit();
+      const launchZone = before.phase === 'serve' ? 'serve' : (before.phase === 'set' ? 'set' : 'attack');
+      this.launchVolleyballArc(before.turnPlayer, launchZone);
+      this.extraBotDelayMs = Math.round(380 * speedScale);
+      return;
+    }
+
+    // 6) Card placed / Event / Draw / Phase sweep
+    if (playedEvent) {
+      this.sfx.playSkillTrigger();
+    } else if (enteredZones.length > 0) {
+      this.sfx.playCardPlace();
+    } else if (drewAny && before.phase !== 'mulligan') {
+      this.sfx.playCardDraw();
+    } else if (action.type === 'resolvePrompt') {
+      this.sfx.playUiClick();
+    }
+
+    if (after.phase !== before.phase && ['serve', 'block', 'draw', 'receive', 'set'].includes(after.phase)) {
+      const ownerLabel = after.turnPlayer === this.perspectivePlayer(1) ? 'LƯỢT CỦA BẠN' : `LƯỢT ${this.playerNames[after.turnPlayer] || 'ĐỐI THỦ'}`;
+      const titleMap = {
+        serve: 'PHA GIAO BÓNG',
+        block: 'PHA CHẶN BÓNG',
+        draw: 'PHA RÚT BÀI',
+        receive: 'PHA ĐỠ BÓNG',
+        set: 'PHA CHUYỀN BÓNG',
+      };
+      this.sfx.playPhaseChime();
+      this.showPhaseBanner(titleMap[after.phase] || PHASE_VI[after.phase], ownerLabel, Math.round(520 * speedScale));
+    }
+  }
+
+  clearVfxStage() {
+    if (this.vfxTimer) { clearTimeout(this.vfxTimer); this.vfxTimer = null; }
+    const stage = document.getElementById('vfx-stage');
+    if (stage) stage.innerHTML = '';
+  }
+
+  showPhaseBanner(title, sub, duration = 560) {
+    const stage = document.getElementById('vfx-stage');
+    if (!stage) return;
+    this.clearVfxStage();
+    const el = document.createElement('div');
+    el.className = 'vfx-phase-banner';
+    el.style.setProperty('--vfx-dur', `${duration}ms`);
+    el.innerHTML = `<div class="vfx-phase-title">${this.escapeHtml(title)}</div><div class="vfx-phase-sub">${this.escapeHtml(sub)}</div>`;
+    stage.appendChild(el);
+    this.vfxTimer = setTimeout(() => { el.remove(); }, duration + 40);
+  }
+
+  showClashCard({ kicker, leftLabel, leftVal, rightLabel, rightVal, stamp, duration = 840 }) {
+    const stage = document.getElementById('vfx-stage');
+    if (!stage) return;
+    this.clearVfxStage();
+    const el = document.createElement('div');
+    el.className = 'vfx-clash-card';
+    el.style.setProperty('--vfx-dur', `${duration}ms`);
+    el.innerHTML = `
+      <div class="vfx-clash-kicker">${this.escapeHtml(kicker)}</div>
+      <div class="vfx-clash-nums">
+        <div class="vfx-clash-side winner"><span>${this.escapeHtml(leftLabel)}</span><strong>${leftVal}</strong></div>
+        <span class="vfx-clash-vs">VS</span>
+        <div class="vfx-clash-side"><span>${this.escapeHtml(rightLabel)}</span><strong>${rightVal}</strong></div>
+      </div>
+      <div class="vfx-clash-stamp">${this.escapeHtml(stamp)}</div>
+    `;
+    stage.appendChild(el);
+    this.vfxTimer = setTimeout(() => { el.remove(); }, duration + 40);
+  }
+
+  launchVolleyballArc(fromActualPlayer, fromZone) {
+    const fromVisual = fromActualPlayer === this.perspectivePlayer(1) ? 1 : 2;
+    const toVisual = fromVisual === 1 ? 2 : 1;
+    const startEl = document.querySelector(`.mat-zone[data-player="${fromVisual}"][data-zone="${fromZone}"]`)
+      || document.querySelector(`.mat-half[data-player="${fromVisual}"]`);
+    const endEl = document.querySelector(`.mat-zone[data-player="${toVisual}"][data-zone="receive"]`)
+      || document.querySelector(`.mat-half[data-player="${toVisual}"]`);
+    if (!startEl || !endEl) return;
+
+    const sRect = startEl.getBoundingClientRect();
+    const eRect = endEl.getBoundingClientRect();
+    const sx = sRect.left + sRect.width / 2 - 26;
+    const sy = sRect.top + sRect.height / 2 - 26;
+    const ex = eRect.left + eRect.width / 2 - 26;
+    const ey = eRect.top + eRect.height / 2 - 26;
+    const mx = (sx + ex) / 2 + (fromVisual === 1 ? -18 : 18);
+    const my = (sy + ey) / 2 - 24;
+
+    const ball = document.createElement('div');
+    ball.className = 'vfx-volleyball';
+    ball.innerHTML = `
+      <svg viewBox="0 0 64 64" width="52" height="52" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="vbShade" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FFFDF7"/>
+            <stop offset="100%" stop-color="#D8CFC0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="29" fill="url(#vbShade)" stroke="#111317" stroke-width="3"/>
+        <path d="M9 22 C22 14, 42 14, 55 22 C49 32, 41 38, 32 38 C23 38, 15 32, 9 22 Z" fill="#F47A1F"/>
+        <path d="M12 45 C22 36, 42 36, 52 45 C44 55, 20 55, 12 45 Z" fill="#1E63C6"/>
+        <path d="M32 3 C24 18, 24 46, 32 61" fill="none" stroke="#111317" stroke-width="2.4"/>
+        <path d="M5 31 C20 22, 44 22, 59 31" fill="none" stroke="#111317" stroke-width="2.4"/>
+        <path d="M8 42 C22 35, 42 35, 56 42" fill="none" stroke="#111317" stroke-width="2"/>
+      </svg>
+    `;
+    document.body.appendChild(ball);
+
+    const dur = Math.max(320, Math.round(460 * ((this.botSpeedMs || 680) / 680)));
+    const anim = ball.animate([
+      { transform: `translate(${sx}px, ${sy}px) scale(0.75) rotate(0deg)`, opacity: 0.9 },
+      { transform: `translate(${mx}px, ${my}px) scale(1.52) rotate(210deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${ex}px, ${ey}px) scale(0.82) rotate(420deg)`, opacity: 0.15 },
+    ], { duration: dur, easing: 'cubic-bezier(0.22, 0.8, 0.36, 1)' });
+    anim.onfinish = () => ball.remove();
+  }
+
+  perspectivePlayer(visualPlayer) {
+    return this.myPlayer === 1 ? visualPlayer : (visualPlayer === 1 ? 2 : 1);
+  }
+
+  canLocalUserControl(actualPlayer) {
+    if (this.playMode === 'hotseat') return true;
+    return actualPlayer === this.myPlayer;
+  }
+
+  // =========================================================================
+  // SANDBOX MANUAL ACTIONS (when rulesMode === 'sandbox')
+  // =========================================================================
+  hydrateSandboxState(raw) {
+    const s = JSON.parse(JSON.stringify(raw));
+    const hyd = (c) => (!c || c.hidden ? c : { ...(this.cardMap.get(c.cardId) || {}), ...c });
+    for (const p of [1, 2]) {
+      s.hands[p] = (s.hands[p] || []).map(hyd);
+      s.drops[p] = (s.drops[p] || []).map(hyd);
+      s.events[p] = (s.events[p] || []).map(hyd);
+      s.scores[p] = (s.scores[p] || []).map(hyd);
+      if (Array.isArray(s.decks[p])) s.decks[p] = s.decks[p].map(hyd);
+      for (const z of Object.keys(s.zones[p])) s.zones[p][z] = hyd(s.zones[p][z]);
+      for (const z of Object.keys(s.guts[p])) s.guts[p][z] = (s.guts[p][z] || []).map(hyd);
+    }
+    return s;
+  }
+
+  dispatchSandboxAction(action) {
+    if (this.playMode === 'online') { this.sendWs(action); return; }
+    const s = this.state;
+    if (!s) return;
+    const p = action.player;
+    if (action.type === 'drawCard' && s.decks[p].length) s.hands[p].push(s.decks[p].pop());
+    else if (action.type === 'shuffleDeck') s.decks[p] = shuffle(s.decks[p]);
+    else if (action.type === 'millDeck' && s.decks[p].length) s.drops[p].push(s.decks[p].pop());
+    else if (action.type === 'dealScore' && s.decks[p].length) s.scores[p].push(s.decks[p].pop());
+    else if (action.type === 'takeScoreCard' && s.scores[p].length) s.hands[p].push(s.scores[p].pop());
+    else if (action.type === 'setScore') s.sets[p] = Math.max(0, Number(action.value) || 0);
+    else if (action.type === 'moveCard') {
+      const card = this.removeSandboxCard(action.cardUniqueId);
+      if (card) {
+        if (action.targetType === 'hand') s.hands[p].push(card);
+        else if (action.targetType === 'drop') s.drops[p].push(card);
+        else if (action.targetType === 'event') s.events[p].push(card);
+        else if (action.targetType === 'score') s.scores[p].push(card);
+        else if (action.targetType === 'deck-top') s.decks[p].push(card);
+        else if (action.targetType === 'deck-bottom') s.decks[p].unshift(card);
+        else if (action.targetType === 'guts') s.guts[p][action.targetZone].push(card);
+        else if (action.targetType === 'zone') {
+          const prev = s.zones[p][action.targetZone];
+          if (prev) (s.guts[p][action.targetZone] || s.drops[p]).push(prev);
+          s.zones[p][action.targetZone] = card;
+        }
+      }
+    } else if (action.type === 'intervalReset') {
+      this.engine.handleDeclareLost(s, 2);
+    }
+    this.renderBoard();
+  }
+
+  removeSandboxCard(uniqueId) {
+    const s = this.state;
+    for (const p of [1, 2]) {
+      for (const list of [s.hands[p], s.drops[p], s.events[p], s.scores[p], s.decks[p]]) {
+        const idx = list.findIndex((c) => c.uniqueId === uniqueId);
+        if (idx !== -1) return list.splice(idx, 1)[0];
+      }
+      for (const z of Object.keys(s.zones[p])) {
+        if (s.zones[p][z]?.uniqueId === uniqueId) { const c = s.zones[p][z]; s.zones[p][z] = null; return c; }
+      }
+      for (const z of Object.keys(s.guts[p])) {
+        const idx = s.guts[p][z].findIndex((c) => c.uniqueId === uniqueId);
+        if (idx !== -1) return s.guts[p][z].splice(idx, 1)[0];
+      }
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // GAME UI EVENTS
+  // =========================================================================
+  bindGameEvents() {
+    document.querySelectorAll('#bot-speed-group .speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.botSpeedMs = Number(btn.dataset.speed) || 680;
+        localStorage.setItem(STORAGE_KEYS.BOT_SPEED, String(this.botSpeedMs));
+        this.syncPlayerBadgeAndSpeedUI();
+        this.sfx.playUiClick();
+      });
+    });
+
+    document.getElementById('btn-sound-toggle')?.addEventListener('click', () => {
+      this.sfx.toggle();
+      this.updateSoundButtonUI();
+    });
+
+    document.getElementById('btn-exit-match')?.addEventListener('click', () => {
+      this.clearBotTimer();
+      this.cancelPointerDrag();
+      this.clearVfxStage();
+      if (this.playMode === 'online') this.leaveOnlineRoom();
+      this.hideCourtOverlay();
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+    });
+
+    for (const [id, visualP] of [['p1-sets', 1], ['p2-sets', 2]]) {
+      const el = document.getElementById(id);
+      el?.addEventListener('blur', () => {
+        if (this.rulesMode !== 'sandbox') return;
+        this.dispatchSandboxAction({ type: 'setScore', player: this.perspectivePlayer(visualP), value: parseInt(el.textContent.trim(), 10) || 0 });
+      });
+    }
+
+    for (const visualP of [1, 2]) {
+      const deckEl = document.getElementById(`p${visualP}-deck`);
+      deckEl?.addEventListener('click', () => {
+        if (this.rulesMode !== 'sandbox') return;
+        this.dispatchSandboxAction({ type: 'drawCard', player: this.perspectivePlayer(visualP) });
+      });
+      deckEl?.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (this.rulesMode !== 'sandbox') return;
+        this.showDeckContextMenu(e, this.perspectivePlayer(visualP));
+      });
+      document.getElementById(`p${visualP}-drop`)?.addEventListener('click', () => this.openZoneModal('drop', this.perspectivePlayer(visualP)));
+      document.getElementById(`p${visualP}-score-zone`)?.addEventListener('click', () => this.openZoneModal('score', this.perspectivePlayer(visualP)));
+    }
+
+    document.querySelectorAll('.event-zone').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.card')) return;
+        this.openZoneModal('event', this.perspectivePlayer(Number(el.dataset.player)));
+      });
+    });
+    document.querySelectorAll('.guts-badge').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openZoneModal('guts', this.perspectivePlayer(Number(btn.dataset.player)), btn.dataset.zone);
+      });
+    });
+
+    // Global Pointer-Event Drag handlers (Works 100% natively in Tauri WebView2 .exe & Browser!)
+    window.addEventListener('pointermove', (e) => this.handlePointerDragMove(e));
+    window.addEventListener('pointerup', (e) => this.handlePointerDragEnd(e));
+    window.addEventListener('pointercancel', () => this.cancelPointerDrag());
+
+    // Chat
+    document.getElementById('chat-dock-toggle')?.addEventListener('click', () => document.getElementById('chat-dock').classList.toggle('collapsed'));
+    const sendChat = () => {
+      const inp = document.getElementById('chat-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      if (this.playMode === 'online') this.sendWs({ type: 'chat', text });
+      else this.appendChat(this.playerName, text, 'chat');
+    };
+    document.getElementById('chat-send-btn')?.addEventListener('click', sendChat);
+    document.getElementById('chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+    // Court Overlay Peek / Restore + Keyboard Shortcuts (1-5, Enter, Esc)
+    document.getElementById('btn-court-peek')?.addEventListener('click', () => {
+      this.courtPeeked = true;
+      this.applyCourtPeekState();
+    });
+    document.getElementById('btn-court-restore')?.addEventListener('click', () => {
+      this.courtPeeked = false;
+      this.applyCourtPeekState();
+    });
+
+    // Modals & Context Menus
+    document.addEventListener('click', () => this.hideContextMenus());
+    document.addEventListener('keydown', (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+
+      const overlay = document.getElementById('court-overlay');
+      const overlayActive = overlay && !overlay.classList.contains('hidden') && !this.courtPeeked;
+
+      if (overlayActive) {
+        if (/^[1-5]$/.test(e.key)) {
+          const tile = overlay.querySelector(`.tactical-tile[data-hotkey="${e.key}"]`);
+          if (tile && !tile.disabled) { e.preventDefault(); tile.click(); return; }
+        }
+        if (e.key === 'Enter') {
+          const confirmBtn = overlay.querySelector('.tactical-confirm-btn');
+          if (confirmBtn && !confirmBtn.disabled) { e.preventDefault(); confirmBtn.click(); return; }
+        }
+        if (e.key === 'Escape') {
+          if (this.zoneInspectState) { e.preventDefault(); this.closeZoneInspect(); return; }
+          const skipBtn = overlay.querySelector('.tactical-skip-btn');
+          if (skipBtn && !skipBtn.classList.contains('hidden')) { e.preventDefault(); skipBtn.click(); return; }
+          this.courtPeeked = true;
+          this.applyCourtPeekState();
+          return;
+        }
+      } else {
+        const gameVisible = !document.getElementById('game-screen')?.classList.contains('hidden');
+        const anyModalOpen = Boolean(document.querySelector('.modal.show'));
+        if (gameVisible && !anyModalOpen) {
+          if (e.key === '1') {
+            const confirmPhaseBtn = document.getElementById('btn-confirm-phase');
+            if (confirmPhaseBtn && !confirmPhaseBtn.disabled) {
+              e.preventDefault();
+              confirmPhaseBtn.click();
+              return;
+            }
+          }
+          if (e.key === '2') {
+            const lostBtn = document.getElementById('btn-declare-lost');
+            if (lostBtn && !lostBtn.disabled) {
+              e.preventDefault();
+              lostBtn.click();
+              return;
+            }
+          }
+        }
+      }
+
+      if (e.key === 'Escape') {
+        this.hideContextMenus();
+        if (this.zoneInspectState) this.closeZoneInspect();
+        document.getElementById('deck-builder-modal')?.classList.remove('show');
+        document.getElementById('server-settings-modal')?.classList.remove('show');
+      }
+    });
+
+    document.querySelectorAll('#card-context-menu [data-action]').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!this.ctxTarget) return;
+        const { card, player } = this.ctxTarget;
+        const act = item.dataset.action;
+        if (act.startsWith('guts-')) this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'guts', targetZone: act.replace('guts-', '') });
+        else if (act === 'to-hand') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'hand' });
+        else if (act === 'to-event') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'event' });
+        else if (act === 'to-score') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'score' });
+        else if (act === 'to-drop') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'drop' });
+        else if (act === 'to-deck-top') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'deck-top' });
+        else if (act === 'to-deck-bottom') this.dispatchSandboxAction({ type: 'moveCard', cardUniqueId: card.uniqueId, player, targetType: 'deck-bottom' });
+        this.hideContextMenus();
+        if (this.zoneInspectState) this.closeZoneInspect();
+      });
+    });
+
+    document.querySelectorAll('#deck-context-menu [data-action]').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const p = this.ctxDeckPlayer;
+        if (!p) return;
+        const act = item.dataset.action;
+        if (act === 'draw') this.dispatchSandboxAction({ type: 'drawCard', player: p });
+        else if (act === 'shuffle') this.dispatchSandboxAction({ type: 'shuffleDeck', player: p });
+        else if (act === 'mill') this.dispatchSandboxAction({ type: 'millDeck', player: p });
+        else if (act === 'to-score') this.dispatchSandboxAction({ type: 'dealScore', player: p });
+        else if (act === 'search') this.openZoneModal('deck', p);
+        this.hideContextMenus();
+      });
+    });
+  }
+
+  // =========================================================================
+  // 60FPS POINTER-EVENT DRAG & DROP (100% TAURI WEBVIEW2 + BROWSER SAFE!)
+  // =========================================================================
+  canDropAutoCardOnTarget(payload, targetEl) {
+    if (!payload || !payload.legalAction || !targetEl) return false;
+    const actualP = this.perspectivePlayer(Number(targetEl.dataset.player));
+    if (actualP !== payload.player) return false;
+    const act = payload.legalAction;
+    const zone = targetEl.dataset.zone;
+    const dropType = targetEl.dataset.dropType;
+
+    if (act.kind === 'play_event') return zone === 'event';
+    if (act.kind === 'hand_trap') return dropType === 'drop' || zone === 'receive' || zone === 'block';
+    if (act.kind === 'play_char') {
+      if (act.zone.startsWith('block-')) return zone === 'block';
+      return zone === act.zone;
+    }
+    return false;
+  }
+
+  highlightAutoDropTargets(payload) {
+    this.clearDragHighlights();
+    if (!payload || !payload.legalAction) return;
+    const targets = [
+      ...document.querySelectorAll('.mat-zone'),
+      ...document.querySelectorAll('.wing-slot'),
+    ];
+    for (const el of targets) {
+      if (this.canDropAutoCardOnTarget(payload, el)) {
+        el.classList.add('auto-drop-ready');
+      }
+    }
+  }
+
+  clearDragHighlights() {
+    document.querySelectorAll('.auto-drop-ready, .drag-over, .hand-drop-before, .hand-drop-after, .hand-recall-ready').forEach((el) => {
+      el.classList.remove('auto-drop-ready', 'drag-over', 'hand-drop-before', 'hand-drop-after', 'hand-recall-ready');
+    });
+  }
+
+  startPointerDrag(e, card, actualPlayer, legalAction, sourceEl, dragSource = 'hand') {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    this.pointerDrag = {
+      dragSource,
+      card,
+      uniqueId: card.uniqueId,
+      player: actualPlayer,
+      legalAction,
+      sourceEl,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      active: false,
+      ghostEl: null,
+      hoveredReorder: null,
+    };
+  }
+
+  handlePointerDragMove(e) {
+    const d = this.pointerDrag;
+    if (!d) return;
+
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.active) {
+      if (Math.hypot(dx, dy) < 6) return;
+      d.active = true;
+      d.sourceEl.classList.add('is-drag-origin');
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost-card';
+      ghost.innerHTML = `<img src="${d.card.artwork}" alt="${this.escapeHtml(this.getDisplayName(d.card))}">`;
+      document.body.appendChild(ghost);
+      d.ghostEl = ghost;
+      if (d.dragSource === 'court-recall') {
+        document.getElementById('p1-hand')?.classList.add('hand-recall-ready');
+      } else {
+        this.highlightAutoDropTargets(d);
+      }
+    }
+
+    const vx = e.clientX - d.lastX;
+    d.lastX = e.clientX;
+    const tilt = Math.max(-14, Math.min(14, vx * 0.85));
+    d.ghostEl.style.transform = `translate3d(${e.clientX - 36}px, ${e.clientY - 50}px, 0) rotate(${tilt}deg) scale(1.12)`;
+
+    if (d.dragSource === 'court-recall') return;
+
+    // Update hover target highlight
+    document.querySelectorAll('.drag-over, .hand-drop-before, .hand-drop-after').forEach((el) => {
+      el.classList.remove('drag-over', 'hand-drop-before', 'hand-drop-after');
+    });
+    d.hoveredReorder = null;
+
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    if (!under) return;
+
+    const handCard = under.closest('#p1-hand .card');
+    if (handCard && handCard.dataset.uniqueId && handCard.dataset.uniqueId !== d.uniqueId) {
+      const rect = handCard.getBoundingClientRect();
+      const isAfter = e.clientX > rect.left + rect.width / 2;
+      handCard.classList.toggle('hand-drop-before', !isAfter);
+      handCard.classList.toggle('hand-drop-after', isAfter);
+      d.hoveredReorder = { targetId: handCard.dataset.uniqueId, isAfter };
+      return;
+    }
+
+    const zoneEl = under.closest('.mat-zone, .wing-slot');
+    if (zoneEl && this.canDropAutoCardOnTarget(d, zoneEl)) {
+      zoneEl.classList.add('drag-over');
+    }
+  }
+
+  handlePointerDragEnd(e) {
+    const d = this.pointerDrag;
+    if (!d) return;
+    this.pointerDrag = null;
+
+    const wasActive = d.active;
+    const hoveredReorder = d.hoveredReorder;
+    d.sourceEl?.classList.remove('is-drag-origin');
+    d.ghostEl?.remove();
+    this.clearDragHighlights();
+
+    if (d.dragSource === 'court-recall') {
+      if (!wasActive) return;
+      const handEl = document.getElementById('p1-hand');
+      const hRect = handEl?.getBoundingClientRect();
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const droppedOnHand = Boolean(under?.closest('#p1-hand')) || (hRect && e.clientY >= hRect.top - 24);
+      if (droppedOnHand) {
+        this.sfx.playCardDraw();
+        this.dispatchAutoAction({ type: 'recallCard', cardUniqueId: d.uniqueId });
+      }
+      return;
+    }
+
+    // Short click (< 6px drag) -> 1-tap play!
+    if (!wasActive) {
+      if (d.legalAction) {
+        if (d.legalAction.kind === 'hand_trap') {
+          this.dispatchAutoAction({ type: 'useHandTrap', cardUniqueId: d.uniqueId });
+        } else {
+          this.dispatchAutoAction({ type: 'playCard', cardUniqueId: d.uniqueId, targetZone: d.legalAction.zone });
+        }
+      }
+      return;
+    }
+
+    // Released after dragging -> check court drop target first, then hand reorder!
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const zoneEl = under?.closest('.mat-zone, .wing-slot');
+    const halfEl = under?.closest('.mat-half');
+
+    const droppedOnValidZone = zoneEl && this.canDropAutoCardOnTarget(d, zoneEl);
+    const droppedOnMyCourt = halfEl && d.legalAction && this.perspectivePlayer(Number(halfEl.dataset.player)) === d.player;
+
+    if (droppedOnValidZone || droppedOnMyCourt) {
+      const act = d.legalAction;
+      if (act.kind === 'hand_trap') {
+        this.dispatchAutoAction({ type: 'useHandTrap', cardUniqueId: d.uniqueId });
+      } else {
+        this.dispatchAutoAction({ type: 'playCard', cardUniqueId: d.uniqueId, targetZone: act.zone });
+      }
+      return;
+    }
+
+    if (hoveredReorder) {
+      this.reorderHandCard(d.player, d.uniqueId, hoveredReorder.targetId, hoveredReorder.isAfter);
+      this.sfx.playCardDraw();
+    }
+  }
+
+  cancelPointerDrag() {
+    if (!this.pointerDrag) return;
+    this.pointerDrag.sourceEl?.classList.remove('is-drag-origin');
+    this.pointerDrag.ghostEl?.remove();
+    this.pointerDrag = null;
+    this.clearDragHighlights();
+  }
+
+  reorderHandCard(actualPlayer, draggedId, targetId, insertAfter = false) {
+    const hand = this.state?.hands?.[actualPlayer];
+    if (!Array.isArray(hand) || draggedId === targetId) return;
+    const fromIdx = hand.findIndex((c) => c.uniqueId === draggedId);
+    const toIdx = hand.findIndex((c) => c.uniqueId === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const [moved] = hand.splice(fromIdx, 1);
+    let insertIdx = hand.findIndex((c) => c.uniqueId === targetId);
+    if (insertAfter) insertIdx += 1;
+    hand.splice(insertIdx, 0, moved);
+    this.renderBoard();
+  }
+
+  // =========================================================================
+  // RENDERING BOARD + LEFT COMMAND RAIL + CARD PICKER
+  // =========================================================================
+  createBoardCard(card, actualPlayer, faceDown = false, legalAction = null, source = 'board') {
+    const el = document.createElement('div');
+    el.className = 'card';
+    if (card.uniqueId) el.dataset.uniqueId = card.uniqueId;
+    if (faceDown || card.hidden) {
+      el.innerHTML = '<div class="card-back"></div>';
+      return el;
+    }
+    el.innerHTML = `<img src="${card.artwork}" alt="${this.escapeHtml(this.getDisplayName(card))}" draggable="false">`;
+    el.addEventListener('mouseenter', () => this.renderCardScout(card, 'preview'));
+
+    if (source === 'board' && this.justEnteredCardIds.has(card.uniqueId)) {
+      el.classList.add('card-slam-in');
+      const clearSlam = () => el.classList.remove('card-slam-in');
+      el.addEventListener('animationend', clearSlam, { once: true });
+      setTimeout(clearSlam, 340);
+    } else if (source === 'hand' && this.justDrawnCardIds.has(card.uniqueId)) {
+      el.classList.add('card-draw-in');
+      const clearDraw = () => el.classList.remove('card-draw-in');
+      el.addEventListener('animationend', clearDraw, { once: true });
+      setTimeout(clearDraw, 340);
+    }
+
+    const canDragHand = source === 'hand' && this.canLocalUserControl(actualPlayer);
+    const canRecallCourt = source === 'board'
+      && this.canLocalUserControl(actualPlayer)
+      && this.engine?.isCardRecallable(this.state, actualPlayer, card.uniqueId);
+
+    if (canDragHand) {
+      el.addEventListener('pointerdown', (e) => this.startPointerDrag(e, card, actualPlayer, legalAction, el, 'hand'));
+    } else if (canRecallCourt) {
+      el.classList.add('card-recallable');
+      el.title = 'Kéo xuống tay để hoàn tác lá này trước khi chốt pha';
+      el.addEventListener('pointerdown', (e) => this.startPointerDrag(e, card, actualPlayer, null, el, 'court-recall'));
+    }
+
+    if (legalAction) {
+      el.classList.add('card-playable');
+      el.title = legalAction.kind === 'hand_trap'
+        ? 'Click hoặc kéo lên sân để bỏ lá kích hoạt kỹ năng trên tay'
+        : legalAction.kind === 'play_event'
+          ? 'Click hoặc kéo vào Khu Sự kiện để kích hoạt'
+          : `Click hoặc kéo vào khu ${legalAction.zone.toUpperCase()}`;
+    }
+
+    return el;
+  }
+
+  renderBoard() {
+    const s = this.state;
+    if (!s) return;
+
+    // Sync engine logs into chat dock
+    if (Array.isArray(s.logs) && s.logs.length > this.lastLogCount) {
+      for (let i = this.lastLogCount; i < s.logs.length; i++) {
+        this.appendChat('Log', s.logs[i], 'log');
+      }
+      this.lastLogCount = s.logs.length;
+    }
+
+    const p1Actual = this.perspectivePlayer(1);
+    const p2Actual = this.perspectivePlayer(2);
+    const activeTurnPlayer = s.turnPlayer || s.currentPlayer || 1;
+
+    document.getElementById('p1-name-tag').textContent = this.playerNames[p1Actual] || 'BẠN';
+    document.getElementById('p2-name-tag').textContent = this.playerNames[p2Actual] || 'CPU';
+    document.getElementById('p1-hand-owner').textContent = (this.playerNames[p1Actual] || 'BẠN').toUpperCase();
+    document.getElementById('p2-hand-owner').textContent = this.playerNames[p2Actual] || 'CPU';
+    document.getElementById('p1-sets').textContent = s.sets[p1Actual] ?? 0;
+    document.getElementById('p2-sets').textContent = s.sets[p2Actual] ?? 0;
+
+    // Top bar Set number, Phase Stepper, Serve Right badges
+    const setNum = (s.sets[1] || 0) + (s.sets[2] || 0) + 1;
+    const topSetEl = document.getElementById('top-set-badge');
+    if (topSetEl) topSetEl.innerHTML = `SET <strong>${setNum}</strong>`;
+    const turnSub = document.getElementById('log-turn-sub');
+    if (turnSub) turnSub.textContent = `Lượt ${s.turnNumber || 1}`;
+
+    document.getElementById('p1-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p1Actual);
+    document.getElementById('p2-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p2Actual);
+
+    const stepPhase = s.phase === 'start' ? 'block' : (s.phase === 'match_end' ? 'end' : s.phase);
+    document.querySelectorAll('#phase-stepper .phase-step').forEach((el) => {
+      el.classList.toggle('active', el.dataset.phase === stepPhase);
+    });
+    const phaseText = PHASE_VI[s.phase] || String(s.phase).toUpperCase();
+    const topPill = document.getElementById('top-phase-pill');
+    if (topPill) {
+      topPill.textContent = `${phaseText} · ${this.playerNames[activeTurnPlayer] || `P${activeTurnPlayer}`}`;
+    }
+
+    // Compute legal hand actions in Auto-Skill mode
+    const legalByPlayer = {
+      1: this.rulesMode === 'auto' && this.canLocalUserControl(1) ? this.engine.getLegalHandActions(s, 1) : [],
+      2: this.rulesMode === 'auto' && this.canLocalUserControl(2) ? this.engine.getLegalHandActions(s, 2) : [],
+    };
+
+    for (const [visualP, actualP] of [[1, p1Actual], [2, p2Actual]]) {
+      const handEl = document.getElementById(`p${visualP}-hand`);
+      handEl.innerHTML = '';
+      const handCards = s.hands[actualP] || [];
+      document.getElementById(`p${visualP}-hand-count`).textContent = handCards.length;
+      const hideHand = (this.playMode === 'online' || this.playMode === 'bot') && visualP === 2;
+      const legalList = legalByPlayer[actualP] || [];
+      const isActiveOwner = this.rulesMode === 'auto' && actualP === activeTurnPlayer && this.canLocalUserControl(actualP) && !s.pendingPrompt;
+
+      for (const c of handCards) {
+        const match = legalList.find((a) => a.cardUniqueId === c.uniqueId) || null;
+        const cardEl = this.createBoardCard(c, actualP, hideHand, match, 'hand');
+        if (isActiveOwner && !hideHand && !match && s.phase !== 'start') {
+          cardEl.classList.add('card-unplayable');
+        }
+        handEl.appendChild(cardEl);
+      }
+
+      const deckCount = Array.isArray(s.decks[actualP]) ? s.decks[actualP].length : (s.decks[actualP]?.count ?? 0);
+      document.getElementById(`p${visualP}-deck-count`).textContent = deckCount;
+      document.getElementById(`p${visualP}-drop-count`).textContent = (s.drops[actualP] || []).length;
+
+      const scoreCards = s.scores[actualP] || [];
+      document.getElementById(`p${visualP}-score-count`).textContent = scoreCards.length;
+      const scoreStack = document.getElementById(`p${visualP}-score-cards`);
+      scoreStack.innerHTML = '';
+      if (scoreCards.length > 0) {
+        const back = document.createElement('div');
+        back.className = 'card card-mini-score';
+        back.innerHTML = '<div class="card-back"></div>';
+        scoreStack.appendChild(back);
+      }
+
+      const zoneStatMap = { serve: 'serve', receive: 'receive', set: 'toss', attack: 'attack' };
+      const zoneNames = { serve: 'GIAO', receive: 'ĐỠ', set: 'CHUYỀN', attack: 'ĐẬP' };
+      for (const z of ['serve', 'receive', 'set', 'attack']) {
+        const container = document.getElementById(`p${visualP}-${z}-cards`);
+        container.innerHTML = '';
+        const card = s.zones[actualP][z];
+        const label = document.getElementById(`p${visualP}-${z}-label`);
+        if (card) {
+          container.appendChild(this.createBoardCard(card, actualP, false, null));
+          const val = this.engine.getCardStat(s, actualP, card, zoneStatMap[z], z);
+          label.textContent = String(val);
+          label.classList.add('is-stat-num');
+        } else {
+          label.textContent = zoneNames[z];
+          label.classList.remove('is-stat-num');
+        }
+        document.getElementById(`p${visualP}-${z}-guts`).textContent = (s.guts[actualP][z] || []).length;
+      }
+
+      const evCards = s.events[actualP] || [];
+      document.getElementById(`p${visualP}-event-count`).textContent = evCards.length;
+      const evContainer = document.getElementById(`p${visualP}-event-cards`);
+      evContainer.innerHTML = '';
+      if (evCards.length > 0) {
+        evContainer.appendChild(this.createBoardCard(evCards[evCards.length - 1], actualP, false, null));
+      }
+      evContainer?.closest('.event-zone')?.querySelector('.mat-zone-title')?.classList.toggle('hidden', evCards.length > 0);
+
+      // Unified Block Area (renders Center + Side Blockers side-by-side + 1 shared Block Guts cluster)
+      const blkContainer = document.getElementById(`p${visualP}-block-cards`);
+      const blkLbl = document.getElementById(`p${visualP}-block-label`);
+      const blkGutsEl = document.getElementById(`p${visualP}-block-guts`);
+      if (blkGutsEl) blkGutsEl.textContent = (s.guts[actualP].block || []).length;
+      if (blkContainer && blkLbl) {
+        blkContainer.innerHTML = '';
+        let hasBlkCard = false;
+        const slotsOrder = visualP === 1
+          ? ['block-left', 'block-center', 'block-right']
+          : ['block-right', 'block-center', 'block-left'];
+        for (const slot of slotsOrder) {
+          const card = s.zones[actualP][slot];
+          if (card) {
+            hasBlkCard = true;
+            blkContainer.appendChild(this.createBoardCard(card, actualP, false, null));
+          }
+        }
+        const isActiveBlocking = s.phase === 'block' && actualP === activeTurnPlayer && (s.rally?.blockersPlayedThisTurn?.length || 0) > 0;
+        const totalBlk = isActiveBlocking ? this.engine.getCurrentBlockPower(s, actualP) : 0;
+        if (isActiveBlocking) {
+          blkLbl.textContent = String(totalBlk);
+          blkLbl.classList.add('is-stat-num');
+        } else if (hasBlkCard) {
+          blkLbl.textContent = '';
+          blkLbl.classList.remove('is-stat-num');
+        } else {
+          blkLbl.textContent = 'CHẶN';
+          blkLbl.classList.remove('is-stat-num');
+        }
+      }
+    }
+
+    // Active zone highlighting
+    document.querySelectorAll('.mat-zone').forEach((el) => {
+      el.classList.remove('zone-dimmed', 'zone-active');
+      const z = el.dataset.zone;
+      if (z === 'event') return;
+      const actualP = this.perspectivePlayer(Number(el.dataset.player));
+      const isMatch = (s.phase === 'block' ? (z === 'block' || z.startsWith('block-')) : (s.phase === 'draw' ? z === 'receive' : z === s.phase)) && actualP === activeTurnPlayer;
+      el.classList.add(isMatch ? 'zone-active' : 'zone-dimmed');
+    });
+
+    this.renderCenterAndBottomPrompt();
+    this.justEnteredCardIds.clear();
+    this.justDrawnCardIds.clear();
+  }
+
+  renderCenterAndBottomPrompt() {
+    const s = this.state;
+    const p = s.turnPlayer || 1;
+    const p1Actual = this.perspectivePlayer(1);
+    const p2Actual = this.perspectivePlayer(2);
+
+    // 1) Center Playmat Live Power Strip (CPU 2 SERVE | 0 SETS 0 | - YOU)
+    const setSideStat = (visualP, actualP) => {
+      const powEl = document.getElementById(`p${visualP}-live-power`);
+      const kindEl = document.getElementById(`p${visualP}-live-kind`);
+      if (!powEl || !kindEl) return;
+      if (s.incoming && s.incoming.fromPlayer === actualP) {
+        powEl.textContent = s.incoming.power;
+        kindEl.textContent = s.incoming.type === 'serve' ? 'GIAO' : (s.incoming.type === 'block' ? 'CHẶN' : 'CÔNG');
+      } else if (actualP === p && s.rally?.playedInCurrentPhase) {
+        if (s.phase === 'receive') { powEl.textContent = this.engine.getCurrentReceivePower(s, actualP); kindEl.textContent = 'ĐỠ'; }
+        else if (s.phase === 'block') { powEl.textContent = this.engine.getCurrentBlockPower(s, actualP); kindEl.textContent = 'CHẶN'; }
+        else if (s.phase === 'serve') { powEl.textContent = this.engine.getCurrentOffensePower(s, actualP); kindEl.textContent = 'GIAO'; }
+        else if (s.phase === 'attack' || s.phase === 'set') { powEl.textContent = this.engine.getCurrentOffensePower(s, actualP); kindEl.textContent = 'CÔNG'; }
+        else { powEl.textContent = '-'; kindEl.textContent = ''; }
+      } else {
+        powEl.textContent = '-';
+        kindEl.textContent = '';
+      }
+    };
+    setSideStat(1, p1Actual);
+    setSideStat(2, p2Actual);
+
+    // 2) Active Modifiers / Keywords on Left (hidden when empty)
+    const modSec = document.getElementById('active-modifiers-section');
+    const modBox = document.getElementById('active-modifiers-list');
+    const chips = [];
+    if (s.rally?.stuffedValue) chips.push(`Chặn đứng (${s.rally.stuffedValue})`);
+    if (s.rally?.deflectionTotal) chips.push(`Chạm tay (-${s.rally.deflectionTotal})`);
+    if (s.rally?.feintValue) chips.push(`Bỏ nhỏ (${s.rally.feintValue})`);
+    if (s.rally?.setterDumpValue) chips.push(`Chuyền bỏ nhỏ (${s.rally.setterDumpValue})`);
+    if (s.rally?.bonusOffense) chips.push(`Bước 1 chuẩn (+${s.rally.bonusOffense})`);
+    for (const d of s.activeDebuffs?.[p] || []) chips.push(d.label);
+    if (modSec) modSec.classList.toggle('hidden', chips.length === 0);
+    if (modBox) modBox.innerHTML = chips.map((c) => `<span class="modifier-chip">${this.escapeHtml(c)}</span>`).join('');
+
+    // 3) Bottom Prompt & Action Bar ("Prompt ở cuối") + Centered Court Tactical Overlay
+    const promptBody = document.getElementById('prompt-body');
+    const controlsEl = document.getElementById('auto-action-controls');
+    const pickerModal = document.getElementById('card-picker-modal');
+    pickerModal?.classList.remove('show');
+
+    controlsEl.innerHTML = '';
+
+    if (this.rulesMode === 'sandbox') {
+      this.hideCourtOverlay();
+      promptBody.innerHTML = '<span class="bottom-prompt-main">Chế độ Sandbox</span><span class="bottom-prompt-sub">Kéo-thả bài tự do hoặc chuột phải vào thẻ.</span>';
+      controlsEl.innerHTML = `
+        <button class="btn btn-secondary btn-sm" id="sb-draw">Rút +1</button>
+        <button class="btn btn-ghost btn-sm" id="sb-interval">Nghỉ set</button>
+      `;
+      controlsEl.querySelector('#sb-draw').addEventListener('click', () => this.dispatchSandboxAction({ type: 'drawCard', player: this.myPlayer }));
+      controlsEl.querySelector('#sb-interval').addEventListener('click', () => this.dispatchSandboxAction({ type: 'intervalReset' }));
+      return;
+    }
+
+    if (s.winner) {
+      this.hideCourtOverlay();
+      promptBody.innerHTML = `<span class="bottom-prompt-main">${this.escapeHtml(this.playerNames[s.winner])} CHIẾN THẮNG (${s.sets[1]} - ${s.sets[2]})!</span>`;
+      const rematchBtn = document.createElement('button');
+      rematchBtn.className = 'btn btn-primary btn-sm';
+      rematchBtn.textContent = 'Đấu ván mới';
+      rematchBtn.addEventListener('click', () => this.startLocalMatch(this.playMode));
+      controlsEl.appendChild(rematchBtn);
+      return;
+    }
+
+    const prompt = s.pendingPrompt;
+    if (prompt) {
+      if (!this.canLocalUserControl(prompt.player)) {
+        if (this.zoneInspectState) this.renderZoneInspectOverlay();
+        else this.hideCourtOverlay();
+        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang chờ ${this.escapeHtml(this.playerNames[prompt.player])} xử lý “${this.escapeHtml(prompt.cardName)}”...</span>`;
+        return;
+      }
+
+      this.zoneInspectState = null;
+      const oneLine = String(prompt.text || '').replace(/\n+/g, ' ');
+      promptBody.innerHTML = `<span class="bottom-prompt-main">${this.escapeHtml(prompt.cardName)}</span><span class="bottom-prompt-sub" title="${this.escapeHtml(prompt.text)}">${this.escapeHtml(oneLine)}</span>`;
+      this.renderCourtPromptOverlay(prompt);
+      return;
+    }
+
+    if (!this.canLocalUserControl(p)) {
+      if (this.zoneInspectState) this.renderZoneInspectOverlay();
+      else this.hideCourtOverlay();
+      promptBody.innerHTML = `<span class="bottom-prompt-main">Lượt của ${this.escapeHtml(this.playerNames[p])}...</span>`;
+      return;
+    }
+
+    // Concise Bottom Prompt + Centered Court Dialog for Start Turn (Block vs Receive)
+    const needed = s.incoming?.power || 0;
+    if (s.phase === 'start') {
+      promptBody.innerHTML = `<span class="bottom-prompt-main">Điểm Tấn công của đối thủ là ${needed}. Chặn bóng hay Đỡ bóng?</span>`;
+      if (this.zoneInspectState) this.renderZoneInspectOverlay();
+      else this.renderCourtStartTurnOverlay(s, p, needed);
+    } else {
+      if (this.zoneInspectState) this.renderZoneInspectOverlay();
+      else this.hideCourtOverlay();
+      const textMap = {
+        serve: s.rally.playedInCurrentPhase ? `Điểm Giao: ${this.engine.getCurrentOffensePower(s, p)}. Chốt Giao hoặc dùng Sự kiện.` : 'Chọn nhân vật vào Khu Giao bóng.',
+        draw: 'Chọn Sự kiện [Rút bài] hoặc đánh nhân vật vào Khu Đỡ.',
+        receive: s.rally.playedInCurrentPhase ? `Điểm Đỡ: ${this.engine.getCurrentReceivePower(s, p)} / cần ${needed}.` : `Chọn nhân vật vào Khu Đỡ (công ${needed}).`,
+        set: s.rally.playedInCurrentPhase ? 'Chốt Chuyền hoặc dùng Sự kiện [Chuyền].' : 'Chọn nhân vật vào Khu Chuyền bóng.',
+        attack: s.rally.playedInCurrentPhase ? `Tổng Công: ${this.engine.getCurrentOffensePower(s, p)}. Chốt Đập hoặc dùng Sự kiện.` : 'Chọn nhân vật vào Khu Đập bóng.',
+        block: `Tổng Chặn: ${this.engine.getCurrentBlockPower(s, p)} / cần ${needed}. Chọn tối đa ${this.engine.getMaxBlockers(s, p)} Chặn.`,
+      };
+      promptBody.innerHTML = `<span class="bottom-prompt-main">${textMap[s.phase] || ''}</span>`;
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.id = 'btn-confirm-phase';
+      confirmBtn.className = 'btn btn-primary btn-sm';
+      let canConfirm = s.rally.playedInCurrentPhase;
+      let label = 'Chốt pha →';
+      if (s.phase === 'draw') { canConfirm = true; label = 'Sang Đỡ →'; }
+      else if (s.phase === 'serve') label = `Chốt Giao (${this.engine.getCurrentOffensePower(s, p)}) →`;
+      else if (s.phase === 'receive') {
+        const cur = this.engine.getCurrentReceivePower(s, p);
+        canConfirm = s.rally.playedInCurrentPhase && cur >= needed;
+        label = `Chốt Đỡ (${cur}) →`;
+      } else if (s.phase === 'set') label = 'Chốt Chuyền →';
+      else if (s.phase === 'attack') label = `Chốt Đập (${this.engine.getCurrentOffensePower(s, p)}) →`;
+      else if (s.phase === 'block') {
+        const blk = this.engine.getCurrentBlockPower(s, p);
+        canConfirm = blk >= needed || s.rally.deflectionTotal > 0;
+        label = s.rally.deflectionTotal > 0 && blk < needed ? `Chạm tay (-${s.rally.deflectionTotal}) → Đỡ` : `Chốt Chặn (${blk}) →`;
+      }
+      confirmBtn.innerHTML = `${this.escapeHtml(label)}<span class="btn-key-cap">1</span>`;
+      confirmBtn.disabled = !canConfirm;
+      confirmBtn.addEventListener('click', () => this.dispatchAutoAction({ type: 'confirmPhase' }));
+      controlsEl.appendChild(confirmBtn);
+    }
+
+    const lostBtn = document.createElement('button');
+    lostBtn.id = 'btn-declare-lost';
+    lostBtn.className = 'btn btn-ghost btn-sm' + (this.lostConfirmArmed ? ' btn-lost-armed' : '');
+    lostBtn.innerHTML = this.lostConfirmArmed
+      ? 'Bấm lại để chốt thua<span class="btn-key-cap">2</span>'
+      : 'Thua set<span class="btn-key-cap">2</span>';
+    lostBtn.addEventListener('click', () => {
+      if (!this.lostConfirmArmed) {
+        this.lostConfirmArmed = true;
+        if (this.lostArmTimer) clearTimeout(this.lostArmTimer);
+        this.lostArmTimer = setTimeout(() => {
+          this.lostConfirmArmed = false;
+          this.renderCenterAndBottomPrompt();
+        }, 4500);
+        this.renderCenterAndBottomPrompt();
+        return;
+      }
+      this.resetLostConfirm();
+      this.dispatchAutoAction({ type: 'declareLost', player: p });
+    });
+    controlsEl.appendChild(lostBtn);
+  }
+
+  resetLostConfirm() {
+    this.lostConfirmArmed = false;
+    if (this.lostArmTimer) { clearTimeout(this.lostArmTimer); this.lostArmTimer = null; }
+  }
+
+  hideCourtOverlay() {
+    this.activeOverlayKey = null;
+    this.courtPeeked = false;
+    document.getElementById('court-overlay')?.classList.add('hidden');
+  }
+
+  applyCourtPeekState() {
+    const overlay = document.getElementById('court-overlay');
+    const dialog = document.getElementById('court-dialog');
+    const restorePill = document.getElementById('btn-court-restore');
+    if (!overlay || !dialog || !restorePill) return;
+    overlay.classList.toggle('peeked', this.courtPeeked);
+    dialog.classList.toggle('hidden', this.courtPeeked);
+    restorePill.classList.toggle('hidden', !this.courtPeeked);
+  }
+
+  makeTacticalTile({ label, desc, hotkey, variant = 'primary', normalDesc = false, disabled = false, onClick }) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tactical-tile ${variant}` + (disabled ? ' is-disabled' : '');
+    btn.disabled = Boolean(disabled);
+    if (hotkey && !disabled) btn.dataset.hotkey = String(hotkey);
+    btn.innerHTML = `
+      <span class="tactical-tile-inner">
+        <span class="tactical-tile-head">
+          <span class="tactical-tile-label">${this.escapeHtml(label)}</span>
+          ${hotkey ? `<span class="tactical-hotkey">${hotkey}</span>` : ''}
+        </span>
+        ${desc ? `<span class="tactical-tile-desc${normalDesc ? ' normal-case' : ''}">${this.escapeHtml(desc)}</span>` : ''}
+      </span>
+    `;
+    if (!disabled) btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  renderCourtStartTurnOverlay(s, player, needed) {
+    const key = `start:${s.turnNumber}:${player}:${needed}`;
+    const overlay = document.getElementById('court-overlay');
+    overlay.classList.remove('hidden');
+    if (this.activeOverlayKey === key) {
+      this.applyCourtPeekState();
+      return;
+    }
+    this.activeOverlayKey = key;
+    this.courtPeeked = false;
+
+    const dialog = document.getElementById('court-dialog');
+    const titleEl = document.getElementById('court-dialog-title');
+    const subEl = document.getElementById('court-dialog-sub');
+    const bodyEl = document.getElementById('court-dialog-body');
+    const footerEl = document.getElementById('court-dialog-footer');
+
+    dialog.classList.remove('is-picker');
+    footerEl.classList.add('hidden');
+    footerEl.innerHTML = '';
+
+    const maxBlk = this.engine.getMaxBlockers(s, player);
+    const kindVi = s.incoming?.type === 'serve' ? 'GIAO BÓNG' : 'ĐẬP BÓNG';
+    titleEl.textContent = 'LƯỢT CỦA BẠN';
+    subEl.innerHTML = `ĐIỂM CÔNG ĐỐI THỦ <span class="sub-num">${needed}</span> <span>${kindVi}</span>`;
+
+    const grid = document.createElement('div');
+    grid.className = 'tactical-grid';
+    grid.appendChild(this.makeTacticalTile({
+      label: 'CHẶN',
+      hotkey: 1,
+      variant: 'primary',
+      desc: `Tối đa ${maxBlk} nhân vật, tổng điểm Chặn ${needed}+`,
+      onClick: () => this.dispatchAutoAction({ type: 'chooseStartBranch', branch: 'block' }),
+    }));
+    grid.appendChild(this.makeTacticalTile({
+      label: 'ĐỠ',
+      hotkey: 2,
+      variant: 'primary',
+      desc: `Rút 1 lá, điểm Đỡ ${needed}+ rồi Chuyền và Đập`,
+      onClick: () => this.dispatchAutoAction({ type: 'chooseStartBranch', branch: 'receive' }),
+    }));
+
+    bodyEl.innerHTML = '';
+    bodyEl.appendChild(grid);
+    this.applyCourtPeekState();
+  }
+
+  renderCourtPromptOverlay(prompt) {
+    const key = `prompt:${prompt.id}`;
+    const overlay = document.getElementById('court-overlay');
+    overlay.classList.remove('hidden');
+    if (this.activeOverlayKey === key) {
+      this.applyCourtPeekState();
+      return;
+    }
+    this.activeOverlayKey = key;
+    this.courtPeeked = false;
+
+    const dialog = document.getElementById('court-dialog');
+    const titleEl = document.getElementById('court-dialog-title');
+    const subEl = document.getElementById('court-dialog-sub');
+    const bodyEl = document.getElementById('court-dialog-body');
+    const footerEl = document.getElementById('court-dialog-footer');
+
+    bodyEl.innerHTML = '';
+    footerEl.innerHTML = '';
+
+    if (prompt.kind === 'selectCards') {
+      dialog.classList.add('is-picker');
+      footerEl.classList.remove('hidden');
+      this.pickerSelected = new Set();
+
+      const isMulligan = prompt.mode === 'mulligan';
+      const isInspectOnly = prompt.mode === 'inspect' || prompt.max === 0;
+      const eligibleSet = Array.isArray(prompt.eligibleIds) ? new Set(prompt.eligibleIds) : null;
+
+      titleEl.textContent = isMulligan ? 'ĐỔI BÀI KHỞI ĐẦU' : (prompt.sourceLabel || 'CHỌN THẺ').toUpperCase();
+      subEl.innerHTML = isMulligan
+        ? `<span>CHỌN LÁ MUỐN ĐỔI</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`
+        : isInspectOnly
+          ? `<span>${this.escapeHtml(prompt.cardName || 'XEM THẺ')}</span> · <span class="sub-accent" id="overlay-pick-counter">CHẾ ĐỘ XEM</span>`
+          : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
+
+      if (prompt.text) {
+        const desc = document.createElement('div');
+        desc.className = 'court-dialog-desc';
+        desc.innerHTML = this.formatSkillHtmlWithGlossary(prompt.text);
+        bodyEl.appendChild(desc);
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'court-picker-grid';
+      const tagLabel = isMulligan ? 'ĐỔI' : 'CHỌN';
+
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'tactical-footer-btn secondary tactical-skip-btn';
+      skipBtn.innerHTML = `<span>${isMulligan ? 'BỎ CHỌN' : 'KHÔNG CHỌN'}</span>`;
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'button';
+      confirmBtn.className = 'tactical-footer-btn primary tactical-confirm-btn';
+      confirmBtn.innerHTML = '<span>XÁC NHẬN</span>';
+
+      const updatePickerState = () => {
+        const n = this.pickerSelected.size;
+        const counterEl = document.getElementById('overlay-pick-counter');
+        if (counterEl && !isInspectOnly) counterEl.textContent = `ĐÃ CHỌN ${n} / ${prompt.max}`;
+        if (isInspectOnly) {
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = '<span>ĐÓNG &amp; TIẾP TỤC <em class="tactical-hotkey">↵</em></span>';
+          skipBtn.classList.add('hidden');
+        } else if (isMulligan) {
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = n === 0
+            ? `<span>GIỮ NGUYÊN ${prompt.max} LÁ <em class="tactical-hotkey">↵</em></span>`
+            : `<span>ĐỔI ${n} LÁ ĐÃ CHỌN <em class="tactical-hotkey">↵</em></span>`;
+          skipBtn.classList.toggle('hidden', n === 0);
+        } else {
+          confirmBtn.disabled = n < prompt.min || n > prompt.max;
+          confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}) <em class="tactical-hotkey">↵</em></span>`;
+          skipBtn.classList.toggle('hidden', prompt.min > 0);
+        }
+      };
+
+      const candidates = prompt.candidates || [];
+      if (candidates.length === 0) {
+        grid.innerHTML = '<div class="room-list-empty">Khu vực hiện đang trống.</div>';
+      } else {
+        for (const c of candidates) {
+          const isEligible = !eligibleSet || eligibleSet.has(c.uniqueId);
+          const tile = document.createElement('div');
+          tile.className = 'court-picker-card' + (!isEligible ? ' not-eligible' : '');
+          const dispName = this.getDisplayName(c);
+          tile.innerHTML = `
+            <img src="${c.artwork}" alt="${this.escapeHtml(dispName)}">
+            ${isEligible ? `<span class="court-picker-tag">${tagLabel}</span>` : ''}
+            <div class="court-picker-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
+          `;
+          tile.addEventListener('mouseenter', () => this.renderCardScout(c, 'preview'));
+          if (isEligible && !isInspectOnly) {
+            tile.addEventListener('click', () => {
+              if (this.pickerSelected.has(c.uniqueId)) {
+                this.pickerSelected.delete(c.uniqueId);
+                tile.classList.remove('selected');
+              } else if (this.pickerSelected.size < prompt.max) {
+                this.pickerSelected.add(c.uniqueId);
+                tile.classList.add('selected');
+              }
+              updatePickerState();
+            });
+          }
+          grid.appendChild(tile);
+        }
+      }
+
+      skipBtn.addEventListener('click', () => {
+        if (isMulligan) {
+          this.pickerSelected.clear();
+          grid.querySelectorAll('.court-picker-card.selected').forEach((el) => el.classList.remove('selected'));
+          updatePickerState();
+        } else {
+          this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [] });
+        }
+      });
+      confirmBtn.addEventListener('click', () => {
+        this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [...this.pickerSelected] });
+      });
+
+      bodyEl.appendChild(grid);
+      footerEl.append(skipBtn, confirmBtn);
+      updatePickerState();
+      this.applyCourtPeekState();
+      return;
+    }
+
+    dialog.classList.remove('is-picker');
+    footerEl.classList.add('hidden');
+
+    if (prompt.kind === 'confirm') {
+      titleEl.textContent = 'KÍCH HOẠT KỸ NĂNG';
+      subEl.innerHTML = `<span class="sub-accent">${this.escapeHtml(prompt.cardName || '')}</span>`;
+
+      if (prompt.text) {
+        const desc = document.createElement('div');
+        desc.className = 'court-dialog-desc';
+        desc.innerHTML = this.formatSkillHtmlWithGlossary(prompt.text);
+        bodyEl.appendChild(desc);
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'tactical-grid';
+      grid.appendChild(this.makeTacticalTile({
+        label: prompt.confirmLabel || 'KÍCH HOẠT',
+        hotkey: 1,
+        variant: 'primary',
+        onClick: () => this.dispatchAutoAction({ type: 'resolvePrompt', accepted: true }),
+      }));
+      grid.appendChild(this.makeTacticalTile({
+        label: prompt.skipLabel || 'BỎ QUA',
+        hotkey: 2,
+        variant: 'secondary',
+        onClick: () => this.dispatchAutoAction({ type: 'resolvePrompt', accepted: false }),
+      }));
+      bodyEl.appendChild(grid);
+      this.applyCourtPeekState();
+      return;
+    }
+
+    if (prompt.kind === 'choice') {
+      const rType = prompt.onResolve?.type;
+      titleEl.textContent = rType === 'duo_name'
+        ? 'CHỌN TÊN CẶP ĐÔI'
+        : rType === 'choose_param'
+          ? 'CHỌN CHỈ SỐ TĂNG'
+          : rType === 'choose_branch'
+            ? 'CHỌN HIỆU ỨNG'
+            : 'CHỌN LỰA';
+      subEl.innerHTML = `<span class="sub-accent">${this.escapeHtml(prompt.cardName || '')}</span>`;
+
+      if (prompt.text) {
+        const desc = document.createElement('div');
+        desc.className = 'court-dialog-desc';
+        desc.innerHTML = this.formatSkillHtmlWithGlossary(prompt.text);
+        bodyEl.appendChild(desc);
+      }
+
+      const opts = prompt.options || [];
+      const grid = document.createElement('div');
+      grid.className = 'tactical-grid' + (opts.length > 2 ? ' cols-multi' : '');
+      opts.forEach((opt, idx) => {
+        grid.appendChild(this.makeTacticalTile({
+          label: opt.label,
+          desc: opt.desc || '',
+          normalDesc: Boolean(opt.desc),
+          hotkey: idx + 1,
+          variant: 'primary',
+          disabled: Boolean(opt.disabled),
+          onClick: () => this.dispatchAutoAction({ type: 'resolvePrompt', choice: opt.id }),
+        }));
+      });
+      bodyEl.appendChild(grid);
+      this.applyCourtPeekState();
+    }
+  }
+
+  // =========================================================================
+  // MINIMAL REFERENCE CARD PREVIEW
+  // =========================================================================
+  formatAffiliationVi(card) {
+    const typeLabel = card.type === 'event' ? 'Sự kiện' : 'Nhân vật';
+    const rawAff = (card.affiliation || card.school || '')
+      .replace(/Junior High/gi, 'THCS')
+      .replace(/1st Year/gi, 'Năm 1')
+      .replace(/2nd Year/gi, 'Năm 2')
+      .replace(/3rd Year/gi, 'Năm 3')
+      .replace(/\b1st\b/gi, 'Năm 1')
+      .replace(/\b2nd\b/gi, 'Năm 2')
+      .replace(/\b3rd\b/gi, 'Năm 3')
+      .replace(/[·・･]/g, ' · ');
+    const posMap = {
+      'Former Head Coach': 'Cựu HLV trưởng',
+      'Head Coach': 'HLV trưởng',
+      Coach: 'HLV',
+      Manager: 'Quản lý',
+      'Cheer Captain': 'Đội trưởng cổ vũ',
+      'Cheer Section': 'Đội cổ vũ',
+    };
+    const posVi = posMap[card.position] || card.position;
+    return [typeLabel, rawAff, posVi].filter(Boolean).join(' · ');
+  }
+
+  renderCardScout(card, prefix = 'preview') {
+    if (!card || card.hidden) return;
+    if (prefix === 'preview') this.currentPreviewCard = card;
+
+    const full = document.getElementById(`${prefix}-full-card`);
+    const nameEl = document.getElementById(`${prefix}-name`);
+    const metaEl = document.getElementById(`${prefix}-meta`);
+    const statsEl = document.getElementById(`${prefix}-stats`);
+    const skillEl = document.getElementById(`${prefix}-skill-box`);
+
+    const dispName = this.getDisplayName(card);
+    if (full) full.innerHTML = `<img src="${card.artwork}" alt="${this.escapeHtml(dispName)}">`;
+    if (nameEl) {
+      const baseDisp = card.nameVi || card.name;
+      const eff = card.effectiveName && card.effectiveName !== card.name ? ` → ${card.effectiveName}` : '';
+      nameEl.textContent = `${baseDisp}${eff}`;
+    }
+    if (metaEl) metaEl.textContent = this.formatAffiliationVi(card);
+
+    if (statsEl) {
+      statsEl.classList.toggle('hidden', card.type === 'event');
+      if (card.type !== 'event') {
+        const getVal = (k) => this.state && this.engine
+          ? this.engine.getCardStat(this.state, this.myPlayer, card, k)
+          : (card[k] ?? 0);
+        statsEl.innerHTML = [
+          ['serve', 'GIAO'],
+          ['block', 'CHẶN'],
+          ['receive', 'ĐỠ'],
+          ['toss', 'CHUYỀN'],
+          ['attack', 'ĐẬP'],
+        ].map(([k, label]) => `<div class="preview-stat" data-stat="${k}"><span>${label}</span><span class="stat-value" data-stat="${k}">${getVal(k)}</span></div>`).join('');
+      }
+    }
+
+    if (skillEl) {
+      const displaySkill = card.skillVi || card.skill || '';
+      skillEl.innerHTML = displaySkill ? this.formatSkillHtmlWithGlossary(displaySkill) : '';
+      skillEl.classList.toggle('hidden', !displaySkill);
+    }
+  }
+
+  formatSkillHtmlWithGlossary(text) {
+    const raw = String(text || '').replace(/[\u2013\u2014\u2212]/g, '-');
+    const kwDefs = [
+      {
+        re: /\[Chặn đứng\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Chặn đứng (${n})`,
+        desc: (n) => `Cuối lượt này khi chặn bóng thành công, đặt điểm Tấn công trả về thành ${n} (thay vì 0).`,
+      },
+      {
+        re: /\[Chạm tay chặn\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Chạm tay chặn (${n})`,
+        desc: (n) => `Giảm -${n} điểm Tấn công của đối thủ, sau đó kết thúc ngay Pha Chặn bóng và bắt đầu Pha Rút bài của bạn.`,
+      },
+      {
+        re: /\[Bỏ nhỏ\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Bỏ nhỏ (${n})`,
+        desc: (n) => `Đặt điểm Tấn công của bạn thành ${n}; đối thủ không thể chọn Chặn bóng cú đánh này (bắt buộc Đỡ).`,
+      },
+      {
+        re: /\[Chuyền hai bỏ nhỏ\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Chuyền hai bỏ nhỏ (${n})`,
+        desc: (n) => `Kết thúc ngay Pha Chuyền bóng (bỏ qua Pha Đập) và tấn công sang sân đối thủ với điểm Tấn công bằng ${n}.`,
+      },
+      {
+        re: /\[Đập chạm tay ra ngoài\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Đập chạm tay ra ngoài (${n})`,
+        desc: (n) => `Trong lượt tiếp theo của đối thủ, nếu họ chọn Chặn bóng thì tổng điểm Chặn của họ bị giảm -${n}.`,
+      },
+      {
+        re: /\[Bước một chuẩn\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Bước một chuẩn (${n})`,
+        desc: (n) => `Trong lượt này, điểm Tấn công của bạn nhận thêm +${n}.`,
+      },
+    ];
+
+    const notes = [];
+    const seen = new Set();
+    for (const def of kwDefs) {
+      for (const m of raw.matchAll(def.re)) {
+        const val = m[1].trim();
+        const key = `${def.title(val)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          notes.push({ title: key, desc: def.desc(val) });
+        }
+      }
+    }
+
+    let safeHtml = this.escapeHtml(raw);
+
+    // Single-pass token colorizer + specific card-name bolding:
+    // - Specific quoted card names -> Bold white (.sk-card-name) (excluding positions S/MB/WS/Li & shout phrases)
+    // - [Keyword (N)] -> Purple pill badge (.skill-kw-badge)
+    // - N Ý chí -> Orange (.sk-guts)
+    // - Draw / Serve / Receive / Set / Attack / Block / Drop -> high-contrast distinct zone colors on dark gray
+    const nonCardQuotes = new Set(['S', 'MB', 'WS', 'Li', 'Tung cánh nào, Quạ con!', 'Tadashi!!']);
+    const tokenRe = new RegExp(
+      [
+        '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
+        '(\\[(?:Chặn đứng|Chạm tay chặn|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn)\\s*\\([^)]+\\)\\])',
+        '(\\d+\\s+(?:lá\\s+)?Ý chí)',
+        '(Khu bỏ bài|Khu Bỏ bài|Khu Bài bỏ)',
+        '(Pha Rút bài|\\[Rút bài\\]|[Rr]út(?:\\s+tối đa|\\s+thêm|\\s+lại)?\\s+\\d+\\s+lá)',
+        '(Khu Giao bóng|Pha Giao bóng|\\[Giao\\]|[+-]\\d+\\s+điểm Giao|điểm Giao(?:\\s+gốc)?)',
+        '(Khu Đỡ bóng|Pha Đỡ bóng|\\[Đỡ\\]|[+-]\\d+\\s+điểm Đỡ|điểm Đỡ(?:\\s+gốc)?)',
+        '(Khu Chuyền bóng|Pha Chuyền bóng|\\[Chuyền\\]|[+-]\\d+\\s+điểm Chuyền|điểm Chuyền(?:\\s+gốc)?)',
+        '(Khu Đập bóng|Pha Đập bóng|\\[Đập\\]|[+-]\\d+\\s+điểm Đập|điểm Đập(?:\\s+gốc)?)',
+        '(Khu Chặn bóng|Pha Chặn bóng|\\[Chặn\\]|[+-]\\d+\\s+điểm Chặn|điểm Chặn(?:\\s+gốc)?|Chắn giữa|Chắn biên)',
+      ].join('|'),
+      'gi',
+    );
+
+    safeHtml = safeHtml.replace(tokenRe, (match, quoted, kw, guts, drop, draw, serve, receive, set, attack, block) => {
+      if (quoted) {
+        const inner = quoted.replace(/^\u201c|\u201d$|^&quot;|&quot;$/g, '').trim();
+        if (nonCardQuotes.has(inner)) return match;
+        return `<strong class="sk-card-name">${match}</strong>`;
+      }
+      if (kw) return `<span class="skill-kw-badge">${match}</span>`;
+      if (guts) return `<span class="sk-guts">${match}</span>`;
+      if (drop) return `<span class="sk-drop">${match}</span>`;
+      if (draw) return `<span class="sk-draw">${match}</span>`;
+      if (serve) return `<span class="sk-serve">${match}</span>`;
+      if (receive) return `<span class="sk-receive">${match}</span>`;
+      if (set) return `<span class="sk-set">${match}</span>`;
+      if (attack) return `<span class="sk-attack">${match}</span>`;
+      if (block) return `<span class="sk-block">${match}</span>`;
+      return match;
+    });
+
+    if (notes.length === 0) return safeHtml;
+
+    const notesHtml = notes
+      .map((n) => `<div class="skill-kw-note"><strong>[${this.escapeHtml(n.title)}]</strong>: ${this.escapeHtml(n.desc)}</div>`)
+      .join('');
+    return `${safeHtml}<hr class="skill-kw-divider"><div class="skill-kw-notes">${notesHtml}</div>`;
+  }
+
+  // =========================================================================
+  // DECK BUILDER
+  // =========================================================================
+  populateDeckBuilderFilters() {
+    const setSel = document.getElementById('filter-set');
+    const schoolSel = document.getElementById('filter-school');
+    const sets = [...new Set(this.cards.map((c) => c.setCode).filter(Boolean))].sort();
+    const schools = [...new Set(this.cards.map((c) => c.school).filter(Boolean))].sort();
+    if (setSel) {
+      setSel.innerHTML = '<option value="all">Tất cả Set</option>';
+      for (const s of sets) { const o = document.createElement('option'); o.value = s; o.textContent = s; setSel.appendChild(o); }
+    }
+    if (schoolSel) {
+      schoolSel.innerHTML = '<option value="all">Tất cả trường</option>';
+      for (const s of schools) { const o = document.createElement('option'); o.value = s; o.textContent = s; schoolSel.appendChild(o); }
+    }
+  }
+
+  bindDeckBuilderEvents() {
+    document.getElementById('btn-close-deck-builder')?.addEventListener('click', () => document.getElementById('deck-builder-modal').classList.remove('show'));
+    for (const id of ['filter-search', 'filter-set', 'filter-school', 'filter-type']) {
+      document.getElementById(id)?.addEventListener('input', () => this.renderDeckBuilderPool());
+      document.getElementById(id)?.addEventListener('change', () => this.renderDeckBuilderPool());
+    }
+    document.getElementById('db-load-select')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      const delBtn = document.getElementById('btn-delete-deck');
+      const nameInput = document.getElementById('db-deck-name');
+      if (val === 'new') {
+        this.editingDeckId = 'new'; this.buildingDeck = {}; nameInput.value = ''; delBtn.classList.add('hidden');
+      } else {
+        const found = this.getAllDecks().find((d) => d.id === val);
+        if (found) {
+          this.editingDeckId = found.preset ? 'new' : found.id;
+          this.buildingDeck = { ...found.cards };
+          nameInput.value = found.preset ? `${found.name} (Copy)` : found.name;
+          delBtn.classList.remove('hidden');
+        }
+      }
+      this.renderDeckBuilderPool(); this.renderDeckBuilderList(); this.updateDeckBuilderCounters();
+    });
+    document.getElementById('btn-save-deck')?.addEventListener('click', () => this.saveCurrentBuildingDeck());
+    document.getElementById('btn-delete-deck')?.addEventListener('click', () => this.deleteEditingDeck());
+  }
+
+  openDeckBuilder() {
+    const current = this.getSelectedDeck();
+    const loadSel = document.getElementById('db-load-select');
+    loadSel.innerHTML = '<option value="new">+ Tạo deck trống mới</option>';
+    for (const d of this.getAllDecks()) {
+      const opt = document.createElement('option'); opt.value = d.id; opt.textContent = d.name; loadSel.appendChild(opt);
+    }
+    const hasExisting = current.id !== 'new';
+    loadSel.value = hasExisting ? current.id : 'new';
+    this.editingDeckId = (!hasExisting || current.preset) ? 'new' : current.id;
+    this.buildingDeck = { ...current.cards };
+    document.getElementById('db-deck-name').value = !hasExisting ? '' : (current.preset ? `${current.name} (Copy)` : current.name);
+    document.getElementById('btn-delete-deck').classList.toggle('hidden', !hasExisting);
+    this.renderDeckBuilderPool(); this.renderDeckBuilderList(); this.updateDeckBuilderCounters();
+    if (this.cards[0]) this.renderCardScout(this.cards[0], 'db-preview');
+    document.getElementById('deck-builder-modal').classList.add('show');
+  }
+
+  renderDeckBuilderPool() {
+    const grid = document.getElementById('collection-cards');
+    if (!grid) return;
+    const q = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+    const setFilter = document.getElementById('filter-set')?.value || 'all';
+    const schoolFilter = document.getElementById('filter-school')?.value || 'all';
+    const typeFilter = document.getElementById('filter-type')?.value || 'all';
+
+    const filtered = this.cards.filter((c) => {
+      if (setFilter !== 'all' && c.setCode !== setFilter) return false;
+      if (schoolFilter !== 'all' && c.school !== schoolFilter) return false;
+      if (typeFilter !== 'all' && c.type !== typeFilter) return false;
+      if (q && !`${c.name} ${c.nameVi || ''} ${c.cardNo} ${c.school} ${c.position} ${c.skillVi || ''} ${c.skill || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('db-filtered-count').textContent = filtered.length;
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (const card of filtered) {
+      const qty = this.buildingDeck[card.cardId] || 0;
+      const dispName = this.getDisplayName(card);
+      const el = document.createElement('div');
+      el.className = 'pool-card' + (qty > 0 ? ' in-deck' : '');
+      el.innerHTML = `
+        <div class="pool-card-thumb"><img src="${card.artwork}" alt="${this.escapeHtml(dispName)}" loading="lazy">${qty > 0 ? `<span class="pool-card-qty">×${qty}</span>` : ''}</div>
+        <div class="pool-card-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
+        <div class="pool-card-controls">
+          <span class="pool-card-sub">${card.cardNo.replace('-EN', '')} · ${card.rarity}</span>
+          <span class="qty-btn-group">
+            <button class="qty-btn btn-minus" ${qty <= 0 ? 'disabled' : ''}>-</button>
+            <button class="qty-btn btn-plus">+</button>
+          </span>
+        </div>
+      `;
+      el.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
+      el.querySelector('.btn-minus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, -1); });
+      el.querySelector('.btn-plus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, 1); });
+      frag.appendChild(el);
+    }
+    grid.appendChild(frag);
+  }
+
+  renderDeckBuilderList() {
+    const list = document.getElementById('deck-cards');
+    if (!list) return;
+    list.innerHTML = '';
+    const entries = Object.entries(this.buildingDeck).filter(([, qty]) => qty > 0);
+    if (entries.length === 0) {
+      list.innerHTML = '<div class="room-list-empty">Deck trống - nhấn + để thêm thẻ (40 lá, tối đa 8 Sự kiện).</div>';
+      return;
+    }
+    for (const [cardId, qty] of entries) {
+      const card = this.cardMap.get(cardId);
+      if (!card) continue;
+      const dispName = this.getDisplayName(card);
+      const row = document.createElement('div');
+      row.className = 'deck-row-item';
+      row.innerHTML = `
+        <div class="deck-row-thumb"><img src="${card.artwork}" alt="${this.escapeHtml(dispName)}"></div>
+        <div class="deck-row-info">
+          <div class="deck-row-name">${this.escapeHtml(dispName)}</div>
+          <div class="deck-row-meta">${card.school} · ${card.type === 'event' ? 'Sự kiện' : (card.position || 'Nhân vật')}</div>
+        </div>
+        <span class="deck-row-count">×${qty}</span>
+        <span class="qty-btn-group">
+          <button class="qty-btn btn-minus">-</button>
+          <button class="qty-btn btn-plus">+</button>
+        </span>
+      `;
+      row.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
+      row.querySelector('.btn-minus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, -1); });
+      row.querySelector('.btn-plus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, 1); });
+      list.appendChild(row);
+    }
+  }
+
+  adjustDeckCard(cardId, delta) {
+    const card = this.cardMap.get(cardId);
+    if (!card) return;
+    const current = this.buildingDeck[cardId] || 0;
+    const { total, events } = this.computeDeckStats(this.buildingDeck);
+    if (delta > 0) {
+      if (total >= 40) return this.toast('Deck đã đủ 40 lá!', true);
+      if (card.type === 'event' && events >= 8) return this.toast('Tối đa 8 lá Sự kiện!', true);
+    }
+    const next = Math.max(0, current + delta);
+    if (next === 0) delete this.buildingDeck[cardId];
+    else this.buildingDeck[cardId] = next;
+    this.renderDeckBuilderPool(); this.renderDeckBuilderList(); this.updateDeckBuilderCounters();
+  }
+
+  updateDeckBuilderCounters() {
+    const { total, events } = this.computeDeckStats(this.buildingDeck);
+    const totalEl = document.getElementById('db-total-count');
+    const eventEl = document.getElementById('db-event-count');
+    totalEl.textContent = total; eventEl.textContent = events;
+    totalEl.style.color = total === 40 ? 'var(--ok)' : (total > 40 ? 'var(--danger)' : 'var(--ink-primary)');
+    eventEl.style.color = events > 8 ? 'var(--danger)' : 'var(--ink-primary)';
+  }
+
+  saveCurrentBuildingDeck() {
+    const { total, events } = this.computeDeckStats(this.buildingDeck);
+    if (total !== 40) return this.toast(`Deck phải đủ 40 lá (hiện tại: ${total})`, true);
+    if (events > 8) return this.toast('Tối đa 8 lá Sự kiện!', true);
+    const name = document.getElementById('db-deck-name').value.trim() || `Deck ${this.customDecks.length + 1}`;
+    if (this.editingDeckId === 'new') {
+      const id = 'custom_' + uid();
+      this.customDecks.push({ id, name, preset: false, cards: { ...this.buildingDeck } });
+      this.selectedDeckId = id;
+    } else {
+      const idx = this.customDecks.findIndex((d) => d.id === this.editingDeckId);
+      if (idx >= 0) { this.customDecks[idx] = { ...this.customDecks[idx], name, cards: { ...this.buildingDeck } }; this.selectedDeckId = this.editingDeckId; }
+    }
+    this.saveCustomDecks();
+    localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+    this.populateLobbyDecks();
+    document.getElementById('deck-builder-modal').classList.remove('show');
+    this.toast(`Đã lưu deck “${name}”!`);
+  }
+
+  deleteEditingDeck() {
+    const targetId = document.getElementById('db-load-select')?.value || this.editingDeckId;
+    if (!targetId || targetId === 'new') return;
+    if (STARTER_DECKS.some((d) => d.id === targetId)) {
+      this.deletedPresetIds.add(targetId);
+      this.saveDeletedPresets();
+    } else {
+      this.customDecks = this.customDecks.filter((d) => d.id !== targetId);
+      this.saveCustomDecks();
+    }
+    const remaining = this.getAllDecks();
+    this.selectedDeckId = remaining[0]?.id || 'new';
+    localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+    this.populateLobbyDecks();
+    document.getElementById('deck-builder-modal').classList.remove('show');
+    this.toast('Đã xóa deck!');
+  }
+
+  // =========================================================================
+  // ZONE INSPECTOR (USES CLEAN CENTERED COURT OVERLAY — NO FULL-SCREEN BLUR!)
+  // =========================================================================
+  openZoneModal(kind, actualPlayer, subZone = null) {
+    if (!this.state) return;
+    this.zoneInspectState = { kind, actualPlayer, subZone };
+    this.activeOverlayKey = null;
+    this.courtPeeked = false;
+    this.renderZoneInspectOverlay();
+  }
+
+  closeZoneInspect() {
+    this.zoneInspectState = null;
+    this.activeOverlayKey = null;
+    this.courtPeeked = false;
+    if (this.state) this.renderCenterAndBottomPrompt();
+    else this.hideCourtOverlay();
+  }
+
+  renderZoneInspectOverlay() {
+    const s = this.state;
+    const info = this.zoneInspectState;
+    if (!s || !info) return;
+
+    const { kind, actualPlayer, subZone } = info;
+    const owner = this.playerNames[actualPlayer] || `P${actualPlayer}`;
+    const zoneViMap = {
+      serve: 'KHU GIAO BÓNG',
+      receive: 'KHU ĐỠ BÓNG',
+      set: 'KHU CHUYỀN BÓNG',
+      attack: 'KHU ĐẬP BÓNG',
+      block: 'KHU CHẶN BÓNG',
+    };
+
+    let title = 'XEM THẺ';
+    let cards = [];
+    let faceDown = false;
+    if (kind === 'guts') {
+      title = `Ý CHÍ · ${zoneViMap[subZone] || String(subZone || '').toUpperCase()}`;
+      cards = s.guts[actualPlayer]?.[subZone] || [];
+    } else if (kind === 'drop') {
+      title = 'KHU BỎ BÀI';
+      cards = s.drops[actualPlayer] || [];
+    } else if (kind === 'event') {
+      title = 'KHU SỰ KIỆN';
+      cards = s.events[actualPlayer] || [];
+    } else if (kind === 'deck') {
+      title = 'BỘ BÀI';
+      cards = Array.isArray(s.decks[actualPlayer]) ? s.decks[actualPlayer] : [];
+    } else if (kind === 'score') {
+      title = 'KHU ĐIỂM SỐ';
+      cards = s.scores[actualPlayer] || [];
+      faceDown = true;
+    }
+
+    const overlay = document.getElementById('court-overlay');
+    const dialog = document.getElementById('court-dialog');
+    const titleEl = document.getElementById('court-dialog-title');
+    const subEl = document.getElementById('court-dialog-sub');
+    const bodyEl = document.getElementById('court-dialog-body');
+    const footerEl = document.getElementById('court-dialog-footer');
+    if (!overlay || !dialog || !titleEl || !subEl || !bodyEl || !footerEl) return;
+
+    const key = `inspect:${kind}:${actualPlayer}:${subZone || ''}:${cards.length}`;
+    overlay.classList.remove('hidden');
+    if (this.activeOverlayKey === key) {
+      this.applyCourtPeekState();
+      return;
+    }
+    this.activeOverlayKey = key;
+
+    dialog.classList.add('is-picker');
+    footerEl.classList.remove('hidden');
+    titleEl.textContent = title;
+    subEl.innerHTML = `<span>${this.escapeHtml(owner)}</span> · <span class="sub-accent">${cards.length} LÁ</span>`;
+
+    bodyEl.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'court-picker-grid';
+
+    if (cards.length === 0) {
+      grid.innerHTML = '<div class="room-list-empty">Khu vực hiện đang trống.</div>';
+    } else {
+      for (const c of cards) {
+        const tile = document.createElement('div');
+        tile.className = 'court-picker-card';
+        if (faceDown) {
+          tile.innerHTML = `
+            <div class="court-picker-back"><span>VB</span></div>
+            <div class="court-picker-name">Úp mặt</div>
+          `;
+        } else {
+          const dispName = this.getDisplayName(c);
+          tile.innerHTML = `
+            <img src="${c.artwork}" alt="${this.escapeHtml(dispName)}">
+            <div class="court-picker-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
+          `;
+          tile.addEventListener('mouseenter', () => this.renderCardScout(c, 'preview'));
+          tile.addEventListener('click', () => this.renderCardScout(c, 'preview'));
+        }
+        grid.appendChild(tile);
+      }
+    }
+    bodyEl.appendChild(grid);
+
+    footerEl.innerHTML = '';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'tactical-footer-btn primary tactical-confirm-btn';
+    closeBtn.innerHTML = '<span>ĐÓNG <em class="tactical-hotkey">ESC</em></span>';
+    closeBtn.addEventListener('click', () => this.closeZoneInspect());
+    footerEl.appendChild(closeBtn);
+
+    this.applyCourtPeekState();
+  }
+
+  hideContextMenus() {}
+
+  appendChat(sender, text, kind = 'chat') {
+    const box = document.getElementById('chat-messages');
+    if (!box) return;
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + (kind === 'log' ? 'is-log' : 'is-chat');
+    div.innerHTML = kind === 'log'
+      ? `<span class="log-tag">[Log]</span> ${this.escapeHtml(text)}`
+      : `<span class="chat-author">${this.escapeHtml(sender)}:</span> ${this.escapeHtml(text)}`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  toast(msg, isError = false) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' error' : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => new VobacaApp());

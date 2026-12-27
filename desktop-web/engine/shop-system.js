@@ -81,6 +81,21 @@ export const SHOP_CATALOG = [
     accent: '#38BDF8',
   },
   {
+    id: 'HV-P03',
+    code: 'HV-P03',
+    title: 'YOUTH & SELECTION CAMP',
+    subtitle: 'Booster Vol. 3 · 147 thẻ (Tuyển Trẻ, Tập huấn Miyagi, Kamomedai, Itachiyama...)',
+    kind: 'booster',
+    packPrice: 150,
+    packSize: 6,
+    boxPrice: 1350,
+    boxPacks: 10,
+    packImage: 'assets/packs/pack-HV-P03.webp',
+    coverCardId: 'HV-P03-001-I',
+    fallbackCoverId: 'HV-P03-020-I',
+    accent: '#22C55E',
+  },
+  {
     id: 'HV-PR-EN',
     code: 'HV-PR',
     title: 'PROMO COLLECTION',
@@ -153,7 +168,7 @@ export class ShopSystem {
       coins: Number.isFinite(profile.coins) ? Math.max(0, Math.floor(profile.coins)) : 0,
       dust: Number.isFinite(profile.dust) ? Math.max(0, Math.floor(profile.dust)) : 0,
       collection: mergedCol,
-      pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...(profile.pity || {}) },
+      pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, ...(profile.pity || {}) },
       stats: { packsOpened: 0, boxesOpened: 0, crafted: 0, ...(profile.stats || {}) },
       dailyCheckIn: {
         streak: Number.isFinite(rawCi.streak) ? Math.max(0, Math.min(7, Math.floor(rawCi.streak))) : 0,
@@ -220,7 +235,7 @@ export class ShopSystem {
       coins: STARTING_COINS,
       dust: STARTING_DUST,
       collection: this.buildStarterCollection(),
-      pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0 },
+      pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0 },
       stats: { packsOpened: 0, boxesOpened: 0, crafted: 0 },
       dailyCheckIn: { streak: 0, lastClaimDate: null, cycleCount: 0 },
     };
@@ -247,7 +262,7 @@ export class ShopSystem {
         coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins)) : STARTING_COINS,
         dust: Number.isFinite(parsed.dust) ? Math.max(0, Math.floor(parsed.dust)) : STARTING_DUST,
         collection: mergedCol,
-        pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...(parsed.pity || {}) },
+        pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, ...(parsed.pity || {}) },
         stats: { packsOpened: 0, boxesOpened: 0, crafted: 0, ...(parsed.stats || {}) },
         dailyCheckIn: {
           streak: Number.isFinite(rawCi.streak) ? Math.max(0, Math.min(7, Math.floor(rawCi.streak))) : 0,

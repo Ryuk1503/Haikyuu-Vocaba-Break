@@ -1,6 +1,6 @@
 # HAIKYU!! VOBACA!! BREAK
 
-Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá bài chính thức, **100% Việt hóa kỹ năng & Sự kiện**, hệ thống **Auto-Skill** chuẩn luật, **Bot AI** và **đấu Online miễn phí**.
+Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ **491 lá bài chính thức** (Set 1 `HV-P01`, Set 2 `HV-P02`, Set 3 `HV-P03`, Starter & Promo), **100% Việt hóa kỹ năng & Sự kiện**, hệ thống **Auto-Skill** chuẩn luật, **Cửa hàng bóc Pack/Box**, **Đấu giải Bot AI** và **đấu Online miễn phí**.
 
 ---
 
@@ -8,12 +8,12 @@ Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá 
 
 ### Cách 1: Chơi trực tiếp trên trình duyệt (không cần tải)
 - Mở link: **https://ryuk1503.github.io/Haikyuu-Vocaba-Break/**
-- Hỗ trợ chơi với Bot AI và chơi Online chung phòng với người dùng bản `.exe`.
+- Hỗ trợ chơi với Bot AI và chơi Online chung phòng với người dùng bản `.exe`, đồng bộ tài khoản & bộ sưu tập trực tiếp trên server.
 
 ### Cách 2: Tải ứng dụng Windows (`.exe`)
-- Tải trực tiếp tại trang **Releases**: **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/tag/v1.0.0**
-- Link tải nhanh (42.3 MB): **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/download/v1.0.0/Haikyuu.Vocaba.Break.exe**
-- Chạy thẳng không cần cài đặt. Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
+- Tải bản mới nhất tại trang **Releases**: **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest**
+- Link tải nhanh bản `v2.0.0`: **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/download/v2.0.0/Haikyuu.Vocaba.Break.exe**
+- Chạy thẳng không cần cài đặt, có sẵn tính năng **Kiểm tra & tự cập nhật** ngay khi mở game. Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
 ---
 

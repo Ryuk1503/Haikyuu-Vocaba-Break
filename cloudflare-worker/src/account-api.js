@@ -33,6 +33,7 @@ const PARALLEL_SET = new Set(['CP', 'UCP', 'RP', 'SRP', 'UTP', 'SEC', 'DP']);
 const PRODUCTS = {
   'HV-P01-EN': { id: 'HV-P01-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
   'HV-P02-EN': { id: 'HV-P02-EN', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
+  'HV-P03': { id: 'HV-P03', kind: 'booster', packPrice: 150, packSize: 6, boxPrice: 1350, boxPacks: 10 },
   'HV-PR-EN': { id: 'HV-PR-EN', kind: 'promo', packPrice: 200, packSize: 3, boxPrice: 900, boxPacks: 5 },
 };
 
@@ -217,7 +218,7 @@ function parseJsonSafe(str, fallback) {
 function hydrateUserRow(row) {
   if (!row) return null;
   const collection = ensureStarterCards(parseJsonSafe(row.collection_json, {}));
-  const pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...parseJsonSafe(row.pity_json, {}) };
+  const pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0, ...parseJsonSafe(row.pity_json, {}) };
   const stats = { packsOpened: 0, boxesOpened: 0, crafted: 0, ...parseJsonSafe(row.stats_json, {}) };
   const dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0, ...parseJsonSafe(row.checkin_json, {}) };
   const customDecks = parseJsonSafe(row.custom_decks_json, []);
@@ -685,7 +686,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
         target.coins = 0;
         target.dust = 0;
         target.collection = { ...STARTER_COLLECTION };
-        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0 };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0 };
         target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
         target.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
         target.customDecks = [];
@@ -696,7 +697,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
         target.coins = 150;
         target.dust = 0;
         target.collection = { ...STARTER_COLLECTION };
-        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0 };
+        target.pity = { 'HV-P01-EN': 0, 'HV-P02-EN': 0, 'HV-P03': 0 };
         target.stats = { packsOpened: 0, boxesOpened: 0, crafted: 0 };
         target.dailyCheckIn = { streak: 1, lastClaimDate: getVietnamDateKey(), cycleCount: 0 };
         target.customDecks = [];

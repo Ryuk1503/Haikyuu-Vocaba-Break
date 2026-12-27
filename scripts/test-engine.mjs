@@ -487,3 +487,141 @@ for (let m = 0; m < 30; m++) {
   totalTurns += s.turnNumber;
 }
 console.log(`PASS: ${completed}/30 Bot-vs-Bot matches completed cleanly (avg ${(totalTurns / completed).toFixed(1)} turns/match)!`);
+
+// Test 11: Set 3 (HV-P03) Auto-Skills & Youth/Pseudo-Youth Bot-vs-Bot Matches
+const makeP03Inst = (cardId, uid) => {
+  const c = cards.find((x) => x.cardId === cardId);
+  if (!c) throw new Error('Missing HV-P03 card: ' + cardId);
+  return { ...c, uniqueId: uid, effectiveName: c.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+};
+
+// 11a) HV-P03-001 Shoyo Hinata (Ball Boy): [Attack Phase][Hand][Turn 1] -> place self into Event Area, branch 2 enabled only at 6+ Events
+const p03BallBoy = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p03BallBoy.phase = 'attack';
+p03BallBoy.turnPlayer = 1;
+p03BallBoy.zones[1].attack = makeP03Inst('HV-P03-003-S', 'py-atk'); // Pseudo-Youth char on court
+p03BallBoy.zones[1].receive = makeP03Inst('HV-P03-007-I', 'py-rec');
+p03BallBoy.rally.playedInCurrentPhase = true;
+// Put 5 cards in Event Area first -> placing Hinata into Event Area makes 6 -> branch_1 MUST be enabled!
+for (let i = 0; i < 5; i++) p03BallBoy.events[1].push(makeP03Inst('HV-P03-084-N', 'ev-pre-' + i));
+p03BallBoy.drops[1].push(makeP03Inst('HV-P03-012-R', 'drop-char-1'));
+const hinataBB = makeP03Inst('HV-P03-001-I', 'bb-hinata');
+p03BallBoy.hands[1] = [hinataBB];
+const legalBB = engine.getLegalHandActions(p03BallBoy, 1);
+if (!legalBB.some((a) => a.kind === 'hand_trap' && a.cardUniqueId === 'bb-hinata')) {
+  throw new Error('HV-P03-001 Ball Boy hand skill not legal in Attack Phase with all Pseudo-Youth chars!');
+}
+engine.applyAction(p03BallBoy, { type: 'useHandTrap', cardUniqueId: 'bb-hinata' });
+if (!p03BallBoy.events[1].some((c) => c.uniqueId === 'bb-hinata') || p03BallBoy.events[1].length !== 6) {
+  throw new Error('HV-P03-001 did not move from hand to Event Area (expected 6 events)!');
+}
+if (!p03BallBoy.pendingPrompt || p03BallBoy.pendingPrompt.options?.length !== 2 || p03BallBoy.pendingPrompt.options[1].disabled) {
+  throw new Error('HV-P03-001 branch_1 should be enabled when Event Area reaches 6!');
+}
+engine.applyAction(p03BallBoy, { type: 'resolvePrompt', choice: 'branch_1' });
+engine.applyAction(p03BallBoy, { type: 'resolvePrompt', selectedIds: ['drop-char-1'] });
+if (!p03BallBoy.hands[1].some((c) => c.uniqueId === 'drop-char-1')) {
+  throw new Error('HV-P03-001 branch_1 did not recover character from Drop Area to hand!');
+}
+
+// 11b) HV-P03-011 Tsutomu Goshiki: [Receive Phase][Hand] allowBeforePlay -> discards self & enters Receive Area from Drop with +4 Receive!
+const p03Goshiki = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p03Goshiki.phase = 'receive';
+p03Goshiki.turnPlayer = 1;
+p03Goshiki.incoming = { type: 'attack', power: 5, fromPlayer: 2 };
+p03Goshiki.rally.playedInCurrentPhase = false;
+p03Goshiki.zones[1].serve = makeP03Inst('HV-P03-004-N', 'py-srv');
+for (let i = 0; i < 4; i++) p03Goshiki.events[1].push(makeP03Inst('HV-P03-084-N', 'g-ev-' + i));
+const goshikiHand = makeP03Inst('HV-P03-011-I', 'goshiki-1');
+p03Goshiki.hands[1] = [goshikiHand];
+if (!engine.getLegalHandActions(p03Goshiki, 1).some((a) => a.kind === 'hand_trap' && a.cardUniqueId === 'goshiki-1')) {
+  throw new Error('HV-P03-011 Goshiki hand skill not legal before playing in Receive Phase!');
+}
+engine.applyAction(p03Goshiki, { type: 'useHandTrap', cardUniqueId: 'goshiki-1' });
+if (p03Goshiki.zones[1].receive?.uniqueId !== 'goshiki-1') {
+  throw new Error('HV-P03-011 Goshiki did not enter Receive Area from Drop!');
+}
+const gRec = engine.getCardStat(p03Goshiki, 1, p03Goshiki.zones[1].receive, 'receive', 'receive');
+if (gRec !== Number(goshikiHand.receive) + 4) {
+  throw new Error(`HV-P03-011 Goshiki Receive stat wrong! Got ${gRec}, expected ${Number(goshikiHand.receive) + 4}`);
+}
+
+// 11c) HV-P03-020 Tobio Kageyama: watch_enter Attack (orig >= 3) -> drop Youth Event -> Back Attack (4) + Offense protection + HV-P03-091 draw-on-drop!
+const p03Kag = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p03Kag.phase = 'attack';
+p03Kag.turnPlayer = 1;
+p03Kag.zones[1].receive = makeP03Inst('HV-P03-020-I', 'kag-rec');
+const youthEv83 = makeP03Inst('HV-P03-083-N', 'yev-83');
+p03Kag.events[1].push(youthEv83);
+p03Kag.rally.drawOnDropEventIds = ['yev-83'];
+const hinataAtk3 = makeP03Inst('HV-P03-002-R', 'hosh-atk'); // orig attack = 3
+p03Kag.hands[1] = [hinataAtk3];
+engine.applyAction(p03Kag, { type: 'playCard', cardUniqueId: 'hosh-atk' });
+// Hoshiumi also has an optional enter skill (drop Youth Event) -> resolve/decline until Kageyama watch_enter triggers
+let safety = 0;
+while (p03Kag.pendingPrompt && safety++ < 6) {
+  if (p03Kag.pendingPrompt.onResolve?.cardId === 'HV-P03-020-I') {
+    engine.applyAction(p03Kag, { type: 'resolvePrompt', accepted: true });
+  } else if (p03Kag.pendingPrompt.onResolve?.type === 'skill_confirm') {
+    engine.applyAction(p03Kag, { type: 'resolvePrompt', accepted: false });
+  } else if (p03Kag.pendingPrompt.mode === 'select_cards') {
+    engine.applyAction(p03Kag, { type: 'resolvePrompt', selectedIds: [p03Kag.pendingPrompt.candidates[0].uniqueId] });
+  } else {
+    break;
+  }
+}
+if (!p03Kag.zones[1].attack || p03Kag.zones[1].attack.uniqueId !== 'kag-rec') {
+  throw new Error('HV-P03-020 Back Attack did not move Kageyama to Attack Area!');
+}
+if (engine.getCardStat(p03Kag, 1, p03Kag.zones[1].attack, 'attack', 'attack') !== 4) {
+  throw new Error('HV-P03-020 Back Attack (4) did not set Attack to 4!');
+}
+if (!p03Kag.rally.offenseProtected || p03Kag.hands[1].length !== 1) {
+  throw new Error(`HV-P03-020 offense protection (${p03Kag.rally.offenseProtected}) or HV-P03-091 draw-on-drop (hand=${p03Kag.hands[1].length}) failed!`);
+}
+
+// 11d) HV-P03-099 Event: drops up to 2 opponent Event Area characters -> puts them in opp Drop Area
+const p03UshiEv = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+p03UshiEv.phase = 'attack';
+p03UshiEv.turnPlayer = 1;
+p03UshiEv.zones[1].attack = makeP03Inst('HV-P03-067-R', 'ushi-atk');
+p03UshiEv.rally.playedInCurrentPhase = true;
+p03UshiEv.events[2] = [
+  makeP03Inst('HV-P03-001-I', 'opp-bb-1'),
+  makeP03Inst('HV-P03-013-N', 'opp-bb-2'),
+  makeP03Inst('HV-P03-084-N', 'opp-ev-real'), // event card must stay!
+];
+p03UshiEv.hands[1] = [makeP03Inst('HV-P03-099-N', 'ev-99')];
+engine.applyAction(p03UshiEv, { type: 'playCard', cardUniqueId: 'ev-99' });
+if (p03UshiEv.events[2].length !== 1 || p03UshiEv.events[2][0].uniqueId !== 'opp-ev-real' || p03UshiEv.drops[2].length !== 2 || p03UshiEv.zones[1].attack.turnBuffs.attack !== 2) {
+  throw new Error('HV-P03-099 did not drop opponent Event Area characters and grant +2 Attack to Wakatoshi Ushijima!');
+}
+
+// 11e) 10 Bot-vs-Bot full matches using Set 3 Youth & Pseudo-Youth decks!
+const p03YouthDeck = {
+  'HV-P03-020-I': 3, 'HV-P03-021-I': 3, 'HV-P03-022-R': 3, 'HV-P03-023-I': 3,
+  'HV-P03-024-S': 3, 'HV-P03-025-R': 3, 'HV-P03-026-S': 3, 'HV-P03-027-R': 3,
+  'HV-P03-028-S': 3, 'HV-P03-029-R': 3, 'HV-P03-030-R': 2,
+  'HV-P03-083-N': 2, 'HV-P03-084-N': 2, 'HV-P03-085-S': 2, 'HV-P03-087-N': 2,
+};
+const p03PseudoDeck = {
+  'HV-P03-001-I': 3, 'HV-P03-002-R': 3, 'HV-P03-003-S': 3, 'HV-P03-004-N': 3,
+  'HV-P03-005-S': 3, 'HV-P03-007-I': 3, 'HV-P03-009-S': 3, 'HV-P03-011-I': 3,
+  'HV-P03-013-N': 3, 'HV-P03-014-N': 3, 'HV-P03-016-S': 2,
+  'HV-P03-078-N': 2, 'HV-P03-079-N': 2, 'HV-P03-081-R': 2, 'HV-P03-082-R': 2,
+};
+let p03Done = 0;
+for (let m = 0; m < 10; m++) {
+  const s = engine.createMatch(p03YouthDeck, p03PseudoDeck, { 1: 'Youth Bot', 2: 'Pseudo-Youth Bot' }, (m % 2) + 1);
+  let steps = 0;
+  while (!s.winner && steps < 450) {
+    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const act = chooseBotAction(engine, s, actor);
+    if (!act) throw new Error(`HV-P03 Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
+    engine.applyAction(s, act);
+    steps++;
+  }
+  if (!s.winner) throw new Error(`HV-P03 Match ${m} did not finish within 450 steps!`);
+  p03Done++;
+}
+console.log(`PASS: HV-P03 Auto-Skills (Ball Boy 001, Goshiki 011, Kageyama Back Attack 020 + 091, Ushijima 099) & ${p03Done}/10 Youth vs Pseudo-Youth matches passed cleanly!`);

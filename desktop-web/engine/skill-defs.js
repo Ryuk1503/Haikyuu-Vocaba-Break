@@ -1,9 +1,8 @@
 /**
- * HAIKYU!! VOBACA!! BREAK - Complete 179-Skill Compiler & Structured Definitions
- * Parses every official English card skill (all 344 cards / 179 unique skills) into
- * executable, interactive Auto-Skill steps (confirmations, duo name choices, coin toss,
- * card pickers, parameter choices, stat buffs, keywords, and next-turn restrictions).
+ * HAIKYU!! VOBACA!! BREAK - Complete Skill Compiler & Structured Definitions
+ * Parses Set 1/2/Promo English skills and loads exact Set 3 (HV-P03) structured definitions.
  */
+import { getHvP03SkillDef } from './hvp03-skills.js';
 
 const STAT_MAP = {
   Serve: 'serve',
@@ -801,6 +800,9 @@ function parseSimpleEffects(en) {
 }
 
 export function compileCardSkill(card) {
+  const p03Def = getHvP03SkillDef(card);
+  if (p03Def) return p03Def;
+
   const en = (card.skillEn || card.skill || '').trim();
   if (!en) return null;
 

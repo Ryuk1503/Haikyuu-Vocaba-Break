@@ -83,6 +83,8 @@ class VobacaApp {
     this.adminUsers = [];
     this.adminSelectedUserId = null;
     this.shopBusy = false;
+    this.pendingAppUpdate = null;
+    this.updatingApp = false;
     this.rulesMode = 'auto'; // Auto-Skill only (Sandbox removed)
 
     // Deck Builder, Shop & Tournament state
@@ -209,7 +211,11 @@ class VobacaApp {
       this.populateDeckBuilderFilters();
       this.updateCurrencyUI();
       this.updateCheckInBadge();
-      await this.bootstrapAuthSession();
+      if (window.__TAURI__?.core?.invoke) {
+        this.openLaunchUpdateModal();
+      } else {
+        await this.bootstrapAuthSession();
+      }
       const infoEl = document.getElementById('lobby-info');
       if (infoEl) infoEl.textContent = `${this.cards.length} lá bài Vobaca!! Break (179 kỹ năng tự động đã Việt hóa) sẵn sàng.`;
     } catch (err) {
@@ -335,6 +341,19 @@ class VobacaApp {
 
     // Admin Modal
     document.getElementById('menu-admin-chip')?.addEventListener('click', () => this.openAdminModal());
+    document.getElementById('menu-bell-chip')?.addEventListener('click', () => {
+      document.getElementById('notifications-modal')?.classList.add('show');
+    });
+    document.getElementById('btn-close-notifications')?.addEventListener('click', () => {
+      document.getElementById('notifications-modal')?.classList.remove('show');
+    });
+    document.getElementById('notifications-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'notifications-modal') document.getElementById('notifications-modal').classList.remove('show');
+    });
+    document.getElementById('menu-update-chip')?.addEventListener('click', () => this.installDesktopAppUpdate());
+    document.getElementById('btn-update-check-now')?.addEventListener('click', () => this.runLaunchUpdateCheck());
+    document.getElementById('btn-update-install-now')?.addEventListener('click', () => this.installDesktopAppUpdate());
+    document.getElementById('btn-update-enter')?.addEventListener('click', () => this.proceedFromLaunchUpdate());
     document.getElementById('btn-close-admin')?.addEventListener('click', () => {
       document.getElementById('admin-modal')?.classList.remove('show');
     });
@@ -619,6 +638,95 @@ class VobacaApp {
   // =========================================================================
   // SERVER-AUTHORITATIVE ACCOUNT, AUTH & ADMIN API
   // =========================================================================
+  openLaunchUpdateModal() {
+    const statusEl = document.getElementById('update-check-status');
+    const checkBtn = document.getElementById('btn-update-check-now');
+    const installBtn = document.getElementById('btn-update-install-now');
+    if (statusEl) {
+      statusEl.className = 'update-check-status';
+      statusEl.textContent = 'Kiểm tra phiên bản mới nhất trước khi vào game.';
+    }
+    if (checkBtn) { checkBtn.disabled = false; checkBtn.classList.remove('hidden'); checkBtn.textContent = 'KIỂM TRA CẬP NHẬT'; }
+    if (installBtn) { installBtn.disabled = false; installBtn.classList.add('hidden'); installBtn.textContent = 'CẬP NHẬT NGAY'; }
+    document.getElementById('update-check-modal')?.classList.add('show');
+  }
+
+  async proceedFromLaunchUpdate() {
+    if (this.updatingApp) return;
+    document.getElementById('update-check-modal')?.classList.remove('show');
+    if (!this.authAccount) {
+      await this.bootstrapAuthSession();
+    }
+  }
+
+  async runLaunchUpdateCheck() {
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (!invoke) return this.proceedFromLaunchUpdate();
+    const statusEl = document.getElementById('update-check-status');
+    const checkBtn = document.getElementById('btn-update-check-now');
+    const installBtn = document.getElementById('btn-update-install-now');
+    if (checkBtn) { checkBtn.disabled = true; checkBtn.textContent = 'ĐANG KIỂM TRA...'; }
+    if (statusEl) { statusEl.className = 'update-check-status'; statusEl.textContent = 'Đang kiểm tra bản mới trên máy chủ...'; }
+
+    try {
+      const info = await invoke('check_for_update');
+      if (info && info.available && info.download_url) {
+        this.pendingAppUpdate = info;
+        document.getElementById('menu-update-chip')?.classList.remove('hidden');
+        const mb = info.size_bytes ? ` (${(info.size_bytes / 1048576).toFixed(1)} MB)` : '';
+        if (statusEl) {
+          statusEl.className = 'update-check-status is-new';
+          statusEl.textContent = `Đã có phiên bản mới${mb}. Bạn có thể cập nhật ngay hoặc bỏ qua để vào game.`;
+        }
+        checkBtn?.classList.add('hidden');
+        installBtn?.classList.remove('hidden');
+      } else {
+        if (statusEl) {
+          statusEl.className = 'update-check-status is-ok';
+          statusEl.textContent = 'Bạn đang sử dụng phiên bản mới nhất!';
+        }
+        setTimeout(() => this.proceedFromLaunchUpdate(), 650);
+      }
+    } catch {
+      if (statusEl) {
+        statusEl.className = 'update-check-status is-err';
+        statusEl.textContent = 'Không kiểm tra được cập nhật. Đang vào game...';
+      }
+      setTimeout(() => this.proceedFromLaunchUpdate(), 750);
+    }
+  }
+
+  async installDesktopAppUpdate() {
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (!invoke || !this.pendingAppUpdate || this.updatingApp) return;
+    this.updatingApp = true;
+    const btn = document.getElementById('menu-update-chip');
+    const lbl = document.getElementById('menu-update-label');
+    const installBtn = document.getElementById('btn-update-install-now');
+    const enterBtn = document.getElementById('btn-update-enter');
+    const statusEl = document.getElementById('update-check-status');
+    if (btn) btn.disabled = true;
+    if (lbl) lbl.textContent = 'ĐANG CẬP NHẬT...';
+    if (installBtn) { installBtn.disabled = true; installBtn.textContent = 'ĐANG TẢI...'; }
+    if (enterBtn) enterBtn.disabled = true;
+    if (statusEl) { statusEl.className = 'update-check-status is-new'; statusEl.textContent = 'Đang tải bản mới và sẽ tự khởi động lại...'; }
+    this.toast('Đang tải bản mới và tự khởi động lại...');
+    try {
+      await invoke('install_update', {
+        downloadUrl: this.pendingAppUpdate.download_url,
+        expectedSha256: this.pendingAppUpdate.remote_sha256 || '',
+      });
+    } catch (err) {
+      this.updatingApp = false;
+      if (btn) btn.disabled = false;
+      if (lbl) lbl.textContent = 'CẬP NHẬT MỚI';
+      if (installBtn) { installBtn.disabled = false; installBtn.textContent = 'CẬP NHẬT NGAY'; }
+      if (enterBtn) enterBtn.disabled = false;
+      if (statusEl) { statusEl.className = 'update-check-status is-err'; statusEl.textContent = String(err || 'Cập nhật thất bại.'); }
+      this.toast(String(err || 'Cập nhật thất bại.'), true);
+    }
+  }
+
   async apiCall(path, method = 'GET', body = null) {
     const base = (this.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
     const headers = { 'Content-Type': 'application/json' };
@@ -2074,6 +2182,7 @@ class VobacaApp {
         document.getElementById('shop-modal')?.classList.remove('show');
         document.getElementById('checkin-modal')?.classList.remove('show');
         document.getElementById('admin-modal')?.classList.remove('show');
+        document.getElementById('notifications-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
         if (document.getElementById('online-modal')?.classList.contains('show')) {
@@ -3239,9 +3348,14 @@ class VobacaApp {
         desc: (n) => `Cuối lượt này khi chặn bóng thành công, đặt điểm Tấn công trả về thành ${n} (thay vì 0).`,
       },
       {
-        re: /\[Chạm tay chặn\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chạm tay chặn (${n})`,
+        re: /\[(?:Chạm tay chặn|Chạm nhẹ)\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Chạm nhẹ (${n})`,
         desc: (n) => `Giảm -${n} điểm Tấn công của đối thủ, sau đó kết thúc ngay Pha Chặn bóng và bắt đầu Pha Rút bài của bạn.`,
+      },
+      {
+        re: /\[Đập hàng sau\s*\(([^)]+)\)\]/gi,
+        title: (n) => `Đập hàng sau (${n})`,
+        desc: (n) => `Đưa lá này vào Khu Đập bóng và đặt điểm Đập bóng của nó thành ${n}.`,
       },
       {
         re: /\[Bỏ nhỏ\s*\(([^)]+)\)\]/gi,
@@ -3591,6 +3705,7 @@ class VobacaApp {
     this.clearPackFlipTimers();
     this.closeRareSpotlight();
     this.closeShopCardZoom();
+    document.getElementById('shop-modal-window')?.classList.remove('shop-screen-shake');
     this.activePackSession = null;
     document.getElementById('shop-shelf-view')?.classList.remove('hidden');
     document.getElementById('shop-opening-view')?.classList.add('hidden');
@@ -3791,6 +3906,7 @@ class VobacaApp {
       win.classList.remove('shop-screen-shake');
       void win.offsetWidth;
       win.classList.add('shop-screen-shake');
+      win.addEventListener('animationend', () => win.classList.remove('shop-screen-shake'), { once: true });
     }
 
     const spot = document.getElementById('pack-rare-spotlight');
@@ -4013,7 +4129,7 @@ class VobacaApp {
     const setSel = document.getElementById('filter-set');
     const schoolSel = document.getElementById('filter-school');
     const sets = [...new Set(this.cards.map((c) => c.setCode).filter(Boolean))].sort();
-    const schools = [...new Set(this.cards.map((c) => c.school).filter(Boolean))].sort();
+    const schools = [...new Set(this.cards.flatMap((c) => (Array.isArray(c.schools) && c.schools.length ? c.schools : [c.school])).filter(Boolean))].sort();
     if (setSel) {
       setSel.innerHTML = '<option value="all">Tất cả Set</option>';
       for (const s of sets) { const o = document.createElement('option'); o.value = s; o.textContent = s; setSel.appendChild(o); }
@@ -4274,9 +4390,12 @@ class VobacaApp {
       if (ownedFilter === 'owned' && owned <= 0) return false;
       if (ownedFilter === 'missing' && owned > 0) return false;
       if (setFilter !== 'all' && c.setCode !== setFilter) return false;
-      if (schoolFilter !== 'all' && c.school !== schoolFilter) return false;
+      if (schoolFilter !== 'all') {
+        const cardSchools = Array.isArray(c.schools) && c.schools.length ? c.schools : [c.school];
+        if (!cardSchools.includes(schoolFilter)) return false;
+      }
       if (typeFilter !== 'all' && c.type !== typeFilter) return false;
-      if (q && !`${c.name} ${c.nameVi || ''} ${c.cardNo} ${c.school} ${c.position} ${c.skillVi || ''} ${c.skill || ''}`.toLowerCase().includes(q)) return false;
+      if (q && !`${c.name} ${c.nameVi || ''} ${c.cardNo} ${c.affiliation || ''} ${c.school} ${c.position} ${c.skillVi || ''} ${c.skill || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
 

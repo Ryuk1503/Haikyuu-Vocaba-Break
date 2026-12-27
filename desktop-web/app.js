@@ -2045,6 +2045,7 @@ class VobacaApp {
     if (prefix === 'preview') this.currentPreviewCard = card;
 
     const full = document.getElementById(`${prefix}-full-card`);
+    const codeEl = document.getElementById(`${prefix}-code`);
     const nameEl = document.getElementById(`${prefix}-name`);
     const metaEl = document.getElementById(`${prefix}-meta`);
     const statsEl = document.getElementById(`${prefix}-stats`);
@@ -2052,12 +2053,21 @@ class VobacaApp {
 
     const dispName = this.getDisplayName(card);
     if (full) full.innerHTML = `<img src="${card.artwork}" alt="${this.escapeHtml(dispName)}">`;
+    if (codeEl) {
+      const code = (card.cardNo || '').replace('-EN', '');
+      codeEl.textContent = [code, card.rarity].filter(Boolean).join(' · ');
+    }
     if (nameEl) {
       const baseDisp = card.nameVi || card.name;
       const eff = card.effectiveName && card.effectiveName !== card.name ? ` → ${card.effectiveName}` : '';
       nameEl.textContent = `${baseDisp}${eff}`;
     }
-    if (metaEl) metaEl.textContent = this.formatAffiliationVi(card);
+    if (metaEl) {
+      const isEv = card.type === 'event';
+      const typeLabel = isEv ? 'SỰ KIỆN' : 'NHÂN VẬT';
+      const detail = this.formatAffiliationVi(card).replace(/^(?:Sự kiện|Nhân vật)\s*·?\s*/i, '');
+      metaEl.innerHTML = `<span class="preview-type-pill${isEv ? ' is-event' : ''}">${typeLabel}</span>${detail ? `<span class="preview-meta-text">${this.escapeHtml(detail)}</span>` : ''}`;
+    }
 
     if (statsEl) {
       statsEl.classList.toggle('hidden', card.type === 'event');
@@ -2071,7 +2081,10 @@ class VobacaApp {
           ['receive', 'ĐỠ'],
           ['toss', 'CHUYỀN'],
           ['attack', 'ĐẬP'],
-        ].map(([k, label]) => `<div class="preview-stat" data-stat="${k}"><span>${label}</span><span class="stat-value" data-stat="${k}">${getVal(k)}</span></div>`).join('');
+        ].map(([k, label]) => {
+          const val = getVal(k);
+          return `<div class="preview-stat${Number(val) === 0 ? ' is-zero' : ''}" data-stat="${k}"><span>${label}</span><span class="stat-value" data-stat="${k}">${val}</span></div>`;
+        }).join('');
       }
     }
 

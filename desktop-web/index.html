@@ -70,100 +70,100 @@
             <div class="menu-right-stage">
                 <!-- BOT MATCH SETUP PANEL (Opens when clicking CHƠI VỚI BOT) -->
                 <div class="online-panel hidden" id="bot-setup-panel">
-                    <div class="online-panel-head">
-                        <div>
-                            <h2>CHUẨN BỊ TRẬN ĐẤU</h2>
-                        </div>
-                        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-bot-panel">Đóng</button>
+                    <div class="panel-ribbon-head">
+                        <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU</span>
+                        <button type="button" class="panel-close-btn" id="btn-close-bot-panel">Đóng</button>
                     </div>
 
-                    <div class="setup-form-stack">
-                        <div class="settings-field">
-                            <div class="setup-field-row">
-                                <label class="settings-label" for="deck-select">Bộ bài của bạn</label>
-                                <span class="setup-deck-meta" id="deck-info">40 lá · 8 Sự kiện</span>
+                    <div class="panel-ribbon-body">
+                        <div class="setup-form-stack">
+                            <div class="settings-field">
+                                <div class="setup-field-row">
+                                    <label class="settings-label" for="deck-select">Bộ bài của bạn</label>
+                                    <span class="setup-deck-meta" id="deck-info">40 lá · 8 Sự kiện</span>
+                                </div>
+                                <select id="deck-select" class="select-input"></select>
                             </div>
-                            <select id="deck-select" class="select-input"></select>
+
+                            <div class="settings-field">
+                                <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
+                                <select id="bot-opp-select" class="select-input">
+                                    <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
+                                    <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
+                                    <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
+                                    <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
+                                </select>
+                            </div>
                         </div>
 
-                        <div class="settings-field">
-                            <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
-                            <select id="bot-opp-select" class="select-input">
-                                <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
-                                <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
-                                <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
-                                <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
-                            </select>
-                        </div>
+                        <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
+                            <span>VÀO TRẬN →</span>
+                        </button>
                     </div>
-
-                    <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
-                        <span>VÀO TRẬN →</span>
-                    </button>
                 </div>
 
                 <!-- ONLINE ROOMS PANEL (Opens when clicking CHƠI ONLINE) -->
                 <div class="online-panel hidden" id="online-panel">
-                    <div class="online-panel-head">
-                        <div>
-                            <h2>CHUẨN BỊ TRẬN ĐẤU</h2>
-                        </div>
-                        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-online-panel">Đóng</button>
+                    <div class="panel-ribbon-head">
+                        <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU</span>
+                        <button type="button" class="panel-close-btn" id="btn-close-online-panel">Đóng</button>
                     </div>
 
-                    <div class="settings-field">
-                        <div class="setup-field-row">
-                            <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
-                            <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
-                        </div>
-                        <select id="online-deck-select" class="select-input"></select>
-                    </div>
-
-                    <div class="online-lobby-body" id="online-lobby-body">
-                        <div class="online-create-row">
-                            <button type="button" class="btn btn-primary" id="btn-create-room">+ Tạo phòng mới</button>
-                            <div class="join-code-row">
-                                <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG (6 KÝ TỰ)" maxlength="8">
-                                <button type="button" class="btn btn-secondary" id="btn-join-by-code">Vào phòng</button>
+                    <div class="panel-ribbon-body">
+                        <div class="settings-field">
+                            <div class="setup-field-row">
+                                <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
+                                <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
                             </div>
+                            <select id="online-deck-select" class="select-input"></select>
                         </div>
 
-                        <div class="room-list-section" id="room-list-section">
-                            <div class="room-list-header">
-                                <h3>Phòng đang chờ</h3>
-                                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
+                        <div class="online-lobby-body" id="online-lobby-body">
+                            <div class="online-create-row">
+                                <button type="button" class="tactical-launch-btn is-compact" id="btn-create-room"><span>+ TẠO PHÒNG MỚI</span></button>
+                                <div class="join-code-row">
+                                    <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG (6 KÝ TỰ)" maxlength="8">
+                                    <button type="button" class="btn btn-secondary" id="btn-join-by-code">Vào phòng</button>
+                                </div>
                             </div>
-                            <div class="room-list" id="room-list">
-                                <div class="room-list-empty">Đang tải danh sách phòng...</div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="waiting-room hidden" id="waiting-room">
-                        <div class="waiting-header">
-                            <span class="waiting-label">PHÒNG CHỜ ONLINE</span>
-                            <div class="room-code-pill">
-                                <span>MÃ PHÒNG:</span>
-                                <strong id="waiting-room-code">------</strong>
-                                <button type="button" class="btn-copy-mini" id="btn-copy-room-code">Copy</button>
+                            <div class="room-list-section" id="room-list-section">
+                                <div class="room-list-header">
+                                    <h3>Phòng đang chờ</h3>
+                                    <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
+                                </div>
+                                <div class="room-list" id="room-list">
+                                    <div class="room-list-empty">Đang tải danh sách phòng...</div>
+                                </div>
                             </div>
                         </div>
-                        <div class="player-slots">
-                            <div class="player-slot" id="slot-p1">
-                                <div class="slot-tag">CHỦ PHÒNG · P1</div>
-                                <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
-                                <div class="slot-status" id="status-p1"></div>
+
+                        <div class="waiting-room hidden" id="waiting-room">
+                            <div class="waiting-header">
+                                <span class="waiting-label">PHÒNG CHỜ ONLINE</span>
+                                <div class="room-code-pill">
+                                    <span>MÃ PHÒNG:</span>
+                                    <strong id="waiting-room-code">------</strong>
+                                    <button type="button" class="btn-copy-mini" id="btn-copy-room-code">Copy</button>
+                                </div>
                             </div>
-                            <div class="vs-divider">VS</div>
-                            <div class="player-slot" id="slot-p2">
-                                <div class="slot-tag">ĐỐI THỦ · P2</div>
-                                <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
-                                <div class="slot-status" id="status-p2"></div>
+                            <div class="player-slots">
+                                <div class="player-slot" id="slot-p1">
+                                    <div class="slot-tag">CHỦ PHÒNG · P1</div>
+                                    <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
+                                    <div class="slot-status" id="status-p1"></div>
+                                </div>
+                                <div class="vs-divider">VS</div>
+                                <div class="player-slot" id="slot-p2">
+                                    <div class="slot-tag">ĐỐI THỦ · P2</div>
+                                    <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
+                                    <div class="slot-status" id="status-p2"></div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="waiting-actions">
-                            <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
-                            <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                            <div class="waiting-actions">
+                                <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
+                                <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -438,21 +438,29 @@
                 <!-- RIGHT COLUMN: 100% FULL-HEIGHT CARD PREVIEW -->
                 <aside class="right-column">
                     <div class="card-preview-panel" id="card-preview-panel">
-                        <div class="preview-full-card" id="preview-full-card">
-                            <div class="card-placeholder"></div>
+                        <div class="preview-head-bar">
+                            <span class="hud-ribbon-tag">THÔNG TIN THẺ</span>
+                            <span class="preview-code-tag" id="preview-code"></span>
                         </div>
-                        <div class="preview-identity">
-                            <div class="preview-name" id="preview-name">-</div>
-                            <div class="preview-meta" id="preview-meta"></div>
+                        <div class="preview-body">
+                            <div class="preview-art-stage">
+                                <div class="preview-full-card" id="preview-full-card">
+                                    <div class="card-placeholder"></div>
+                                </div>
+                            </div>
+                            <div class="preview-identity">
+                                <div class="preview-name" id="preview-name">-</div>
+                                <div class="preview-meta" id="preview-meta"></div>
+                            </div>
+                            <div class="preview-stats" id="preview-stats">
+                                <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                            </div>
+                            <div class="preview-skill-box hidden" id="preview-skill-box"></div>
                         </div>
-                        <div class="preview-stats" id="preview-stats">
-                            <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
-                            <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
-                            <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
-                            <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
-                            <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
-                        </div>
-                        <div class="preview-skill-box hidden" id="preview-skill-box"></div>
                     </div>
                 </aside>
             </div>
@@ -503,11 +511,8 @@
     <div class="modal" id="deck-builder-modal">
         <div class="deck-builder-shell">
             <div class="modal-content deck-builder-content">
-                <div class="deck-builder-header">
-                    <div>
-                        <span class="brand-kicker">VOBACA!! BREAK · 40 LÁ / TỐI ĐA 8 SỰ KIỆN</span>
-                        <h2>DECK BUILDER</h2>
-                    </div>
+                <div class="panel-ribbon-head deck-builder-header">
+                    <span class="panel-ribbon-title">XÂY DỰNG BỘ BÀI</span>
                     <div class="deck-counters">
                         <div class="counter-chip"><span>TỔNG</span><strong id="db-total-count">0</strong><small>/40</small></div>
                         <div class="counter-chip"><span>SỰ KIỆN</span><strong id="db-event-count">0</strong><small>/8</small></div>
@@ -546,50 +551,61 @@
                 </div>
             </div>
             <div class="card-preview-panel db-preview-panel" id="db-preview-panel">
-                <div class="preview-full-card" id="db-preview-full-card"><div class="card-placeholder"></div></div>
-                <div class="preview-identity">
-                    <div class="preview-name" id="db-preview-name">-</div>
-                    <div class="preview-meta" id="db-preview-meta"></div>
+                <div class="preview-head-bar">
+                    <span class="hud-ribbon-tag">THÔNG TIN THẺ</span>
+                    <span class="preview-code-tag" id="db-preview-code"></span>
                 </div>
-                <div class="preview-stats" id="db-preview-stats">
-                    <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
-                    <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
-                    <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
-                    <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
-                    <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                <div class="preview-body">
+                    <div class="preview-art-stage">
+                        <div class="preview-full-card" id="db-preview-full-card"><div class="card-placeholder"></div></div>
+                    </div>
+                    <div class="preview-identity">
+                        <div class="preview-name" id="db-preview-name">-</div>
+                        <div class="preview-meta" id="db-preview-meta"></div>
+                    </div>
+                    <div class="preview-stats" id="db-preview-stats">
+                        <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
+                        <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
+                        <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
+                        <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
+                        <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                    </div>
+                    <div class="preview-skill-box hidden" id="db-preview-skill-box"></div>
                 </div>
-                <div class="preview-skill-box hidden" id="db-preview-skill-box"></div>
             </div>
         </div>
     </div>
 
-    <!-- SETTINGS & ZONE STACK MODALS -->
+    <!-- SETTINGS MODAL -->
     <div class="modal" id="server-settings-modal">
         <div class="modal-content modal-compact">
-            <span class="brand-kicker">HAIKYU!! VOBACA!! BREAK</span>
-            <h2>CÀI ĐẶT</h2>
-            <div class="settings-field">
-                <label class="settings-label" for="player-name-input">Tên người chơi</label>
-                <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title">CÀI ĐẶT</span>
+                <button type="button" class="panel-close-btn" id="btn-close-server-modal">Đóng</button>
             </div>
-            <div class="settings-field">
-                <label class="settings-label">Tốc độ Bot AI mặc định</label>
-                <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
-                    <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
-                    <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
-                    <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+            <div class="panel-ribbon-body">
+                <div class="settings-field">
+                    <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                    <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
                 </div>
-            </div>
-            <div class="settings-field">
-                <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
-                <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
-                <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
-            </div>
-            <div class="modal-btn-row">
-                <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
-                <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
-                <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
-                <button type="button" class="btn btn-ghost" id="btn-close-server-modal">Đóng</button>
+                <div class="settings-field">
+                    <label class="settings-label">Tốc độ Bot AI mặc định</label>
+                    <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
+                        <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
+                        <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
+                        <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+                    </div>
+                </div>
+                <div class="settings-field">
+                    <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
+                    <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
+                    <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
+                </div>
+                <div class="modal-btn-row">
+                    <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
+                    <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
+                    <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
+                </div>
             </div>
         </div>
     </div>

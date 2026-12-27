@@ -65,109 +65,6 @@
                     </button>
                 </nav>
             </div>
-
-            <!-- RIGHT SIDE STAGE: BOT SETUP PANEL OR ONLINE ROOMS PANEL -->
-            <div class="menu-right-stage">
-                <!-- BOT MATCH SETUP PANEL (Opens when clicking CHƠI VỚI BOT) -->
-                <div class="online-panel hidden" id="bot-setup-panel">
-                    <div class="panel-ribbon-head">
-                        <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU</span>
-                        <button type="button" class="panel-close-btn" id="btn-close-bot-panel">Đóng</button>
-                    </div>
-
-                    <div class="panel-ribbon-body">
-                        <div class="setup-form-stack">
-                            <div class="settings-field">
-                                <div class="setup-field-row">
-                                    <label class="settings-label" for="deck-select">Bộ bài của bạn</label>
-                                    <span class="setup-deck-meta" id="deck-info">40 lá · 8 Sự kiện</span>
-                                </div>
-                                <select id="deck-select" class="select-input"></select>
-                            </div>
-
-                            <div class="settings-field">
-                                <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
-                                <select id="bot-opp-select" class="select-input">
-                                    <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
-                                    <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
-                                    <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
-                                    <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
-                            <span>VÀO TRẬN →</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- ONLINE ROOMS PANEL (Opens when clicking CHƠI ONLINE) -->
-                <div class="online-panel hidden" id="online-panel">
-                    <div class="panel-ribbon-head">
-                        <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU</span>
-                        <button type="button" class="panel-close-btn" id="btn-close-online-panel">Đóng</button>
-                    </div>
-
-                    <div class="panel-ribbon-body">
-                        <div class="settings-field">
-                            <div class="setup-field-row">
-                                <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
-                                <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
-                            </div>
-                            <select id="online-deck-select" class="select-input"></select>
-                        </div>
-
-                        <div class="online-lobby-body" id="online-lobby-body">
-                            <div class="online-create-row">
-                                <button type="button" class="tactical-launch-btn is-compact" id="btn-create-room"><span>+ TẠO PHÒNG MỚI</span></button>
-                                <div class="join-code-row">
-                                    <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG (6 KÝ TỰ)" maxlength="8">
-                                    <button type="button" class="btn btn-secondary" id="btn-join-by-code">Vào phòng</button>
-                                </div>
-                            </div>
-
-                            <div class="room-list-section" id="room-list-section">
-                                <div class="room-list-header">
-                                    <h3>Phòng đang chờ</h3>
-                                    <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
-                                </div>
-                                <div class="room-list" id="room-list">
-                                    <div class="room-list-empty">Đang tải danh sách phòng...</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="waiting-room hidden" id="waiting-room">
-                            <div class="waiting-header">
-                                <span class="waiting-label">PHÒNG CHỜ ONLINE</span>
-                                <div class="room-code-pill">
-                                    <span>MÃ PHÒNG:</span>
-                                    <strong id="waiting-room-code">------</strong>
-                                    <button type="button" class="btn-copy-mini" id="btn-copy-room-code">Copy</button>
-                                </div>
-                            </div>
-                            <div class="player-slots">
-                                <div class="player-slot" id="slot-p1">
-                                    <div class="slot-tag">CHỦ PHÒNG · P1</div>
-                                    <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
-                                    <div class="slot-status" id="status-p1"></div>
-                                </div>
-                                <div class="vs-divider">VS</div>
-                                <div class="player-slot" id="slot-p2">
-                                    <div class="slot-tag">ĐỐI THỦ · P2</div>
-                                    <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
-                                    <div class="slot-status" id="status-p2"></div>
-                                </div>
-                            </div>
-                            <div class="waiting-actions">
-                                <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
-                                <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -576,35 +473,238 @@
         </div>
     </div>
 
-    <!-- SETTINGS MODAL -->
+    <!-- SETTINGS MODAL (Fixed unified 820x540 Menu Window) -->
     <div class="modal" id="server-settings-modal">
-        <div class="modal-content modal-compact">
+        <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title">CÀI ĐẶT</span>
                 <button type="button" class="panel-close-btn" id="btn-close-server-modal">Đóng</button>
             </div>
-            <div class="panel-ribbon-body">
-                <div class="settings-field">
-                    <label class="settings-label" for="player-name-input">Tên người chơi</label>
-                    <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
-                </div>
-                <div class="settings-field">
-                    <label class="settings-label">Tốc độ Bot AI mặc định</label>
-                    <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
-                        <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
-                        <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
-                        <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+            <div class="panel-ribbon-body menu-modal-body-fill">
+                <div class="menu-window-stack">
+                    <div class="settings-field">
+                        <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                        <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+                    </div>
+                    <div class="settings-field">
+                        <label class="settings-label">Tốc độ Bot AI mặc định</label>
+                        <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
+                            <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
+                            <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
+                            <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
+                        </div>
+                    </div>
+                    <div class="settings-field">
+                        <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
+                        <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
+                        <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
                     </div>
                 </div>
-                <div class="settings-field">
-                    <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
-                    <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
-                    <span class="settings-hint">Mặc định tự kết nối tới server Cloudflare miễn phí của game.</span>
-                </div>
-                <div class="modal-btn-row">
+                <div class="modal-btn-row menu-window-footer">
                     <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
                     <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
                     <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOT MATCH SETUP MODAL (Fixed unified 820x540 Menu Window) -->
+    <div class="modal" id="bot-setup-modal">
+        <div class="modal-content menu-modal-window">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU · BOT AI</span>
+                <button type="button" class="panel-close-btn" id="btn-close-bot-panel">Đóng</button>
+            </div>
+            <div class="panel-ribbon-body menu-modal-body-fill">
+                <div class="menu-window-stack">
+                    <div class="settings-field">
+                        <div class="setup-field-row">
+                            <label class="settings-label" for="deck-select">Bộ bài của bạn</label>
+                            <span class="setup-deck-meta" id="deck-info">40 lá · 8 Sự kiện</span>
+                        </div>
+                        <select id="deck-select" class="select-input"></select>
+                    </div>
+                    <div class="settings-field">
+                        <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
+                        <select id="bot-opp-select" class="select-input">
+                            <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
+                            <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
+                            <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
+                            <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
+                        </select>
+                    </div>
+                    <div class="bot-rules-note">
+                        Đầu trận sẽ tung đồng xu (bạn đoán <strong>Ngửa / Sấp</strong>) để quyết định người giao bóng trước, sau đó đổi bài khởi đầu (Mulligan).
+                    </div>
+                </div>
+                <div class="menu-window-footer">
+                    <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
+                        <span>VÀO TRẬN →</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRO DEDICATED ONLINE LOBBY & WAITING ROOM WINDOW (Fixed unified 820x540 Menu Window) -->
+    <div class="modal" id="online-modal">
+        <div class="modal-content menu-modal-window">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
+                <button type="button" class="panel-close-btn" id="btn-close-online-panel">Đóng</button>
+            </div>
+
+            <!-- VIEW 1: ONLINE LOBBY (2-Column Pro Split: Create/Join Left | Live Browser Right) -->
+            <div class="panel-ribbon-body online-pro-lobby" id="online-lobby-body">
+                <div class="online-col-left">
+                    <div class="settings-field">
+                        <div class="setup-field-row">
+                            <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
+                            <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
+                        </div>
+                        <select id="online-deck-select" class="select-input"></select>
+                    </div>
+
+                    <div class="online-block-card">
+                        <div class="online-block-title">TẠO PHÒNG MỚI</div>
+                        <input type="text" id="create-room-name-input" class="text-input" placeholder="Tên phòng (mặc định: Phòng của bạn)" maxlength="36">
+                        <div class="segmented-control online-vis-ctrl" id="create-room-visibility">
+                            <button type="button" class="seg-btn active" data-private="false">Công khai</button>
+                            <button type="button" class="seg-btn" data-private="true">Riêng tư</button>
+                        </div>
+                        <input type="password" id="create-room-pass-input" class="text-input" placeholder="Mật khẩu phòng (không bắt buộc)" maxlength="20">
+                        <button type="button" class="tactical-launch-btn is-compact" id="btn-create-room">
+                            <span>+ TẠO PHÒNG</span>
+                        </button>
+                    </div>
+
+                    <div class="online-block-card">
+                        <div class="online-block-title">VÀO BẰNG MÃ PHÒNG</div>
+                        <div class="join-code-row">
+                            <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG" maxlength="8">
+                            <input type="password" id="join-room-pass-input" class="text-input" placeholder="Mật khẩu" maxlength="20">
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-join-full" id="btn-join-by-code">Vào phòng theo mã</button>
+                    </div>
+                </div>
+
+                <div class="online-col-right">
+                    <div class="online-browser-head">
+                        <input type="text" id="room-search-input" class="text-input" placeholder="Tìm theo tên phòng, chủ phòng, mã...">
+                        <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
+                    </div>
+                    <div class="room-list online-pro-list" id="room-list">
+                        <div class="room-list-empty">Đang tải danh sách phòng...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: PRO WAITING ROOM (Matchup + Ready + Deck Switch + Kick + Pre-Match Chat) -->
+            <div class="panel-ribbon-body online-pro-waiting hidden" id="waiting-room">
+                <div class="waiting-top-bar">
+                    <div class="waiting-room-meta">
+                        <strong class="waiting-room-name" id="waiting-room-name">Phòng đấu</strong>
+                        <span class="waiting-badge" id="waiting-room-vis">CÔNG KHAI</span>
+                        <span class="waiting-badge is-lock hidden" id="waiting-room-lock">CÓ MẬT KHẨU</span>
+                    </div>
+                    <div class="room-code-pill">
+                        <span>MÃ PHÒNG</span>
+                        <strong id="waiting-room-code">------</strong>
+                        <button type="button" class="btn-copy-mini" id="btn-copy-room-code">Copy</button>
+                    </div>
+                </div>
+
+                <div class="waiting-player-grid">
+                    <div class="waiting-slot-card" id="slot-p1">
+                        <div class="slot-card-top">
+                            <span class="slot-tag">CHỦ PHÒNG · P1</span>
+                            <span class="slot-ready-pill is-ready" id="status-p1">SẴN SÀNG</span>
+                        </div>
+                        <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
+                        <div class="slot-deck-name" id="slot-p1-deck">Chưa chọn bộ bài</div>
+                    </div>
+
+                    <div class="waiting-vs-badge">VS</div>
+
+                    <div class="waiting-slot-card" id="slot-p2">
+                        <div class="slot-card-top">
+                            <span class="slot-tag">ĐỐI THỦ · P2</span>
+                            <div class="slot-p2-controls">
+                                <span class="slot-ready-pill" id="status-p2">TRỐNG</span>
+                                <button type="button" class="btn-kick-mini hidden" id="btn-kick-p2" title="Mời đối thủ ra khỏi phòng">Kick</button>
+                            </div>
+                        </div>
+                        <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
+                        <div class="slot-deck-name" id="slot-p2-deck">-</div>
+                    </div>
+                </div>
+
+                <div class="waiting-deck-bar">
+                    <label class="settings-label" for="waiting-deck-select">Đổi bộ bài của bạn</label>
+                    <select id="waiting-deck-select" class="select-input"></select>
+                </div>
+
+                <div class="waiting-chat-box">
+                    <div class="waiting-chat-messages" id="lobby-chat-messages"></div>
+                    <div class="waiting-chat-input-row">
+                        <input type="text" id="lobby-chat-input" class="text-input" placeholder="Nhắn tin trong phòng chờ..." maxlength="200">
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-lobby-chat-send">Gửi</button>
+                    </div>
+                </div>
+
+                <div class="waiting-footer-bar">
+                    <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                    <div class="waiting-footer-right">
+                        <button type="button" class="btn btn-secondary hidden" id="btn-toggle-ready">Sẵn sàng</button>
+                        <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIRST-TIME PLAYER NAME PROMPT (No login/password friction) -->
+    <div class="modal" id="welcome-name-modal">
+        <div class="modal-content modal-compact">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title">CHÀO MỪNG</span>
+            </div>
+            <div class="panel-ribbon-body">
+                <div class="settings-field">
+                    <label class="settings-label" for="welcome-name-input">Tên hiển thị của bạn</label>
+                    <input type="text" id="welcome-name-input" class="text-input" placeholder="Ví dụ: Hinata, Ryuk..." maxlength="24">
+                    <span class="settings-hint">Không cần đăng ký tài khoản — bạn có thể đổi tên bất cứ lúc nào trong Cài đặt.</span>
+                </div>
+                <div class="modal-btn-row">
+                    <button type="button" class="btn btn-primary" id="btn-welcome-confirm">Vào game →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MATCH RESULT MODAL (Victory / Defeat) -->
+    <div class="modal" id="match-result-modal">
+        <div class="modal-content modal-compact match-result-dialog">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title" id="match-result-title">CHIẾN THẮNG!</span>
+            </div>
+            <div class="panel-ribbon-body match-result-body">
+                <div class="match-result-winner" id="match-result-winner">-</div>
+                <div class="match-result-score-row">
+                    <div class="match-result-side">
+                        <span class="match-result-name" id="match-result-p1-name">BẠN</span>
+                        <strong class="match-result-sets" id="match-result-p1-sets">0</strong>
+                    </div>
+                    <span class="match-result-vs">SETS</span>
+                    <div class="match-result-side">
+                        <span class="match-result-name" id="match-result-p2-name">ĐỐI THỦ</span>
+                        <strong class="match-result-sets" id="match-result-p2-sets">0</strong>
+                    </div>
+                </div>
+                <div class="modal-btn-row match-result-actions">
+                    <button type="button" class="btn btn-ghost" id="btn-result-menu">Về Menu</button>
+                    <button type="button" class="btn btn-primary" id="btn-result-rematch">Đấu ván mới</button>
                 </div>
             </div>
         </div>

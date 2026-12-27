@@ -18,6 +18,7 @@ export function shuffle(arr) {
 }
 
 export const PHASE_VI = {
+  coin_toss: 'TUNG ĐỒNG XU',
   mulligan: 'ĐỔI BÀI ĐẦU TRẬN',
   serve: 'GIAO BÓNG',
   start: 'CHỌN CHẶN / ĐỠ',
@@ -41,7 +42,7 @@ export class VobacaEngine {
     for (const [cardId, qty] of Object.entries(deckCounts || {})) {
       const base = this.cardMap.get(cardId);
       if (!base) continue;
-      const count = Math.min(4, Math.max(0, Number(qty) || 0));
+      const count = Math.max(0, Number(qty) || 0);
       for (let i = 0; i < count; i++) {
         out.push({
           ...base,
@@ -57,6 +58,8 @@ export class VobacaEngine {
 
   createMatch(deck1, deck2, names = { 1: 'Player 1', 2: 'Player 2' }, firstServer = 1, options = {}) {
     const enableMulligan = options.mulligan !== false;
+    const enableCoinToss = Boolean(options.coinToss);
+    const coinGuesser = options.coinGuesser === 2 ? 2 : 1;
     const d1 = this.expandDeck(deck1);
     const d2 = this.expandDeck(deck2);
     const h1 = d1.splice(-6);
@@ -65,9 +68,9 @@ export class VobacaEngine {
     const s2 = d2.splice(-2);
 
     const state = {
-      phase: enableMulligan ? 'mulligan' : 'serve',
+      phase: enableCoinToss ? 'coin_toss' : (enableMulligan ? 'mulligan' : 'serve'),
       turnNumber: 1,
-      turnPlayer: firstServer,
+      turnPlayer: enableCoinToss ? coinGuesser : firstServer,
       servingPlayer: firstServer,
       winner: null,
       playerNames: { ...names },
@@ -90,7 +93,6 @@ export class VobacaEngine {
         lastTouchedName: null,
         playedInCurrentPhase: false,
         blockersPlayedThisTurn: [],
-        undoStack: [],
         bonusOffense: 0,
         deflectionTotal: 0,
         stuffedValue: null,
@@ -103,27 +105,49 @@ export class VobacaEngine {
       pendingDebuffs: { 1: [], 2: [] }, // queued to apply on player's next turn
       pendingPrompt: null,
       promptQueue: [],
-      logs: [`${names[firstServer]} giao bóng trước.`],
+      lastCoinToss: null,
+      lastSkillBanner: null,
+      logs: enableCoinToss ? [`Tung đồng xu: ${names[coinGuesser]} chọn Sấp / Ngửa.`] : [`${names[firstServer]} giao bóng trước.`],
     };
 
-    if (enableMulligan) {
-      const second = firstServer === 1 ? 2 : 1;
+    if (enableCoinToss) {
       this.pushPrompt(state, {
         id: uid(),
-        kind: 'selectCards',
-        mode: 'mulligan',
-        player: firstServer,
-        cardName: 'ĐỔI BÀI KHỞI ĐẦU',
-        sourceLabel: 'MULLIGAN',
-        text: 'Chọn các lá muốn đổi để trả về bộ bài, xáo và rút lại đúng số lá (hoặc giữ nguyên 6 lá).',
-        candidates: [...state.hands[firstServer]],
-        min: 0,
-        max: state.hands[firstServer].length,
-        onResolve: { type: 'mulligan', nextPlayer: second },
+        kind: 'choice',
+        mode: 'coin_toss',
+        player: coinGuesser,
+        cardName: 'TUNG ĐỒNG XU',
+        text: `${names[coinGuesser]} đoán Sấp hoặc Ngửa để quyết định quyền giao bóng trước.`,
+        options: [
+          { id: 'heads', label: 'NGỬA', desc: 'Đoán mặt Ngửa' },
+          { id: 'tails', label: 'SẤP', desc: 'Đoán mặt Sấp' },
+        ],
+        onResolve: { type: 'opening_coin_toss', guesser: coinGuesser, mulligan: enableMulligan },
       });
+    } else if (enableMulligan) {
+      this.pushOpeningMulligan(state, firstServer);
     }
 
     return state;
+  }
+
+  pushOpeningMulligan(state, firstPlayer) {
+    const second = firstPlayer === 1 ? 2 : 1;
+    state.phase = 'mulligan';
+    state.turnPlayer = firstPlayer;
+    this.pushPrompt(state, {
+      id: uid(),
+      kind: 'selectCards',
+      mode: 'mulligan',
+      player: firstPlayer,
+      cardName: 'ĐỔI BÀI KHỞI ĐẦU',
+      sourceLabel: 'MULLIGAN',
+      text: 'Chọn các lá muốn đổi để trả về bộ bài, xáo và rút lại đúng số lá (hoặc giữ nguyên 6 lá).',
+      candidates: [...state.hands[firstPlayer]],
+      min: 0,
+      max: state.hands[firstPlayer].length,
+      onResolve: { type: 'mulligan', nextPlayer: second },
+    });
   }
 
   // =========================================================================
@@ -291,11 +315,6 @@ export class VobacaEngine {
   applyAction(state, action) {
     if (state.winner) return state;
 
-    if (action.type === 'recallCard') {
-      this.handleRecallCard(state, action.cardUniqueId);
-      return state;
-    }
-
     if (action.type === 'resolvePrompt') {
       this.resolvePrompt(state, action);
       return state;
@@ -348,66 +367,10 @@ export class VobacaEngine {
     }
   }
 
-  isCardRecallable(state, player, uniqueId) {
-    if (!state || state.winner || state.turnPlayer !== player) return false;
-    const stack = state.rally?.undoStack || [];
-    return stack.some((e) => e.player === player && e.cardUniqueId === uniqueId);
-  }
-
-  takeRecallSnapshot(state) {
-    const rallyCopy = { ...state.rally, undoStack: [] };
-    return JSON.parse(JSON.stringify({
-      phase: state.phase,
-      hands: state.hands,
-      zones: state.zones,
-      guts: state.guts,
-      drops: state.drops,
-      events: state.events,
-      decks: state.decks,
-      activeDebuffs: state.activeDebuffs,
-      pendingDebuffs: state.pendingDebuffs,
-      incoming: state.incoming,
-      rally: rallyCopy,
-      pendingPrompt: state.pendingPrompt,
-      promptQueue: state.promptQueue,
-    }));
-  }
-
-  handleRecallCard(state, cardUniqueId) {
-    const stack = state.rally?.undoStack || [];
-    const idx = stack.findIndex((e) => e.cardUniqueId === cardUniqueId && e.player === state.turnPlayer);
-    if (idx === -1) return;
-    const entry = stack[idx];
-    const priorEntries = stack.slice(0, idx);
-    const snap = entry.snapshot;
-
-    state.phase = snap.phase;
-    state.hands = snap.hands;
-    state.zones = snap.zones;
-    state.guts = snap.guts;
-    state.drops = snap.drops;
-    state.events = snap.events;
-    state.decks = snap.decks;
-    state.activeDebuffs = snap.activeDebuffs;
-    state.pendingDebuffs = snap.pendingDebuffs;
-    state.incoming = snap.incoming;
-    state.pendingPrompt = snap.pendingPrompt;
-    state.promptQueue = snap.promptQueue;
-    state.rally = { ...snap.rally, undoStack: priorEntries };
-
-    this.log(state, `${state.playerNames[entry.player]} kéo lại lá “${entry.displayName}” về tay.`);
-  }
-
   handlePlayCard(state, player, cardUniqueId, requestedZone = null) {
     const legal = this.getLegalHandActions(state, player);
     const match = legal.find((a) => a.cardUniqueId === cardUniqueId && (a.kind === 'play_event' || a.kind === 'play_char'));
     if (!match) return;
-
-    const snapBefore = match.kind === 'play_char' ? this.takeRecallSnapshot(state) : null;
-    const opp = player === 1 ? 2 : 1;
-    const deckLenBefore = state.decks[player].length;
-    const oppDeckLenBefore = state.decks[opp].length;
-    const oppHandLenBefore = state.hands[opp].length;
 
     const handIdx = state.hands[player].findIndex((c) => c.uniqueId === cardUniqueId);
     if (handIdx === -1) return;
@@ -416,14 +379,20 @@ export class VobacaEngine {
     card.statOverrides = {};
     card.effectiveName = card.name;
 
-    // Event card!
+    // Event card! Executes immediately on play (no "Cửa sổ xác nhận skill" prompt)
     if (match.kind === 'play_event') {
-      state.rally.undoStack = [];
       state.events[player].push(card);
       const def = this.skillMap.get(card.cardId);
       if (def?.trigger?.oncePerTurn) state.rally.usedTurnOnceEvents.push(card.cardNo);
       this.log(state, `${state.playerNames[player]} dùng Sự kiện “${this.getDisplayName(card)}”.`);
-      if (def) this.queueSkillExecution(state, player, card, 'event', def);
+      if (def) {
+        if (this.canPayCosts(state, player, def.costs, 'event')) {
+          this.payCostsAndRun(state, player, card, 'event', def, 0, []);
+        } else {
+          const freeEffects = def.effects.filter((e) => e.type === 'draw' || e.type === 'buff_stat');
+          if (freeEffects.length > 0) this.executeEffects(state, player, card, 'event', freeEffects);
+        }
+      }
       return;
     }
 
@@ -441,10 +410,6 @@ export class VobacaEngine {
     // Special Case: Duo card -> Ask player to choose 1 of the 2 names BEFORE resolving placement!
     if (def?.kind === 'duo_name') {
       this.placeCharacterOnCourt(state, player, card, targetZone, true);
-      if (snapBefore) {
-        if (!Array.isArray(state.rally.undoStack)) state.rally.undoStack = [];
-        state.rally.undoStack.push({ player, cardUniqueId: card.uniqueId, displayName: this.getDisplayName(card), zone: targetZone, snapshot: snapBefore });
-      }
       this.pushPrompt(state, {
         id: uid(),
         kind: 'choice',
@@ -459,17 +424,6 @@ export class VobacaEngine {
     }
 
     this.placeCharacterOnCourt(state, player, card, targetZone, false);
-
-    // Allow dragging this card back to hand before confirming phase if no deck/opponent hidden info was revealed
-    const deckUntouched = state.decks[player].length === deckLenBefore
-      && state.decks[opp].length === oppDeckLenBefore
-      && state.hands[opp].length === oppHandLenBefore;
-    if (snapBefore && deckUntouched) {
-      if (!Array.isArray(state.rally.undoStack)) state.rally.undoStack = [];
-      state.rally.undoStack.push({ player, cardUniqueId: card.uniqueId, displayName: this.getDisplayName(card), zone: targetZone, snapshot: snapBefore });
-    } else if (!deckUntouched) {
-      state.rally.undoStack = [];
-    }
   }
 
   placeCharacterOnCourt(state, player, card, targetZone, skipTriggers = false, fromHand = true) {
@@ -924,6 +878,24 @@ export class VobacaEngine {
     // Clear current prompt first so sub-prompts can push cleanly
     state.pendingPrompt = null;
 
+    if (meta.type === 'opening_coin_toss') {
+      const guess = action.choice === 'tails' ? 'tails' : 'heads';
+      const result = Math.random() < 0.5 ? 'heads' : 'tails';
+      const won = guess === result;
+      const winner = won ? meta.guesser : (meta.guesser === 1 ? 2 : 1);
+      state.servingPlayer = winner;
+      state.turnPlayer = winner;
+      state.lastCoinToss = { id: uid(), guesser: meta.guesser, guess, result, winner, won };
+      this.log(state, `Tung đồng xu: ${result === 'heads' ? 'NGỬA' : 'SẤP'}! ${state.playerNames[winner]} giao bóng trước.`);
+      if (meta.mulligan) {
+        this.pushOpeningMulligan(state, winner);
+      } else {
+        state.phase = 'serve';
+      }
+      if (!state.pendingPrompt) this.advancePromptQueue(state);
+      return;
+    }
+
     if (meta.type === 'mulligan') {
       const selectedIds = action.selectedIds || [];
       if (selectedIds.length > 0) {
@@ -1000,7 +972,7 @@ export class VobacaEngine {
       const def = this.skillMap.get(meta.cardId);
       const card = this.findCardAnywhere(state, p, meta.cardUniqueId) || this.cardMap.get(meta.cardId);
       const branch = meta.branches.find((b) => b.id === action.choice) || meta.branches[0];
-      if (branch) this.executeEffects(state, p, card, meta.zone, branch.effects);
+      if (branch) this.executeEffects(state, p, card, meta.zone, branch.effects, false);
       if (!state.pendingPrompt) this.advancePromptQueue(state);
       return;
     }
@@ -1135,8 +1107,17 @@ export class VobacaEngine {
     }
   }
 
-  executeEffects(state, player, card, zone, effects) {
+  executeEffects(state, player, card, zone, effects, emitBanner = true) {
     const opp = player === 1 ? 2 : 1;
+    if (emitBanner && card && Array.isArray(effects) && effects.length > 0) {
+      state.lastSkillBanner = {
+        id: uid(),
+        player,
+        cardName: this.getDisplayName(card),
+        artwork: card.artwork || '',
+        cardType: card.type || 'character',
+      };
+    }
 
     for (const eff of effects) {
       switch (eff.type) {

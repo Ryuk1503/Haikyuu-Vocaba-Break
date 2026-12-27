@@ -95,7 +95,14 @@ class VobacaApp {
     this.justEnteredCardIds = new Set();
     this.justDrawnCardIds = new Set();
     this.vfxTimer = null;
+    this.lastShownBannerId = null;
+    this.lastShownCoinTossId = null;
+    this.coinFlipHoldUntil = 0;
+    this.coinFlipTimer = null;
     this.extraBotDelayMs = 0;
+    this.cachedOnlineRooms = [];
+    this.createRoomPrivate = false;
+    this.myReady = false;
 
     // UI interaction state (Custom Pointer-Event Drag for 100% Tauri WebView2 compatibility!)
     this.currentPreviewCard = null;
@@ -134,6 +141,16 @@ class VobacaApp {
 
     // Auto-connect to Cloudflare Worker server on launch!
     this.checkServerHealth(false);
+
+    // First-time player name prompt (no login/password friction)
+    if (!localStorage.getItem(STORAGE_KEYS.PLAYER_NAME)) {
+      const wm = document.getElementById('welcome-name-modal');
+      const wi = document.getElementById('welcome-name-input');
+      if (wm) {
+        wm.classList.add('show');
+        if (wi) { wi.value = ''; setTimeout(() => wi.focus(), 60); }
+      }
+    }
 
     window.vobacaApp = this;
   }
@@ -209,7 +226,7 @@ class VobacaApp {
   populateLobbyDecks() {
     const decks = this.getAllDecks();
     const selectedId = this.getSelectedDeck().id;
-    for (const id of ['deck-select', 'online-deck-select']) {
+    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
       const sel = document.getElementById(id);
       if (!sel) continue;
       sel.innerHTML = '';
@@ -239,8 +256,22 @@ class VobacaApp {
   bindLobbyEvents() {
     const mainList = document.getElementById('menu-main-list');
     const playList = document.getElementById('menu-play-list');
-    const onlinePanel = document.getElementById('online-panel');
-    const botPanel = document.getElementById('bot-setup-panel');
+    const onlineModal = document.getElementById('online-modal');
+    const botModal = document.getElementById('bot-setup-modal');
+
+    // First-time Welcome Name Modal
+    const saveWelcomeName = () => {
+      const val = document.getElementById('welcome-name-input')?.value.trim();
+      if (!val) return this.toast('Hãy nhập tên hiển thị của bạn!', true);
+      this.playerName = val.slice(0, 24);
+      localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
+      this.syncPlayerBadgeAndSpeedUI();
+      document.getElementById('welcome-name-modal')?.classList.remove('show');
+    };
+    document.getElementById('btn-welcome-confirm')?.addEventListener('click', saveWelcomeName);
+    document.getElementById('welcome-name-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveWelcomeName();
+    });
 
     // Primary 4 Left-Protruding Buttons
     document.getElementById('btn-menu-play')?.addEventListener('click', () => {
@@ -267,62 +298,76 @@ class VobacaApp {
       this.toast('Đóng cửa sổ để thoát ứng dụng.');
     });
 
-    // PLAY Sub-menu (CHƠI ONLINE / CHƠI VỚI BOT / QUAY LẠI)
+    // PLAY Sub-menu (CHƠI ONLINE / CHƠI VỚI BOT / QUAY LẠI) -> Dedicated Fixed-Size Modals!
     document.getElementById('btn-play-online')?.addEventListener('click', async () => {
-      botPanel?.classList.add('hidden');
-      onlinePanel?.classList.remove('hidden');
+      botModal?.classList.remove('show');
+      onlineModal?.classList.add('show');
       if (!this.serverHealthy) await this.checkServerHealth(false);
       await this.fetchOnlineRooms();
     });
 
     document.getElementById('btn-play-bot')?.addEventListener('click', () => {
       if (this.ws) this.leaveOnlineRoom();
-      onlinePanel?.classList.add('hidden');
-      botPanel?.classList.remove('hidden');
+      onlineModal?.classList.remove('show');
+      botModal?.classList.add('show');
     });
 
     document.getElementById('btn-close-bot-panel')?.addEventListener('click', () => {
-      botPanel?.classList.add('hidden');
+      botModal?.classList.remove('show');
     });
 
     document.getElementById('btn-launch-bot')?.addEventListener('click', () => {
-      botPanel?.classList.add('hidden');
+      botModal?.classList.remove('show');
       const oppChoice = document.getElementById('bot-opp-select')?.value || 'auto';
       this.startLocalMatch(oppChoice);
     });
 
     document.getElementById('btn-play-back')?.addEventListener('click', () => {
       if (this.ws) this.leaveOnlineRoom();
-      onlinePanel?.classList.add('hidden');
-      botPanel?.classList.add('hidden');
+      onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       playList?.classList.add('hidden');
       mainList?.classList.remove('hidden');
     });
 
     document.getElementById('btn-close-online-panel')?.addEventListener('click', () => {
       if (this.ws) this.leaveOnlineRoom();
-      onlinePanel?.classList.add('hidden');
+      onlineModal?.classList.remove('show');
     });
 
     document.getElementById('menu-server-chip')?.addEventListener('click', () => {
       this.openSettingsModal();
     });
 
-    // Synced Deck Selectors (Bot Setup + Online Panel)
-    for (const id of ['deck-select', 'online-deck-select']) {
+    // Synced Deck Selectors (Bot Setup + Online Lobby + Online Waiting Room)
+    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
       document.getElementById(id)?.addEventListener('change', (e) => {
         this.selectedDeckId = e.target.value;
         localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
-        for (const otherId of ['deck-select', 'online-deck-select']) {
+        for (const otherId of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
           const other = document.getElementById(otherId);
           if (other && other.value !== this.selectedDeckId) other.value = this.selectedDeckId;
         }
         this.updateLobbyDeckMeta();
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-          this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
+          const d = this.getSelectedDeck();
+          this.sendWs({ type: 'setDeck', deck: d.cards, deckName: d.name });
         }
       });
     }
+
+    // Room Privacy toggle (Public / Private)
+    document.querySelectorAll('#create-room-visibility .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.createRoomPrivate = btn.dataset.private === 'true';
+        document.querySelectorAll('#create-room-visibility .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+    });
+
+    // Room search filter
+    document.getElementById('room-search-input')?.addEventListener('input', () => this.renderOnlineRoomList());
 
     // Settings Modal
     document.querySelectorAll('#settings-bot-speed .seg-btn').forEach((btn) => {
@@ -362,19 +407,39 @@ class VobacaApp {
       await this.checkServerHealth(true);
     });
 
-    // Online rooms
+    // Pro Online Rooms & Waiting Room Controls
     document.getElementById('btn-create-room')?.addEventListener('click', () => this.createOnlineRoom());
     document.getElementById('btn-refresh-rooms')?.addEventListener('click', () => this.fetchOnlineRooms());
     document.getElementById('btn-join-by-code')?.addEventListener('click', () => {
       const code = document.getElementById('join-room-code-input').value.trim().toUpperCase();
+      const pass = document.getElementById('join-room-pass-input')?.value.trim() || '';
       if (!code) return this.toast('Nhập mã phòng 6 ký tự', true);
-      this.joinOnlineRoom(code);
+      this.joinOnlineRoom(code, pass);
     });
     document.getElementById('btn-copy-room-code')?.addEventListener('click', () => {
       if (this.roomId) { navigator.clipboard?.writeText(this.roomId); this.toast(`Đã sao chép mã ${this.roomId}`); }
     });
+    document.getElementById('btn-toggle-ready')?.addEventListener('click', () => {
+      this.myReady = !this.myReady;
+      this.sendWs({ type: 'setReady', ready: this.myReady });
+    });
+    document.getElementById('btn-kick-p2')?.addEventListener('click', () => {
+      this.sendWs({ type: 'kickGuest' });
+    });
+    const sendLobbyChat = () => {
+      const inp = document.getElementById('lobby-chat-input');
+      const txt = inp?.value.trim();
+      if (!txt) return;
+      this.sendWs({ type: 'chat', text: txt });
+      inp.value = '';
+    };
+    document.getElementById('btn-lobby-chat-send')?.addEventListener('click', sendLobbyChat);
+    document.getElementById('lobby-chat-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendLobbyChat();
+    });
     document.getElementById('btn-start-match')?.addEventListener('click', () => {
-      this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
+      const d = this.getSelectedDeck();
+      this.sendWs({ type: 'setDeck', deck: d.cards, deckName: d.name });
       this.sendWs({ type: 'startGame', rulesMode: 'auto' });
     });
     document.getElementById('btn-leave-room')?.addEventListener('click', () => this.leaveOnlineRoom());
@@ -420,79 +485,124 @@ class VobacaApp {
 
   async createOnlineRoom() {
     if (!this.ensureServerConfigured()) return;
+    const roomName = document.getElementById('create-room-name-input')?.value.trim() || `Phòng của ${this.playerName}`;
+    const password = document.getElementById('create-room-pass-input')?.value.trim() || '';
     try {
       const res = await fetch(`${this.serverUrl}/api/rooms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hostName: this.playerName }),
+        body: JSON.stringify({
+          hostName: this.playerName,
+          roomName,
+          isPrivate: this.createRoomPrivate,
+          password,
+        }),
       });
       const data = await res.json();
       if (!data.ok || !data.roomId) throw new Error(data.error || 'Lỗi tạo phòng');
-      this.connectRoomWebSocket(data.roomId);
+      this.connectRoomWebSocket(data.roomId, password);
     } catch (err) {
       this.toast('Không tạo được phòng online: ' + err.message, true);
     }
   }
 
-  async toggleOnlineRoomList() {
-    if (!this.ensureServerConfigured()) return;
-    const sec = document.getElementById('room-list-section');
-    sec.classList.toggle('hidden');
-    if (!sec.classList.contains('hidden')) await this.fetchOnlineRooms();
-  }
-
   async fetchOnlineRooms() {
     const listEl = document.getElementById('room-list');
-    listEl.innerHTML = '<div class="room-list-empty">Đang tải...</div>';
+    if (listEl) listEl.innerHTML = '<div class="room-list-empty">Đang tải danh sách phòng...</div>';
     try {
       const res = await fetch(`${this.serverUrl}/api/rooms`);
       const data = await res.json();
-      const rooms = data.rooms || [];
-      if (rooms.length === 0) {
-        listEl.innerHTML = '<div class="room-list-empty">Hiện chưa có phòng nào đang chờ.</div>';
-        return;
-      }
-      listEl.innerHTML = '';
-      for (const r of rooms) {
-        const row = document.createElement('div');
-        row.className = 'room-list-item';
-        row.innerHTML = `
-          <div><strong>${r.hostName}</strong> <span style="color:var(--ink-muted)">#${r.roomId}</span></div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span style="color:var(--ink-secondary);font-size:0.78rem;">${r.playerCount}/2</span>
-            <button class="btn btn-primary btn-sm">Vào</button>
-          </div>
-        `;
-        row.querySelector('button').addEventListener('click', () => this.joinOnlineRoom(r.roomId));
-        listEl.appendChild(row);
-      }
+      this.cachedOnlineRooms = data.rooms || [];
+      this.renderOnlineRoomList();
     } catch {
-      listEl.innerHTML = '<div class="room-list-empty">Lỗi kết nối server Cloudflare.</div>';
+      this.cachedOnlineRooms = [];
+      if (listEl) listEl.innerHTML = '<div class="room-list-empty">Lỗi kết nối server Cloudflare.</div>';
     }
   }
 
-  joinOnlineRoom(roomId) {
-    if (!this.ensureServerConfigured()) return;
-    this.connectRoomWebSocket(roomId);
+  renderOnlineRoomList() {
+    const listEl = document.getElementById('room-list');
+    if (!listEl) return;
+    const q = (document.getElementById('room-search-input')?.value || '').trim().toLowerCase();
+    const rooms = (this.cachedOnlineRooms || []).filter((r) => {
+      if (!q) return true;
+      return `${r.roomName || ''} ${r.hostName || ''} ${r.roomId || ''}`.toLowerCase().includes(q);
+    });
+    if (rooms.length === 0) {
+      listEl.innerHTML = '<div class="room-list-empty">Hiện chưa có phòng công khai nào đang chờ.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const r of rooms) {
+      const row = document.createElement('div');
+      row.className = 'room-list-item';
+      row.innerHTML = `
+        <div class="room-item-info">
+          <div class="room-item-title">
+            <span>${this.escapeHtml(r.roomName || `Phòng của ${r.hostName}`)}</span>
+            ${r.hasPassword ? '<span class="room-lock-tag">MẬT KHẨU</span>' : ''}
+          </div>
+          <div class="room-item-sub">Chủ phòng: ${this.escapeHtml(r.hostName)} · #${this.escapeHtml(r.roomId)}</div>
+        </div>
+        <div class="room-item-actions">
+          <span class="room-count-pill">${r.playerCount}/2</span>
+          <button type="button" class="btn btn-primary btn-sm">Vào phòng</button>
+        </div>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        let pass = document.getElementById('join-room-pass-input')?.value.trim() || '';
+        if (r.hasPassword && !pass) {
+          pass = window.prompt(`Phòng "${r.roomName}" yêu cầu mật khẩu:`) || '';
+          if (!pass) return;
+        }
+        this.joinOnlineRoom(r.roomId, pass);
+      });
+      listEl.appendChild(row);
+    }
   }
 
-  connectRoomWebSocket(roomId) {
+  joinOnlineRoom(roomId, password = '') {
+    if (!this.ensureServerConfigured()) return;
+    this.connectRoomWebSocket(roomId, password);
+  }
+
+  appendLobbyChat(sender, text, isSystem = false) {
+    const box = document.getElementById('lobby-chat-messages');
+    if (!box) return;
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + (isSystem ? 'is-log' : 'is-chat');
+    div.innerHTML = isSystem
+      ? this.escapeHtml(text)
+      : `<span class="chat-author">${this.escapeHtml(sender)}:</span> ${this.escapeHtml(text)}`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  connectRoomWebSocket(roomId, password = '') {
     if (this.ws) { try { this.ws.close(); } catch {} }
     const wsBase = this.serverUrl.replace(/^http/, 'ws');
-    const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}?name=${encodeURIComponent(this.playerName)}`);
+    const qp = new URLSearchParams({ name: this.playerName });
+    if (password) qp.set('password', password);
+    const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}?${qp.toString()}`);
     this.ws = ws;
     this.roomId = roomId;
     this.playMode = 'online';
+    this.myReady = false;
+
+    const chatBox = document.getElementById('lobby-chat-messages');
+    if (chatBox) chatBox.innerHTML = '';
 
     ws.addEventListener('open', () => {
-      this.sendWs({ type: 'setDeck', deck: this.getSelectedDeck().cards });
-      document.getElementById('online-lobby-body')?.classList.add('hidden');
-      document.getElementById('waiting-room')?.classList.remove('hidden');
-      document.getElementById('waiting-room-code').textContent = roomId;
+      const d = this.getSelectedDeck();
+      this.sendWs({ type: 'setDeck', deck: d.cards, deckName: d.name });
     });
 
     ws.addEventListener('message', (ev) => {
       try { this.handleWsMessage(JSON.parse(ev.data)); } catch {}
+    });
+
+    ws.addEventListener('close', () => {
+      if (this.ws === ws) this.ws = null;
     });
   }
 
@@ -503,18 +613,39 @@ class VobacaApp {
   handleWsMessage(msg) {
     if (msg.type === 'welcome') {
       this.myPlayer = msg.playerNumber;
-      this.updateWaitingRoomUI(msg.players);
+      this.myReady = msg.playerNumber === 1;
+      document.getElementById('online-lobby-body')?.classList.add('hidden');
+      document.getElementById('waiting-room')?.classList.remove('hidden');
+      const titleEl = document.getElementById('online-modal-title');
+      if (titleEl) titleEl.textContent = `PHÒNG CHỜ #${msg.roomId || this.roomId}`;
+      document.getElementById('waiting-room-code').textContent = msg.roomId || this.roomId;
+      this.updateWaitingRoomUI(msg);
     } else if (msg.type === 'roomUpdate') {
-      this.updateWaitingRoomUI(msg.players);
+      this.updateWaitingRoomUI(msg);
+    } else if (msg.type === 'lobbySystem') {
+      this.appendLobbyChat('', msg.text, true);
+    } else if (msg.type === 'kicked' || msg.type === 'roomClosed') {
+      this.toast(msg.message || 'Phòng đã đóng.', true);
+      this.leaveOnlineRoom();
     } else if (msg.type === 'autoMatchInit') {
+      document.getElementById('online-modal')?.classList.remove('show');
       if (this.myPlayer === 1) {
         const d1 = msg.playerDecks?.[1] || this.getSelectedDeck().cards;
         const d2 = msg.playerDecks?.[2] || STARTER_DECKS[1].cards;
-        this.state = this.engine.createMatch(d1, d2, msg.playerNames, 1, { mulligan: true });
+        const guesser = msg.coinGuesser === 2 ? 2 : 1;
+        this.state = this.engine.createMatch(d1, d2, msg.playerNames, guesser, {
+          mulligan: true,
+          coinToss: true,
+          coinGuesser: guesser,
+        });
         this.playerNames = msg.playerNames;
         this.lastLogCount = 0;
         this.courtPeeked = false;
         this.activeOverlayKey = null;
+        this.prevRenderSnap = null;
+        this.lastShownBannerId = null;
+        this.lastShownCoinTossId = null;
+        this.coinFlipHoldUntil = 0;
         document.getElementById('chat-messages').innerHTML = '';
         this.sendWs({ type: 'syncFullState', state: this.state });
         this.openGameScreen(`ONLINE #${this.roomId}`);
@@ -527,37 +658,84 @@ class VobacaApp {
         this.renderBoard();
       }
     } else if (msg.type === 'fullStateSync') {
+      document.getElementById('online-modal')?.classList.remove('show');
       this.state = msg.state;
       this.playerNames = msg.state.playerNames || this.playerNames;
       this.openGameScreen(`ONLINE #${this.roomId}`);
       this.renderBoard();
     } else if (msg.type === 'chat') {
-      this.appendChat(msg.sender, msg.text, 'chat');
+      if (!document.getElementById('game-screen')?.classList.contains('hidden')) {
+        this.appendChat(msg.sender, msg.text, 'chat');
+      } else {
+        this.appendLobbyChat(msg.sender, msg.text, false);
+      }
     } else if (msg.type === 'log') {
       this.appendChat('Log', msg.text, 'log');
     } else if (msg.type === 'error') {
       this.toast(msg.message, true);
+      if (msg.code === 'WRONG_PASSWORD') this.leaveOnlineRoom();
     }
   }
 
-  updateWaitingRoomUI(players) {
-    const p1 = players?.[1];
-    const p2 = players?.[2];
+  updateWaitingRoomUI(snap) {
+    const players = snap.players || {};
+    const deckNames = snap.deckNames || {};
+    const ready = snap.ready || { 1: true, 2: false };
+    const p1 = players[1];
+    const p2 = players[2];
+
+    const nameEl = document.getElementById('waiting-room-name');
+    if (nameEl && snap.roomName) nameEl.textContent = snap.roomName;
+    const visEl = document.getElementById('waiting-room-vis');
+    if (visEl) {
+      visEl.textContent = snap.isPrivate ? 'RIÊNG TƯ' : 'CÔNG KHAI';
+      visEl.classList.toggle('is-private', Boolean(snap.isPrivate));
+    }
+    document.getElementById('waiting-room-lock')?.classList.toggle('hidden', !snap.hasPassword);
+
     document.getElementById('slot-p1-name').textContent = p1 || 'Đang chờ...';
     document.getElementById('slot-p2-name').textContent = p2 || 'Đang chờ đối thủ...';
-    document.getElementById('status-p1').textContent = p1 ? 'Sẵn sàng' : '';
-    document.getElementById('status-p2').textContent = p2 ? 'Sẵn sàng' : '';
-    document.getElementById('slot-p1').classList.toggle('joined', Boolean(p1));
-    document.getElementById('slot-p2').classList.toggle('joined', Boolean(p2));
-    document.getElementById('btn-start-match').disabled = !(this.myPlayer === 1 && p1 && p2);
+    document.getElementById('slot-p1-deck').textContent = p1 ? (deckNames[1] || 'Đã chọn bộ bài') : '-';
+    document.getElementById('slot-p2-deck').textContent = p2 ? (deckNames[2] || 'Đã chọn bộ bài') : '-';
+
+    const s1 = document.getElementById('status-p1');
+    const s2 = document.getElementById('status-p2');
+    if (s1) { s1.textContent = p1 ? 'CHỦ PHÒNG' : 'TRỐNG'; s1.classList.toggle('is-ready', Boolean(p1)); }
+    if (s2) {
+      s2.textContent = !p2 ? 'TRỐNG' : (ready[2] ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG');
+      s2.classList.toggle('is-ready', Boolean(p2 && ready[2]));
+    }
+
+    document.getElementById('slot-p1')?.classList.toggle('joined', Boolean(p1));
+    document.getElementById('slot-p2')?.classList.toggle('joined', Boolean(p2));
+    document.getElementById('btn-kick-p2')?.classList.toggle('hidden', !(this.myPlayer === 1 && p2));
+
+    const readyBtn = document.getElementById('btn-toggle-ready');
+    const startBtn = document.getElementById('btn-start-match');
+    if (readyBtn) {
+      readyBtn.classList.toggle('hidden', this.myPlayer !== 2);
+      this.myReady = Boolean(ready[2]);
+      readyBtn.textContent = this.myReady ? 'Hủy sẵn sàng' : 'Sẵn sàng';
+      readyBtn.className = this.myReady ? 'btn btn-ghost' : 'btn btn-primary';
+    }
+    if (startBtn) {
+      startBtn.classList.toggle('hidden', this.myPlayer !== 1);
+      startBtn.disabled = !(this.myPlayer === 1 && p1 && p2 && ready[2]);
+    }
   }
 
   leaveOnlineRoom() {
     if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; }
     this.roomId = null;
     this.state = null;
+    this.myReady = false;
+    const titleEl = document.getElementById('online-modal-title');
+    if (titleEl) titleEl.textContent = 'PHÒNG ĐẤU ONLINE';
     document.getElementById('waiting-room')?.classList.add('hidden');
     document.getElementById('online-lobby-body')?.classList.remove('hidden');
+    if (document.getElementById('online-modal')?.classList.contains('show')) {
+      this.fetchOnlineRooms();
+    }
   }
 
   // =========================================================================
@@ -577,11 +755,18 @@ class VobacaApp {
     const p2Name = `Bot (${p2Preset.name.split(' ')[1]})`;
 
     this.playerNames = { 1: this.playerName, 2: p2Name };
-    this.state = this.engine.createMatch(p1Deck, p2Preset.cards, this.playerNames, 1, { mulligan: true });
+    this.state = this.engine.createMatch(p1Deck, p2Preset.cards, this.playerNames, 1, {
+      mulligan: true,
+      coinToss: true,
+      coinGuesser: 1,
+    });
     this.lastLogCount = 0;
     this.courtPeeked = false;
     this.activeOverlayKey = null;
     this.prevRenderSnap = null;
+    this.lastShownBannerId = null;
+    this.lastShownCoinTossId = null;
+    this.coinFlipHoldUntil = 0;
     this.justEnteredCardIds.clear();
     this.justDrawnCardIds.clear();
     this.clearVfxStage();
@@ -815,6 +1000,61 @@ class VobacaApp {
       this.sfx.playPhaseChime();
       this.showPhaseBanner(titleMap[after.phase] || PHASE_VI[after.phase], ownerLabel, Math.round(520 * speedScale));
     }
+  }
+
+  showOpeningCoinFlip(coin) {
+    const stage = document.getElementById('vfx-stage');
+    if (!stage || !coin) return;
+    stage.querySelectorAll('.vfx-coin-overlay').forEach((n) => n.remove());
+    if (this.coinFlipTimer) clearTimeout(this.coinFlipTimer);
+
+    const isTails = coin.result === 'tails';
+    const resLabel = isTails ? 'SẤP' : 'NGỬA';
+    const winnerName = this.playerNames[coin.winner] || `P${coin.winner}`;
+    const el = document.createElement('div');
+    el.className = 'vfx-coin-overlay';
+    el.innerHTML = `
+      <div class="vfx-coin-disc${isTails ? ' is-tails' : ''}">
+        <div class="vfx-coin-face front"><strong>NGỬA</strong><small>HEADS</small></div>
+        <div class="vfx-coin-face back"><strong>SẤP</strong><small>TAILS</small></div>
+      </div>
+      <div class="vfx-coin-verdict">${resLabel} · ${this.escapeHtml(winnerName)} ĐI TRƯỚC!</div>
+    `;
+    stage.appendChild(el);
+    this.sfx.playSkillTrigger();
+
+    this.coinFlipHoldUntil = Date.now() + 1650;
+    this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, 1700);
+    this.coinFlipTimer = setTimeout(() => {
+      el.remove();
+      this.coinFlipHoldUntil = 0;
+      if (this.state) this.renderCenterAndBottomPrompt();
+    }, 1650);
+  }
+
+  showSkillCutInBanner(banner) {
+    const stage = document.getElementById('vfx-stage');
+    if (!stage || !banner?.cardName) return;
+    stage.querySelectorAll('.vfx-skill-cutin').forEach((n) => n.remove());
+
+    const isMine = banner.player === this.perspectivePlayer(1);
+    const isEvent = banner.cardType === 'event';
+    const el = document.createElement('div');
+    el.className = `vfx-skill-cutin ${isMine ? 'dir-ltr' : 'dir-rtl'}${isEvent ? ' is-event' : ''}`;
+    el.innerHTML = `
+      <div class="vfx-cutin-art">
+        ${banner.artwork ? `<img src="${banner.artwork}" alt="">` : ''}
+      </div>
+      <div class="vfx-cutin-text">
+        <span class="vfx-cutin-name">${this.escapeHtml(banner.cardName)}</span>
+      </div>
+    `;
+    stage.appendChild(el);
+    this.sfx.playSkillTrigger();
+    if (!isMine) {
+      this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, 750);
+    }
+    setTimeout(() => { el.remove(); }, 1850);
   }
 
   clearVfxStage() {
@@ -1126,6 +1366,11 @@ class VobacaApp {
         if (this.zoneInspectState) this.closeZoneInspect();
         document.getElementById('deck-builder-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
+        document.getElementById('bot-setup-modal')?.classList.remove('show');
+        if (document.getElementById('online-modal')?.classList.contains('show')) {
+          if (this.ws) this.leaveOnlineRoom();
+          document.getElementById('online-modal')?.classList.remove('show');
+        }
       }
     });
 
@@ -1384,16 +1629,9 @@ class VobacaApp {
     }
 
     const canDragHand = source === 'hand' && this.canLocalUserControl(actualPlayer);
-    const canRecallCourt = source === 'board'
-      && this.canLocalUserControl(actualPlayer)
-      && this.engine?.isCardRecallable(this.state, actualPlayer, card.uniqueId);
 
     if (canDragHand) {
       el.addEventListener('pointerdown', (e) => this.startPointerDrag(e, card, actualPlayer, legalAction, el, 'hand'));
-    } else if (canRecallCourt) {
-      el.classList.add('card-recallable');
-      el.title = 'Kéo xuống tay để hoàn tác lá này trước khi chốt pha';
-      el.addEventListener('pointerdown', (e) => this.startPointerDrag(e, card, actualPlayer, null, el, 'court-recall'));
     }
 
     if (legalAction) {
@@ -1437,6 +1675,16 @@ class VobacaApp {
     if (topSetEl) topSetEl.innerHTML = `SET <strong>${setNum}</strong>`;
     const turnSub = document.getElementById('log-turn-sub');
     if (turnSub) turnSub.textContent = `Lượt ${s.turnNumber || 1}`;
+
+    if (s.lastCoinToss && s.lastCoinToss.id !== this.lastShownCoinTossId) {
+      this.lastShownCoinTossId = s.lastCoinToss.id;
+      this.showOpeningCoinFlip(s.lastCoinToss);
+    }
+
+    if (s.lastSkillBanner && s.lastSkillBanner.id !== this.lastShownBannerId) {
+      this.lastShownBannerId = s.lastSkillBanner.id;
+      this.showSkillCutInBanner(s.lastSkillBanner);
+    }
 
     document.getElementById('p1-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p1Actual);
     document.getElementById('p2-serve-right')?.classList.toggle('hidden', s.servingPlayer !== p2Actual);
@@ -1629,17 +1877,20 @@ class VobacaApp {
 
     if (s.winner) {
       this.hideCourtOverlay();
-      promptBody.innerHTML = `<span class="bottom-prompt-main">${this.escapeHtml(this.playerNames[s.winner])} CHIẾN THẮNG (${s.sets[1]} - ${s.sets[2]})!</span>`;
-      const rematchBtn = document.createElement('button');
-      rematchBtn.className = 'btn btn-primary btn-sm';
-      rematchBtn.textContent = 'Đấu ván mới';
-      rematchBtn.addEventListener('click', () => this.startLocalMatch(this.playMode));
-      controlsEl.appendChild(rematchBtn);
+      promptBody.innerHTML = `<span class="bottom-prompt-main">Trận đấu đã kết thúc.</span>`;
+      this.showMatchResultModal(s);
       return;
+    } else {
+      document.getElementById('match-result-modal')?.classList.remove('show');
     }
 
     const prompt = s.pendingPrompt;
     if (prompt) {
+      if (this.coinFlipHoldUntil > Date.now()) {
+        this.hideCourtOverlay();
+        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang tung đồng xu chọn quyền giao bóng...</span>`;
+        return;
+      }
       if (!this.canLocalUserControl(prompt.player)) {
         if (this.zoneInspectState) this.renderZoneInspectOverlay();
         else this.hideCourtOverlay();
@@ -1730,6 +1981,49 @@ class VobacaApp {
   resetLostConfirm() {
     this.lostConfirmArmed = false;
     if (this.lostArmTimer) { clearTimeout(this.lostArmTimer); this.lostArmTimer = null; }
+  }
+
+  showMatchResultModal(s) {
+    const modal = document.getElementById('match-result-modal');
+    if (!modal || !s?.winner) return;
+    const isVictory = s.winner === this.myPlayer;
+    const titleEl = document.getElementById('match-result-title');
+    const winEl = document.getElementById('match-result-winner');
+    const p1Actual = this.perspectivePlayer(1);
+    const p2Actual = this.perspectivePlayer(2);
+
+    modal.querySelector('.match-result-dialog')?.classList.toggle('is-defeat', !isVictory);
+    if (titleEl) titleEl.textContent = isVictory ? 'CHIẾN THẮNG!' : 'THẤT BẠI';
+    if (winEl) {
+      winEl.textContent = isVictory
+        ? `${this.playerNames[s.winner]} đã giành chiến thắng chung cuộc!`
+        : `${this.playerNames[s.winner]} đã giành chiến thắng trận đấu này.`;
+    }
+    const p1Name = document.getElementById('match-result-p1-name');
+    const p2Name = document.getElementById('match-result-p2-name');
+    const p1Sets = document.getElementById('match-result-p1-sets');
+    const p2Sets = document.getElementById('match-result-p2-sets');
+    if (p1Name) p1Name.textContent = this.playerNames[p1Actual] || 'BẠN';
+    if (p2Name) p2Name.textContent = this.playerNames[p2Actual] || 'ĐỐI THỦ';
+    if (p1Sets) { p1Sets.textContent = s.sets[p1Actual] ?? 0; p1Sets.classList.toggle('is-winner', s.winner === p1Actual); }
+    if (p2Sets) { p2Sets.textContent = s.sets[p2Actual] ?? 0; p2Sets.classList.toggle('is-winner', s.winner === p2Actual); }
+
+    const rematchBtn = document.getElementById('btn-result-rematch');
+    if (rematchBtn) {
+      rematchBtn.classList.toggle('hidden', this.playMode === 'online');
+      rematchBtn.onclick = () => {
+        modal.classList.remove('show');
+        this.startLocalMatch(this.playMode);
+      };
+    }
+    const menuBtn = document.getElementById('btn-result-menu');
+    if (menuBtn) {
+      menuBtn.onclick = () => {
+        modal.classList.remove('show');
+        this.exitToLobby();
+      };
+    }
+    modal.classList.add('show');
   }
 
   hideCourtOverlay() {
@@ -1979,14 +2273,18 @@ class VobacaApp {
 
     if (prompt.kind === 'choice') {
       const rType = prompt.onResolve?.type;
-      titleEl.textContent = rType === 'duo_name'
-        ? 'CHỌN TÊN CẶP ĐÔI'
-        : rType === 'choose_param'
-          ? 'CHỌN CHỈ SỐ TĂNG'
-          : rType === 'choose_branch'
-            ? 'CHỌN HIỆU ỨNG'
-            : 'CHỌN LỰA';
-      subEl.innerHTML = `<span class="sub-accent">${this.escapeHtml(prompt.cardName || '')}</span>`;
+      titleEl.textContent = rType === 'opening_coin_toss'
+        ? 'TUNG ĐỒNG XU'
+        : rType === 'duo_name'
+          ? 'CHỌN TÊN CẶP ĐÔI'
+          : rType === 'choose_param'
+            ? 'CHỌN CHỈ SỐ TĂNG'
+            : rType === 'choose_branch'
+              ? 'CHỌN HIỆU ỨNG'
+              : 'CHỌN LỰA';
+      subEl.innerHTML = rType === 'opening_coin_toss'
+        ? `<span class="sub-accent">QUYẾT ĐỊNH QUYỀN GIAO BÓNG TRƯỚC</span>`
+        : `<span class="sub-accent">${this.escapeHtml(prompt.cardName || '')}</span>`;
 
       if (prompt.text) {
         const desc = document.createElement('div');

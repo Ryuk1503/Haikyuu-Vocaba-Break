@@ -178,6 +178,10 @@ export function chooseBotAction(engine, state, botPlayer) {
         return { type: 'resolvePrompt', choice: (match || validOpts[0]).id };
       }
 
+      if (rType === 'opening_coin_toss') {
+        return { type: 'resolvePrompt', choice: Math.random() < 0.5 ? 'heads' : 'tails' };
+      }
+
       // Choose branch -> prefer set_stat (e.g. Receive = 7) or bigger buff or debuff
       if (rType === 'choose_branch') {
         const best = validOpts.find((o) => /thành 7|đặt điểm|bị -2|\+2/i.test(o.desc || '')) || validOpts[0];

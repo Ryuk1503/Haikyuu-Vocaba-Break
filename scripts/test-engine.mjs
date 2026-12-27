@@ -115,19 +115,11 @@ if (engine.getAvailableGuts(blkState, 1, 'self', 'block-left').length !== 1) {
 }
 console.log('PASS: Block Area rules (max 3, Side Blockers -> Drop, Center Blocker -> shared Block Guts cluster, return 0) passed!');
 
-// Unit Test 3: Interval preserves Guts & Court chars + Recall played card before confirm + Always-show Deck Peek
+// Unit Test 3: Interval preserves Guts & Court chars + Always-show Deck Peek + Instant Event execution (no skill_confirm)
 const intState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
 const cServe1 = mkChar('s1', 'Server A', 1);
 const cServe2 = mkChar('s2', 'Server B', 1);
 intState.hands[1] = [cServe1, cServe2];
-engine.applyAction(intState, { type: 'playCard', cardUniqueId: 's1' });
-// Test Recall back to hand BEFORE confirming phase!
-if (!engine.isCardRecallable(intState, 1, 's1')) throw new Error('Newly played serve card should be recallable!');
-engine.applyAction(intState, { type: 'recallCard', cardUniqueId: 's1' });
-if (intState.zones[1].serve !== null || !intState.hands[1].some((c) => c.uniqueId === 's1')) {
-  throw new Error('Recall did not move card back to hand!');
-}
-// Re-play s1, confirm, then play s2 on top to build 1 Serve Guts, then Declare Lost -> Interval MUST preserve Guts!
 engine.applyAction(intState, { type: 'playCard', cardUniqueId: 's1' });
 intState.zones[1].serve = cServe2;
 intState.guts[1].serve.push(cServe1);
@@ -211,7 +203,16 @@ engine.applyAction(bState, { type: 'playCard', cardUniqueId: 'bok-2' });
 if (bState.pendingPrompt !== null || engine.getCardStat(bState, 1, bState.zones[1].attack, 'attack', 'attack') !== 0) {
   throw new Error('Bokuto should NOT trigger when Guts becomes 4 (even) after entering!');
 }
-console.log('PASS: Recall, Interval Guts, Always-Show Peek, Disabled Branch, [Stuffed (5)], Bokuto Odd-Guts (post-enter), and Official Event Free-Step Timing passed!');
+// Test 6: Opening Coin Toss (Sấp/Ngửa) -> Winner serves first & enters Mulligan
+const coinState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: true, coinToss: true, coinGuesser: 1 });
+if (coinState.phase !== 'coin_toss' || coinState.pendingPrompt?.mode !== 'coin_toss' || coinState.pendingPrompt.player !== 1) {
+  throw new Error('Opening coin toss prompt did not initialize!');
+}
+engine.applyAction(coinState, { type: 'resolvePrompt', choice: 'heads' });
+if (!coinState.lastCoinToss || coinState.servingPlayer !== coinState.lastCoinToss.winner || coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== coinState.lastCoinToss.winner) {
+  throw new Error('Opening coin toss did not set winner & advance to mulligan!');
+}
+console.log('PASS: Recall-removed, Interval Guts, Always-Show Peek, Disabled Branch, [Stuffed (5)], Bokuto Odd-Guts, Event Timing, and Opening Coin Toss passed!');
 
 // Stress Test: 30 full Bot-vs-Bot matches
 const decks = [

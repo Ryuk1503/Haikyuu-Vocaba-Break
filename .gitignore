@@ -10,3 +10,4 @@ src-tauri/target/
 cloudflare-worker/node_modules/
 cloudflare-worker/.wrangler/
 .work/
+*.exe

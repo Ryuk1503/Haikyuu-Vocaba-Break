@@ -1,12 +1,13 @@
 /**
  * HAIKYU!! VOBACA!! BREAK — Free-Tier Cloudflare Workers + SQLite Durable Objects Backend
- * Auto-Skill Online Multiplayer using WebSocket Hibernation API (0 idle compute cost).
+ * Pro Online Lobby & Waiting Room (Room Name, Public/Private, Password, Deck Sync, Ready Toggle,
+ * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
@@ -31,7 +32,7 @@ export default {
     }
     const url = new URL(request.url);
     if (url.pathname === '/api/health') {
-      return jsonResponse({ ok: true, engine: 'haikyuu-vobaca-break-cf-free' });
+      return jsonResponse({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v2' });
     }
     if (url.pathname === '/api/rooms') {
       const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));
@@ -43,7 +44,7 @@ export default {
       const roomStub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
       return roomStub.fetch(request);
     }
-    return jsonResponse({ ok: true, message: 'HAIKYU!! VOBACA!! BREAK Cloudflare Worker is live.' });
+    return jsonResponse({ ok: true, message: 'HAIKYU!! VOBACA!! BREAK Cloudflare Worker v2 is live.' });
   },
 };
 
@@ -52,9 +53,18 @@ export class LobbyDO extends DurableObject {
     const url = new URL(request.url);
     const rooms = (await this.ctx.storage.get('rooms')) || {};
     const now = Date.now();
+
+    // Clear all rooms endpoint (DELETE /api/rooms or POST /api/rooms?action=clearAll)
+    if (request.method === 'DELETE' || url.searchParams.get('action') === 'clearAll') {
+      const count = Object.keys(rooms).length;
+      await this.ctx.storage.put('rooms', {});
+      return jsonResponse({ ok: true, cleared: count });
+    }
+
+    // Prune stale rooms (> 30 min without activity, empty, or already started)
     let changed = false;
     for (const [id, info] of Object.entries(rooms)) {
-      if (now - info.updatedAt > 2 * 60 * 60 * 1000 || info.playerCount <= 0 || info.started) {
+      if (now - info.updatedAt > 30 * 60 * 1000 || info.playerCount <= 0 || info.started) {
         delete rooms[id];
         changed = true;
       }
@@ -63,7 +73,7 @@ export class LobbyDO extends DurableObject {
 
     if (request.method === 'GET') {
       const openRooms = Object.values(rooms)
-        .filter((r) => !r.started && r.playerCount < 2)
+        .filter((r) => !r.started && r.playerCount > 0 && r.playerCount < 2 && !r.isPrivate)
         .sort((a, b) => b.createdAt - a.createdAt);
       return jsonResponse({ ok: true, rooms: openRooms });
     }
@@ -71,13 +81,16 @@ export class LobbyDO extends DurableObject {
     if (request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       if (url.searchParams.get('internal') === 'update') {
-        const { roomId, hostName, playerCount, started } = body;
+        const { roomId, roomName, hostName, isPrivate, hasPassword, playerCount, started } = body;
         if (!playerCount || started) {
           delete rooms[roomId];
         } else {
           rooms[roomId] = {
             roomId,
+            roomName: roomName || rooms[roomId]?.roomName || `Phòng của ${hostName || 'Player 1'}`,
             hostName: hostName || rooms[roomId]?.hostName || 'Player 1',
+            isPrivate: Boolean(isPrivate),
+            hasPassword: Boolean(hasPassword),
             playerCount,
             started: Boolean(started),
             createdAt: rooms[roomId]?.createdAt || now,
@@ -87,18 +100,38 @@ export class LobbyDO extends DurableObject {
         await this.ctx.storage.put('rooms', rooms);
         return jsonResponse({ ok: true });
       }
+
+      const hostName = String(body.hostName || 'Player 1').trim().slice(0, 24) || 'Player 1';
+      const roomName = String(body.roomName || `Phòng của ${hostName}`).trim().slice(0, 36) || `Phòng của ${hostName}`;
+      const isPrivate = Boolean(body.isPrivate);
+      const password = String(body.password || '').trim().slice(0, 20);
       const roomId = randomRoomCode();
+
+      // Pre-seed room settings in GameRoomDO immediately
+      try {
+        const roomStub = this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(roomId));
+        await roomStub.fetch(`https://room.internal/init`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomId, roomName, hostName, isPrivate, password }),
+        });
+      } catch {}
+
       rooms[roomId] = {
         roomId,
-        hostName: String(body.hostName || 'Player 1').slice(0, 24),
+        roomName,
+        hostName,
+        isPrivate,
+        hasPassword: Boolean(password),
         playerCount: 1,
         started: false,
         createdAt: now,
         updatedAt: now,
       };
       await this.ctx.storage.put('rooms', rooms);
-      return jsonResponse({ ok: true, roomId });
+      return jsonResponse({ ok: true, roomId, roomName, isPrivate, hasPassword: Boolean(password) });
     }
+
     return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
   }
 }
@@ -107,14 +140,31 @@ export class GameRoomDO extends DurableObject {
   async getRoomData() {
     return (await this.ctx.storage.get('room')) || {
       roomId: '',
+      roomName: '',
+      isPrivate: false,
+      password: '',
       playerNames: { 1: null, 2: null },
+      playerDeckNames: { 1: '', 2: '' },
       playerDecks: { 1: null, 2: null },
+      playerReady: { 1: true, 2: false },
       started: false,
       autoState: null,
     };
   }
   async saveRoomData(room) {
     await this.ctx.storage.put('room', room);
+  }
+  roomSnapshot(room) {
+    return {
+      roomId: room.roomId,
+      roomName: room.roomName || `Phòng #${room.roomId}`,
+      isPrivate: Boolean(room.isPrivate),
+      hasPassword: Boolean(room.password),
+      players: room.playerNames,
+      deckNames: room.playerDeckNames || { 1: '', 2: '' },
+      ready: room.playerReady || { 1: true, 2: false },
+      started: Boolean(room.started),
+    };
   }
   async syncLobby(room) {
     try {
@@ -125,7 +175,10 @@ export class GameRoomDO extends DurableObject {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           roomId: room.roomId,
+          roomName: room.roomName,
           hostName: room.playerNames[1] || 'Player 1',
+          isPrivate: Boolean(room.isPrivate),
+          hasPassword: Boolean(room.password),
           playerCount: count,
           started: room.started,
         }),
@@ -133,12 +186,31 @@ export class GameRoomDO extends DurableObject {
     } catch {}
   }
   async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/init') {
+      const body = await request.json().catch(() => ({}));
+      const room = await this.getRoomData();
+      room.roomId = body.roomId || room.roomId;
+      room.roomName = String(body.roomName || '').slice(0, 36);
+      room.isPrivate = Boolean(body.isPrivate);
+      room.password = String(body.password || '').slice(0, 20);
+      room.playerNames = { 1: null, 2: null };
+      room.playerDeckNames = { 1: '', 2: '' };
+      room.playerDecks = { 1: null, 2: null };
+      room.playerReady = { 1: true, 2: false };
+      room.started = false;
+      room.autoState = null;
+      await this.saveRoomData(room);
+      return jsonResponse({ ok: true });
+    }
+
     if (request.headers.get('Upgrade') !== 'websocket') {
       return jsonResponse({ ok: false, error: 'Expected WebSocket upgrade' }, 426);
     }
-    const url = new URL(request.url);
+
     const roomId = url.pathname.split('/').pop().toUpperCase();
     const playerName = (url.searchParams.get('name') || 'Player').slice(0, 24);
+    const passAttempt = (url.searchParams.get('password') || '').trim();
     const room = await this.getRoomData();
     room.roomId = roomId;
 
@@ -147,7 +219,20 @@ export class GameRoomDO extends DurableObject {
     let playerNumber = null;
     if (!activePlayers.has(1)) playerNumber = 1;
     else if (!activePlayers.has(2)) playerNumber = 2;
-    if (!playerNumber) return jsonResponse({ ok: false, error: 'Phòng đã đầy (2/2)!' }, 409);
+
+    if (!playerNumber) {
+      return jsonResponse({ ok: false, error: 'Phòng đã đầy (2/2)!' }, 409);
+    }
+
+    // Validate password for joining player 2
+    if (playerNumber === 2 && room.password && passAttempt !== room.password) {
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      server.accept();
+      server.send(JSON.stringify({ type: 'error', code: 'WRONG_PASSWORD', message: 'Sai mật khẩu phòng!' }));
+      server.close(4003, 'Wrong password');
+      return new Response(null, { status: 101, webSocket: client });
+    }
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -155,11 +240,17 @@ export class GameRoomDO extends DurableObject {
     server.serializeAttachment({ playerNumber, playerName });
 
     room.playerNames[playerNumber] = playerName;
+    if (!room.roomName && playerNumber === 1) room.roomName = `Phòng của ${playerName}`;
+    if (!room.playerReady) room.playerReady = { 1: true, 2: false };
+    room.playerReady[playerNumber] = playerNumber === 1;
     await this.saveRoomData(room);
     await this.syncLobby(room);
 
-    server.send(JSON.stringify({ type: 'welcome', roomId, playerNumber, players: room.playerNames }));
-    this.broadcast({ type: 'roomUpdate', players: room.playerNames });
+    const snap = this.roomSnapshot(room);
+    server.send(JSON.stringify({ type: 'welcome', playerNumber, ...snap }));
+    this.broadcast({ type: 'roomUpdate', ...snap });
+    this.broadcast({ type: 'lobbySystem', text: `${playerName} đã vào phòng.` });
+
     if (room.started && room.autoState) {
       server.send(JSON.stringify({
         type: 'fullStateSync',
@@ -175,14 +266,46 @@ export class GameRoomDO extends DurableObject {
     const player = meta.playerNumber;
     if (!player) return;
     const room = await this.getRoomData();
+    if (!room.playerDeckNames) room.playerDeckNames = { 1: '', 2: '' };
+    if (!room.playerReady) room.playerReady = { 1: true, 2: false };
 
     if (msg.type === 'setDeck') {
       room.playerDecks[player] = msg.deck || {};
+      room.playerDeckNames[player] = String(msg.deckName || '').slice(0, 48);
       await this.saveRoomData(room);
+      this.broadcast({ type: 'roomUpdate', ...this.roomSnapshot(room) });
+    } else if (msg.type === 'setReady') {
+      if (player === 1) room.playerReady[1] = true;
+      else room.playerReady[2] = Boolean(msg.ready);
+      await this.saveRoomData(room);
+      this.broadcast({ type: 'roomUpdate', ...this.roomSnapshot(room) });
+    } else if (msg.type === 'kickGuest') {
+      if (player !== 1) return;
+      for (const sock of this.ctx.getWebSockets()) {
+        const m = sock.deserializeAttachment() || {};
+        if (m.playerNumber === 2) {
+          try {
+            sock.send(JSON.stringify({ type: 'kicked', message: 'Bạn đã bị chủ phòng mời ra khỏi phòng.' }));
+            sock.close(4001, 'Kicked by host');
+          } catch {}
+        }
+      }
+      room.playerNames[2] = null;
+      room.playerDecks[2] = null;
+      room.playerDeckNames[2] = '';
+      room.playerReady[2] = false;
+      await this.saveRoomData(room);
+      await this.syncLobby(room);
+      this.broadcast({ type: 'roomUpdate', ...this.roomSnapshot(room) });
+      this.broadcast({ type: 'lobbySystem', text: 'Chủ phòng đã mời đối thủ ra khỏi phòng.' });
     } else if (msg.type === 'startGame') {
       if (player !== 1) return;
       if (!room.playerNames[1] || !room.playerNames[2]) {
         ws.send(JSON.stringify({ type: 'error', message: 'Cần đủ 2 người chơi để bắt đầu!' }));
+        return;
+      }
+      if (!room.playerReady[2]) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Đối thủ chưa bấm Sẵn sàng!' }));
         return;
       }
       room.started = true;
@@ -193,6 +316,7 @@ export class GameRoomDO extends DurableObject {
         type: 'autoMatchInit',
         playerDecks: room.playerDecks,
         playerNames: room.playerNames,
+        coinGuesser: Math.random() < 0.5 ? 1 : 2,
       });
     } else if (msg.type === 'autoActionRelay') {
       this.broadcast({ type: 'autoActionRelay', action: msg.action, fromPlayer: player });
@@ -220,14 +344,29 @@ export class GameRoomDO extends DurableObject {
     const room = await this.getRoomData();
     if (meta.playerNumber) {
       room.playerNames[meta.playerNumber] = null;
+      if (room.playerDeckNames) room.playerDeckNames[meta.playerNumber] = '';
+      if (room.playerReady) room.playerReady[meta.playerNumber] = meta.playerNumber === 1;
       const remaining = this.ctx.getWebSockets().filter((s) => s !== ws);
-      if (remaining.length === 0) {
+      // If host leaves while waiting (not yet started), close the room cleanly!
+      if (meta.playerNumber === 1 && !room.started && remaining.length > 0) {
+        for (const s of remaining) {
+          try {
+            s.send(JSON.stringify({ type: 'roomClosed', message: 'Chủ phòng đã rời đi, phòng đã đóng.' }));
+            s.close(4002, 'Host left');
+          } catch {}
+        }
+        room.playerNames = { 1: null, 2: null };
+        room.playerDecks = { 1: null, 2: null };
+        room.playerDeckNames = { 1: '', 2: '' };
+        room.playerReady = { 1: true, 2: false };
+      } else if (remaining.length === 0) {
         room.started = false;
         room.autoState = null;
       }
       await this.saveRoomData(room);
       await this.syncLobby(room);
-      this.broadcast({ type: 'roomUpdate', players: room.playerNames });
+      this.broadcast({ type: 'roomUpdate', ...this.roomSnapshot(room) });
+      this.broadcast({ type: 'lobbySystem', text: (meta.playerName || 'Người chơi') + ' đã rời phòng.' });
       this.broadcast({ type: 'log', text: (meta.playerName || 'Người chơi') + ' đã rời phòng.' });
     }
   }

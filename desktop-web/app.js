@@ -2151,9 +2151,22 @@ class VobacaApp {
     footerEl.innerHTML = '';
 
     const maxBlk = this.engine.getMaxBlockers(s, player);
-    const kindVi = s.incoming?.type === 'serve' ? 'GIAO BÓNG' : 'ĐẬP BÓNG';
+    const isServe = s.incoming?.type === 'serve';
+    const kindVi = isServe ? 'GIAO BÓNG' : 'ĐẬP BÓNG';
     titleEl.textContent = 'LƯỢT CỦA BẠN';
-    subEl.innerHTML = `ĐIỂM CÔNG ĐỐI THỦ <span class="sub-num">${needed}</span> <span>${kindVi}</span>`;
+    subEl.innerHTML = `<span>CHỌN PHƯƠNG ÁN PHÒNG THỦ</span>`;
+
+    const powerStrip = document.createElement('div');
+    powerStrip.className = `incoming-power-strip${isServe ? ' is-serve' : ''}`;
+    powerStrip.innerHTML = `
+      <div class="incoming-power-meta">
+        <span class="incoming-power-kind">ĐỐI THỦ ${kindVi}</span>
+        <span class="incoming-power-label">ĐIỂM TẤN CÔNG</span>
+      </div>
+      <div class="incoming-power-badge">
+        <span class="incoming-power-val">${needed}</span>
+      </div>
+    `;
 
     const grid = document.createElement('div');
     grid.className = 'tactical-grid';
@@ -2173,7 +2186,7 @@ class VobacaApp {
     }));
 
     bodyEl.innerHTML = '';
-    bodyEl.appendChild(grid);
+    bodyEl.append(powerStrip, grid);
     this.applyCourtPeekState();
   }
 

@@ -1691,6 +1691,83 @@ input, textarea, select, [contenteditable] { user-select: text; }
     overflow-y: auto;
 }
 
+/* High-contrast Incoming Attack Power Scoreboard Strip inside Start-Turn Dialog */
+.incoming-power-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 14px 10px 16px;
+    margin: 0 2px 12px;
+    background: linear-gradient(90deg, rgba(198, 40, 40, 0.22) 0%, rgba(20, 23, 30, 0.94) 68%);
+    border: 1px solid rgba(255, 77, 77, 0.42);
+    border-left: 4px solid #FF4D4D;
+    border-radius: 3px;
+}
+.incoming-power-strip.is-serve {
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.18) 0%, rgba(20, 23, 30, 0.94) 68%);
+    border-color: rgba(250, 204, 21, 0.45);
+    border-left-color: #FACC15;
+}
+.incoming-power-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.incoming-power-kind {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #FF7B7B;
+    text-transform: uppercase;
+}
+.incoming-power-strip.is-serve .incoming-power-kind {
+    color: #FACC15;
+}
+.incoming-power-label {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: #F3F5F8;
+    text-transform: uppercase;
+    line-height: 1.05;
+}
+.incoming-power-badge {
+    min-width: 72px;
+    padding: 4px 18px;
+    background: #D92B2B;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 3px;
+    transform: skewX(-8deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(217, 43, 43, 0.48);
+}
+.incoming-power-strip.is-serve .incoming-power-badge {
+    background: #FACC15;
+    border-color: rgba(15, 17, 21, 0.35);
+    box-shadow: 0 4px 16px rgba(250, 204, 21, 0.36);
+}
+.incoming-power-val {
+    display: inline-block;
+    transform: skewX(8deg);
+    font-family: var(--font-display);
+    font-size: 2.55rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.95;
+    color: #FFFFFF;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.incoming-power-strip.is-serve .incoming-power-val {
+    color: #0E1014;
+    text-shadow: none;
+}
+
 /* Bold Slanted Orange Tactical Tiles (Matches BLOCK [1] / RECEIVE [2] screenshot!) */
 .tactical-grid {
     display: grid;

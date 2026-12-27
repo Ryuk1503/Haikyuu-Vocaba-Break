@@ -1619,6 +1619,10 @@ class VobacaApp {
           this.closeRareSpotlight();
           return;
         }
+        if (document.getElementById('db-import-overlay') && !document.getElementById('db-import-overlay').classList.contains('hidden')) {
+          this.closeDeckImport();
+          return;
+        }
         document.getElementById('deck-builder-modal')?.classList.remove('show');
         this.clearPackFlipTimers();
         document.getElementById('shop-modal')?.classList.remove('show');
@@ -3469,6 +3473,7 @@ class VobacaApp {
     const prevScroll = grid ? grid.scrollTop : 0;
     this.renderDeckBuilderPool();
     if (grid) grid.scrollTop = prevScroll;
+    this.renderDeckBuilderList();
     this.toast(`Đã chế tạo “${this.getDisplayName(res.card)}” (-${res.cost} Bụi)!`);
   }
 
@@ -3513,6 +3518,151 @@ class VobacaApp {
     });
     document.getElementById('btn-save-deck')?.addEventListener('click', () => this.saveCurrentBuildingDeck());
     document.getElementById('btn-delete-deck')?.addEventListener('click', () => this.deleteEditingDeck());
+    document.getElementById('btn-open-import-deck')?.addEventListener('click', () => this.openDeckImport());
+    document.getElementById('btn-db-import-confirm')?.addEventListener('click', () => {
+      const ta = document.getElementById('db-import-text');
+      this.importDeckFromText(ta ? ta.value : '');
+    });
+    document.getElementById('db-import-overlay')?.addEventListener('click', (e) => {
+      if (e.target.id === 'db-import-overlay') this.closeDeckImport();
+    });
+  }
+
+  openDeckImport() {
+    const ov = document.getElementById('db-import-overlay');
+    const ta = document.getElementById('db-import-text');
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    if (ta) {
+      ta.focus();
+      ta.select();
+    }
+  }
+
+  closeDeckImport() {
+    document.getElementById('db-import-overlay')?.classList.add('hidden');
+  }
+
+  parseDeckText(text) {
+    const normNo = (s) => String(s || '').trim().toUpperCase().replace(/-EN$/, '');
+    const byBaseNo = new Map();
+    const baseRarityRank = { C: 1, D: 2, UC: 3, R: 4, P: 5, SR: 6, UT: 7, CP: 11, DP: 12, UCP: 13, RP: 14, SRP: 15, UTP: 16, SEC: 17 };
+
+    for (const c of this.cards) {
+      const key = normNo(c.cardNo);
+      if (!byBaseNo.has(key)) byBaseNo.set(key, []);
+      byBaseNo.get(key).push(c);
+    }
+    for (const list of byBaseNo.values()) {
+      list.sort((a, b) => (baseRarityRank[a.rarity] || 99) - (baseRarityRank[b.rarity] || 99));
+    }
+
+    const deck = {};
+    let total = 0;
+    let unmatched = 0;
+    const lines = String(text || '').split(/\r?\n/);
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+
+      let qty = 0;
+      let token = '';
+      let m = line.match(/^(\d+)\s*[x×]?\s+([A-Za-z0-9-]+)$/);
+      if (m) {
+        qty = parseInt(m[1], 10);
+        token = m[2].toUpperCase();
+      } else {
+        m = line.match(/^([A-Za-z0-9-]+)\s*[x×]\s*(\d+)$/);
+        if (m) {
+          token = m[1].toUpperCase();
+          qty = parseInt(m[2], 10);
+        }
+      }
+      if (!qty || qty <= 0 || !token) {
+        unmatched += 1;
+        continue;
+      }
+
+      // Exact cardId match first (e.g. HV-P01-045-EN-RP)
+      const exact = this.cards.find((c) => c.cardId.toUpperCase() === token);
+      if (exact) {
+        deck[exact.cardId] = (deck[exact.cardId] || 0) + qty;
+        total += qty;
+        continue;
+      }
+
+      // Base cardNo match (e.g. HV-P01-045 or HV-P01-045-EN)
+      const candidates = byBaseNo.get(normNo(token));
+      if (!candidates || candidates.length === 0) {
+        unmatched += 1;
+        continue;
+      }
+
+      let rem = qty;
+      if (this.shop) {
+        // Fill from already-owned printings first so playable decks stay valid
+        for (const c of candidates) {
+          if (rem <= 0) break;
+          const owned = this.shop.getOwnedCount(c.cardId);
+          const used = deck[c.cardId] || 0;
+          const avail = Math.max(0, owned - used);
+          if (avail > 0) {
+            const take = Math.min(rem, avail);
+            deck[c.cardId] = used + take;
+            rem -= take;
+          }
+        }
+      }
+      if (rem > 0) {
+        const base = candidates[0];
+        deck[base.cardId] = (deck[base.cardId] || 0) + rem;
+      }
+      total += qty;
+    }
+
+    return { deck, total, unmatched };
+  }
+
+  importDeckFromText(text) {
+    const { deck, total, unmatched } = this.parseDeckText(text);
+    if (total <= 0) {
+      return this.toast('Không đọc được mã thẻ nào.', true);
+    }
+
+    this.buildingDeck = deck;
+    this.editingDeckId = 'new';
+    const loadSel = document.getElementById('db-load-select');
+    if (loadSel) loadSel.value = 'new';
+    const delBtn = document.getElementById('btn-delete-deck');
+    if (delBtn) delBtn.classList.add('hidden');
+    const nameInput = document.getElementById('db-deck-name');
+    if (nameInput && !nameInput.value.trim()) nameInput.value = '';
+
+    const ta = document.getElementById('db-import-text');
+    if (ta) ta.value = '';
+    this.closeDeckImport();
+
+    this.renderDeckBuilderPool();
+    this.renderDeckBuilderList();
+    this.updateDeckBuilderCounters();
+    const firstId = Object.keys(deck)[0];
+    if (firstId && this.cardMap.has(firstId)) {
+      this.renderCardScout(this.cardMap.get(firstId), 'db-preview');
+    }
+
+    let missing = 0;
+    if (this.shop) {
+      for (const [cardId, qty] of Object.entries(deck)) {
+        const owned = this.shop.getOwnedCount(cardId);
+        if (qty > owned) missing += qty - owned;
+      }
+    }
+
+    const parts = [`Đã import ${total} lá`];
+    if (missing > 0) parts.push(`thiếu ${missing} lá`);
+    if (unmatched > 0) parts.push(`bỏ qua ${unmatched} dòng`);
+    this.toast(parts.join(' · ') + '!', missing > 0);
   }
 
   openDeckBuilder() {
@@ -3618,24 +3768,35 @@ class VobacaApp {
     for (const [cardId, qty] of entries) {
       const card = this.cardMap.get(cardId);
       if (!card) continue;
+      const owned = this.shop ? this.shop.getOwnedCount(cardId) : 99;
+      const isMissing = qty > owned;
       const dispName = this.getDisplayName(card);
       const row = document.createElement('div');
-      row.className = 'deck-row-item';
+      row.className = 'deck-row-item' + (isMissing ? ' is-missing' : '');
       row.innerHTML = `
         <div class="deck-row-thumb"><img src="${card.artwork}" alt="${this.escapeHtml(dispName)}"></div>
         <div class="deck-row-info">
           <div class="deck-row-name">${this.escapeHtml(dispName)}</div>
           <div class="deck-row-meta">${card.school} · ${card.type === 'event' ? 'Sự kiện' : (card.position || 'Nhân vật')}</div>
         </div>
-        <span class="deck-row-count">×${qty}</span>
+        <span class="deck-row-count" title="${isMissing ? `Đang sở hữu ${owned}/${qty}` : ''}">×${qty}</span>
         <span class="qty-btn-group">
           <button class="qty-btn btn-minus">-</button>
           <button class="qty-btn btn-plus">+</button>
         </span>
       `;
       row.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
-      row.querySelector('.btn-minus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, -1); });
-      row.querySelector('.btn-plus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, 1); });
+      row.addEventListener('click', () => this.renderCardScout(card, 'db-preview'));
+      row.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        this.craftCardById(cardId);
+      });
+      const minusBtn = row.querySelector('.btn-minus');
+      const plusBtn = row.querySelector('.btn-plus');
+      minusBtn.addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, -1); });
+      plusBtn.addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(cardId, 1); });
+      minusBtn.addEventListener('dblclick', (e) => e.stopPropagation());
+      plusBtn.addEventListener('dblclick', (e) => e.stopPropagation());
       list.appendChild(row);
     }
   }

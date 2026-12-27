@@ -460,9 +460,18 @@
                         <input type="text" id="db-deck-name" class="text-input" placeholder="Tên deck mới...">
                     </div>
                     <div class="db-footer-right">
+                        <button type="button" class="btn btn-secondary" id="btn-open-import-deck">Import</button>
                         <button class="btn btn-danger-ghost hidden" id="btn-delete-deck">Xóa</button>
                         <button class="btn btn-ghost" id="btn-close-deck-builder">Đóng</button>
                         <button class="btn btn-primary" id="btn-save-deck">Lưu Deck</button>
+                    </div>
+                </div>
+                <div class="db-import-overlay hidden" id="db-import-overlay">
+                    <div class="db-import-dialog">
+                        <textarea id="db-import-text" class="db-import-textarea" spellcheck="false"></textarea>
+                        <div class="db-import-actions">
+                            <button type="button" class="btn btn-primary" id="btn-db-import-confirm">Import</button>
+                        </div>
                     </div>
                 </div>
             </div>

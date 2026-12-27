@@ -2905,7 +2905,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
 
 /* Deck Builder */
 .deck-builder-shell { width: min(1390px, 97vw); height: min(860px, 94vh); display: flex; gap: 12px; }
-.deck-builder-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
+.deck-builder-content { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
 .db-preview-panel { width: 316px; flex: none; }
 .deck-builder-header { padding-right: 16px; }
 .deck-builder-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; padding: 12px 14px; }
@@ -2983,6 +2983,63 @@ input, textarea, select, [contenteditable] { user-select: text; }
 
 .db-footer-left { display: flex; gap: 8px; flex: 1; max-width: 540px; }
 .db-footer-right { display: flex; gap: 8px; }
+
+.deck-row-item.is-missing { border-color: rgba(239, 68, 68, 0.35); }
+.deck-row-item.is-missing .deck-row-count { color: #F87171; }
+
+.db-import-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: rgba(6, 7, 10, 0.78);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.db-import-dialog {
+    width: min(440px, 94%);
+    background: #101217;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 2px solid var(--orange);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+.db-import-textarea {
+    width: 100%;
+    height: 260px;
+    resize: vertical;
+    background: #0B0C10;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--ink-primary);
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    padding: 10px 12px;
+    outline: none;
+}
+.db-import-textarea:focus {
+    border-color: var(--orange);
+}
+.db-import-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+.db-import-actions .btn {
+    border-radius: 0;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    padding: 8px 24px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
 
 /* Context Menus */
 .context-menu { position: fixed; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 20px 44px rgba(0,0,0,0.7); min-width: 196px; padding: 4px; z-index: 9000; }

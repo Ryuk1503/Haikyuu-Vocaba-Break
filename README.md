@@ -12,7 +12,7 @@ Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá 
 
 ### Cách 2: Tải ứng dụng Windows (`.exe`)
 - Tải trực tiếp tại trang **Releases**: **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/tag/v1.0.0**
-- Link tải nhanh (42.3 MB): **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/download/v1.0.0/Haikyuu.-.Vocaba.Break.exe**
+- Link tải nhanh (42.3 MB): **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/download/v1.0.0/Haikyuu.Vocaba.Break.exe**
 - Chạy thẳng không cần cài đặt. Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
 ---
@@ -21,7 +21,7 @@ Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá 
 
 ### 1. Mục tiêu trận đấu
 - Mỗi người chơi bắt đầu với **Bộ bài 40 lá** (tối đa 8 lá Sự kiện, không giới hạn số bản sao cùng 1 lá), **6 lá trên tay** và **2 lá Điểm số (Score)** úp mặt.
-- Đầu trận, hai bên được **Đổi bài khởi đầu (Mulligan)** 1 lần: chọn các lá muốn đổi để trả về bộ bài, xáo lại và rút đủ 6 lá (hoặc bấm giữ nguyên).
+- Đầu trận sẽ **Tung đồng xu (đoán Sấp / Ngửa)** để quyết định người giao bóng trước (đấu Bot thì bạn đoán, đấu Online chọn ngẫu nhiên 1 người đoán), sau đó hai bên **Đổi bài khởi đầu (Mulligan)** 1 lần: chọn các lá muốn đổi để trả về bộ bài, xáo lại và rút đủ 6 lá (hoặc bấm giữ nguyên).
 - Ai giành đủ **3 Set** (hoặc rút hết bài Điểm số của mình theo luật set) sẽ thắng trận.
 - Giữa các set (**Interval**), toàn bộ nhân vật trên sân và các lá **Ý chí** đều được **giữ nguyên**.
 
@@ -46,7 +46,7 @@ Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá 
 
 ### 4. Thao tác & Phím tắt
 - **Đánh bài**: kéo-thả lá bài từ tay lên khu vực tương ứng trên sân (hoặc bấm trực tiếp vào lá bài sáng viền).
-- **Kéo lại bài về tay**: trước khi bấm chốt lượt, bạn có thể kéo ngược lá nhân vật vừa đặt từ sân về lại tay để đổi nước đi (nếu chưa lật bài từ Bộ bài).
+- **Thao tác mượt**: đánh bài bằng click hoặc kéo-thả; thẻ Sự kiện kích hoạt ngay khi đánh xuống kèm hiệu ứng **Banner Cut-in** chạy ngang sân.
 - **Xem chi tiết thẻ**: rê chuột vào bất kỳ lá nào trên tay, trên sân, trong Ý chí, Khu bỏ bài hoặc hộp thoại chọn bài để xem ảnh lớn và kỹ năng Việt hóa ở cột bên phải.
 - **Phím tắt**:
   - `1`: **Chốt pha** (Chốt Giao / Đỡ / Chuyền / Đập / Chặn) hoặc chọn ô số 1 trong hộp thoại giữa sân.
@@ -55,9 +55,9 @@ Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá 
   - `Esc`: Đóng bảng xem khu vực / tạm ẩn hộp thoại để nhìn sân.
 
 ### 5. Chơi Online cùng bạn bè
-1. Từ Menu chính, chọn **PLAY → CHƠI ONLINE** (ứng dụng tự kết nối sẵn máy chủ online miễn phí).
-2. **Người tạo phòng**: chọn bộ bài rồi bấm **Tạo phòng**, gửi **mã phòng** cho bạn bè.
-3. **Người vào phòng**: nhập mã phòng (hoặc chọn từ danh sách phòng đang chờ) rồi bấm **Vào phòng**.
+1. Từ Menu chính, chọn **PLAY → CHƠI ONLINE** để mở cửa sổ **Phòng đấu Online** (tự kết nối sẵn máy chủ Cloudflare miễn phí).
+2. **Người tạo phòng**: đặt tên phòng, chọn **Công khai / Riêng tư**, đặt mật khẩu (nếu muốn) rồi bấm **+ TẠO PHÒNG**, gửi **mã phòng** cho bạn bè.
+3. **Người vào phòng**: tìm phòng công khai hoặc nhập mã phòng (+ mật khẩu nếu có) để vào, đổi bộ bài nếu cần, bấm **Sẵn sàng** và trò chuyện trực tiếp trong khung chat phòng chờ trước khi chủ phòng bấm **Bắt đầu trận đấu**.
 
 ### 6. Xây dựng bộ bài (Deck Builder)
 - Vào **XÂY DỰNG BỘ BÀI** từ Menu chính để lọc thẻ theo **Set**, **Trường**, **Loại thẻ** hoặc tìm theo tên/kỹ năng.

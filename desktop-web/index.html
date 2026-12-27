@@ -22,6 +22,10 @@
                 <span class="status-dot" id="server-status-dot"></span>
                 <span id="server-status-label">Đang kết nối Server...</span>
             </div>
+            <button type="button" class="menu-status-chip menu-checkin-chip" id="menu-checkin-chip">
+                <span class="checkin-dot hidden" id="checkin-notify-dot"></span>
+                <span>ĐIỂM DANH</span>
+            </button>
             <div class="menu-status-chip">
                 <span class="menu-chip-muted">VB COIN</span>
                 <strong class="currency-coin" id="menu-coins-badge">1.500</strong>
@@ -572,6 +576,23 @@
                     <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
                     <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
                     <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7-DAY DAILY CHECK-IN MODAL (Fixed unified 820x540 Menu Window) -->
+    <div class="modal" id="checkin-modal">
+        <div class="modal-content menu-modal-window">
+            <div class="panel-ribbon-head">
+                <span class="panel-ribbon-title">ĐIỂM DANH 7 NGÀY</span>
+                <button type="button" class="panel-close-btn" id="btn-close-checkin">Đóng</button>
+            </div>
+            <div class="panel-ribbon-body menu-modal-body-fill checkin-body">
+                <div class="checkin-grid" id="checkin-grid"></div>
+                <div class="checkin-footer">
+                    <span class="checkin-status" id="checkin-status-text">0 / 7 ngày</span>
+                    <button type="button" class="btn btn-primary" id="btn-claim-checkin">NHẬN NGÀY 1</button>
                 </div>
             </div>
         </div>

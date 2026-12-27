@@ -3734,3 +3734,157 @@ input, textarea, select, [contenteditable] { user-select: text; }
     color: #FFFFFF !important;
     border-color: #EF4444 !important;
 }
+
+/* 7-Day Daily Check-In (Unified Orange-Black HUD) */
+.menu-checkin-chip {
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    color: var(--orange);
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.menu-checkin-chip:hover {
+    background: var(--orange);
+    color: #090A0D;
+}
+.menu-checkin-chip:hover .checkin-dot {
+    background: #090A0D;
+    box-shadow: none;
+}
+.checkin-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 8px rgba(244, 122, 31, 0.9);
+    flex-shrink: 0;
+}
+
+.checkin-body {
+    justify-content: space-between;
+    gap: 16px;
+}
+.checkin-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+}
+.checkin-card {
+    position: relative;
+    background: #0B0C10;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.checkin-card.is-day7 {
+    grid-column: span 2;
+    background: linear-gradient(135deg, #17120D 0%, #0D0E14 65%, #16101E 100%);
+    border-color: rgba(244, 122, 31, 0.35);
+}
+.checkin-card.is-today {
+    border-color: var(--orange);
+    background: linear-gradient(180deg, rgba(244, 122, 31, 0.16) 0%, #0D0F14 100%);
+    box-shadow: 0 0 22px rgba(244, 122, 31, 0.18);
+    cursor: pointer;
+}
+.checkin-card.is-today:hover {
+    transform: translateY(-2px);
+}
+.checkin-card.is-claimed {
+    opacity: 0.48;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+.checkin-day-tag {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.08em;
+    color: var(--ink-secondary);
+}
+.checkin-card.is-today .checkin-day-tag {
+    color: var(--orange);
+}
+.checkin-state-badge {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ink-muted);
+}
+.checkin-card.is-today .checkin-state-badge {
+    background: var(--orange);
+    color: #090A0D;
+}
+.checkin-card.is-claimed .checkin-state-badge {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ADE80;
+}
+.checkin-reward-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: auto 0;
+}
+.checkin-reward-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #FFFFFF;
+}
+.checkin-card.is-coin .checkin-reward-value { color: #FACC15; }
+.checkin-card.is-dust .checkin-reward-value { color: #38BDF8; }
+.checkin-card.is-grand .checkin-reward-value {
+    font-size: 2.1rem;
+    color: var(--orange);
+}
+.checkin-reward-unit {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--ink-secondary);
+}
+.checkin-card.is-grand .checkin-reward-unit {
+    color: #C084FC;
+    font-size: 0.94rem;
+}
+.checkin-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.checkin-status {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+}

@@ -12,6 +12,23 @@ export const SHOP_STORAGE_KEY = 'vobaca_collection_profile_v1';
 export const STARTING_COINS = 1500;
 export const STARTING_DUST = 200;
 
+export const DAILY_CHECKIN_REWARDS = [
+  { day: 1, coins: 150, dust: 0, promoPack: false, primary: '+150', unit: 'VB COIN', kind: 'coin' },
+  { day: 2, coins: 0, dust: 80, promoPack: false, primary: '+80', unit: 'BỤI', kind: 'dust' },
+  { day: 3, coins: 200, dust: 0, promoPack: false, primary: '+200', unit: 'VB COIN', kind: 'coin' },
+  { day: 4, coins: 0, dust: 120, promoPack: false, primary: '+120', unit: 'BỤI', kind: 'dust' },
+  { day: 5, coins: 300, dust: 0, promoPack: false, primary: '+300', unit: 'VB COIN', kind: 'coin' },
+  { day: 6, coins: 0, dust: 200, promoPack: false, primary: '+200', unit: 'BỤI', kind: 'dust' },
+  { day: 7, coins: 500, dust: 0, promoPack: true, primary: '+500 COIN', unit: '+ 1 PROMO PACK', kind: 'grand' },
+];
+
+export function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export const RARITY_ECONOMY = {
   C: { craft: 30, dismantle: 10, tier: 0, rank: 1, label: 'Common' },
   D: { craft: 30, dismantle: 10, tier: 0, rank: 1, label: 'Starter' },
@@ -140,6 +157,7 @@ export class ShopSystem {
       collection: this.buildStarterCollection(),
       pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0 },
       stats: { packsOpened: 0, boxesOpened: 0, crafted: 0 },
+      dailyCheckIn: { streak: 0, lastClaimDate: null, cycleCount: 0 },
     };
   }
 
@@ -158,6 +176,7 @@ export class ShopSystem {
       for (const [cardId, qty] of Object.entries(def.collection)) {
         if ((mergedCol[cardId] || 0) < qty) mergedCol[cardId] = qty;
       }
+      const rawCi = parsed.dailyCheckIn || {};
       return {
         version: 1,
         coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins)) : STARTING_COINS,
@@ -165,6 +184,11 @@ export class ShopSystem {
         collection: mergedCol,
         pity: { 'HV-P01-EN': 0, 'HV-P02-EN': 0, ...(parsed.pity || {}) },
         stats: { packsOpened: 0, boxesOpened: 0, crafted: 0, ...(parsed.stats || {}) },
+        dailyCheckIn: {
+          streak: Number.isFinite(rawCi.streak) ? Math.max(0, Math.min(7, Math.floor(rawCi.streak))) : 0,
+          lastClaimDate: typeof rawCi.lastClaimDate === 'string' ? rawCi.lastClaimDate : null,
+          cycleCount: Number.isFinite(rawCi.cycleCount) ? Math.max(0, Math.floor(rawCi.cycleCount)) : 0,
+        },
       };
     } catch {
       return def;
@@ -518,5 +542,62 @@ export class ShopSystem {
     this.profile.coins += total;
     this.saveProfile();
     return { base, setBonus, total, isOnline, won, mySets };
+  }
+
+  // =========================================================================
+  // 7-DAY DAILY CHECK-IN SYSTEM (ONE-TIME 7 DAYS, NO REPEAT)
+  // =========================================================================
+  getDailyCheckInState(now = new Date()) {
+    const today = getLocalDateKey(now);
+    const ci = this.profile.dailyCheckIn || { streak: 0, lastClaimDate: null, cycleCount: 0 };
+    const claimedToday = ci.lastClaimDate === today;
+    const claimedCount = Math.max(0, Math.min(7, Number(ci.streak) || 0));
+    const completed = claimedCount >= 7;
+    const canClaim = !completed && !claimedToday;
+    const nextDay = canClaim ? claimedCount + 1 : null;
+    return {
+      today,
+      claimedToday,
+      claimedCount,
+      completed,
+      nextDay,
+      canClaim,
+      rewards: DAILY_CHECKIN_REWARDS,
+    };
+  }
+
+  claimDailyCheckIn(now = new Date()) {
+    const st = this.getDailyCheckInState(now);
+    if (st.completed) {
+      return { ok: false, error: 'Bạn đã hoàn thành toàn bộ 7 ngày điểm danh!' };
+    }
+    if (!st.canClaim || !st.nextDay) {
+      return { ok: false, error: 'Hôm nay bạn đã điểm danh rồi!' };
+    }
+    const reward = DAILY_CHECKIN_REWARDS[st.nextDay - 1];
+    if (!reward) return { ok: false, error: 'Không tìm thấy mốc thưởng.' };
+
+    if (reward.coins > 0) this.profile.coins += reward.coins;
+    if (reward.dust > 0) this.profile.dust += reward.dust;
+
+    this.profile.dailyCheckIn = {
+      streak: st.nextDay,
+      lastClaimDate: st.today,
+      cycleCount: st.nextDay >= 7 ? 1 : 0,
+    };
+    this.saveProfile();
+
+    let promoPackResult = null;
+    if (reward.promoPack) {
+      promoPackResult = this.openFreePromoPack();
+    }
+
+    return {
+      ok: true,
+      day: st.nextDay,
+      reward,
+      promoPackResult,
+      state: this.getDailyCheckInState(now),
+    };
   }
 }

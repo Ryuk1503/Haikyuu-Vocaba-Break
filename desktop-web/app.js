@@ -210,6 +210,11 @@ class VobacaApp {
       this.shop = new ShopSystem(this.cards, STARTER_DECKS);
       this.populateDeckBuilderFilters();
       this.updateCurrencyUI();
+      this.updateCheckInBadge();
+      const welcomeOpen = document.getElementById('welcome-name-modal')?.classList.contains('show');
+      if (!welcomeOpen && this.shop.getDailyCheckInState().canClaim) {
+        this.openCheckInModal();
+      }
       const infoEl = document.getElementById('lobby-info');
       if (infoEl) infoEl.textContent = `${this.cards.length} lá bài Vobaca!! Break (179 kỹ năng tự động đã Việt hóa) sẵn sàng.`;
     } catch (err) {
@@ -329,6 +334,9 @@ class VobacaApp {
       localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
       this.syncPlayerBadgeAndSpeedUI();
       document.getElementById('welcome-name-modal')?.classList.remove('show');
+      if (this.shop?.getDailyCheckInState().canClaim) {
+        this.openCheckInModal();
+      }
     };
     document.getElementById('btn-welcome-confirm')?.addEventListener('click', saveWelcomeName);
     document.getElementById('welcome-name-input')?.addEventListener('keydown', (e) => {
@@ -351,6 +359,19 @@ class VobacaApp {
 
     document.getElementById('btn-menu-shop')?.addEventListener('click', () => {
       this.openShopModal();
+    });
+
+    document.getElementById('menu-checkin-chip')?.addEventListener('click', () => {
+      this.openCheckInModal();
+    });
+    document.getElementById('btn-close-checkin')?.addEventListener('click', () => {
+      document.getElementById('checkin-modal')?.classList.remove('show');
+    });
+    document.getElementById('checkin-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'checkin-modal') document.getElementById('checkin-modal').classList.remove('show');
+    });
+    document.getElementById('btn-claim-checkin')?.addEventListener('click', () => {
+      this.handleClaimDailyCheckIn();
     });
 
     const exitMenuBtn = document.getElementById('btn-menu-exit');
@@ -660,6 +681,7 @@ class VobacaApp {
 
         this.populateLobbyDecks();
         this.updateCurrencyUI();
+        this.updateCheckInBadge();
         this.updateSoundButtonUI();
         this.syncPlayerBadgeAndSpeedUI();
         this.openSettingsModal();
@@ -1844,6 +1866,7 @@ class VobacaApp {
         document.getElementById('deck-builder-modal')?.classList.remove('show');
         this.clearPackFlipTimers();
         document.getElementById('shop-modal')?.classList.remove('show');
+        document.getElementById('checkin-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
         if (document.getElementById('online-modal')?.classList.contains('show')) {
@@ -3242,6 +3265,92 @@ class VobacaApp {
       return sess.packs[sess.currentPackIdx];
     }
     return sess.results || [];
+  }
+
+  updateCheckInBadge() {
+    const dot = document.getElementById('checkin-notify-dot');
+    if (!dot || !this.shop) return;
+    const st = this.shop.getDailyCheckInState();
+    dot.classList.toggle('hidden', !st.canClaim);
+  }
+
+  openCheckInModal() {
+    if (!this.shop) return;
+    this.renderCheckInModal();
+    document.getElementById('checkin-modal')?.classList.add('show');
+  }
+
+  renderCheckInModal() {
+    if (!this.shop) return;
+    const st = this.shop.getDailyCheckInState();
+    const grid = document.getElementById('checkin-grid');
+    const statusEl = document.getElementById('checkin-status-text');
+    const claimBtn = document.getElementById('btn-claim-checkin');
+    if (!grid) return;
+
+    grid.innerHTML = '';
+    for (const item of st.rewards) {
+      const isClaimed = item.day <= st.claimedCount;
+      const isToday = st.canClaim && item.day === st.nextDay;
+      const card = document.createElement('div');
+      card.className = `checkin-card is-${item.kind}${item.day === 7 ? ' is-day7' : ''}${isClaimed ? ' is-claimed' : ''}${isToday ? ' is-today' : ''}`;
+      const badgeText = isClaimed ? 'ĐÃ NHẬN' : (isToday ? 'HÔM NAY' : `NGÀY ${item.day}`);
+      card.innerHTML = `
+        <div class="checkin-day-tag">
+          <span>NGÀY ${item.day}</span>
+          <span class="checkin-state-badge">${badgeText}</span>
+        </div>
+        <div class="checkin-reward-main">
+          <div class="checkin-reward-value">${item.primary}</div>
+          <div class="checkin-reward-unit">${item.unit}</div>
+        </div>
+      `;
+      if (isToday) {
+        card.addEventListener('click', () => this.handleClaimDailyCheckIn());
+      }
+      grid.appendChild(card);
+    }
+
+    if (statusEl) {
+      statusEl.textContent = st.completed
+        ? 'ĐÃ HOÀN THÀNH 7 / 7 NGÀY'
+        : (st.claimedToday
+          ? `ĐÃ ĐIỂM DANH HÔM NAY · ${st.claimedCount} / 7`
+          : `TIẾN ĐỘ ${st.claimedCount} / 7 NGÀY`);
+    }
+    if (claimBtn) {
+      claimBtn.disabled = !st.canClaim;
+      claimBtn.textContent = st.completed
+        ? 'ĐÃ HOÀN THÀNH'
+        : (st.canClaim ? `NHẬN NGÀY ${st.nextDay}` : 'ĐÃ NHẬN HÔM NAY');
+    }
+    this.updateCheckInBadge();
+  }
+
+  handleClaimDailyCheckIn() {
+    if (!this.shop) return;
+    const res = this.shop.claimDailyCheckIn();
+    if (!res.ok) return this.toast(res.error, true);
+
+    if (res.day === 7) this.sfx.playCardFlip(3);
+    else this.sfx.playCraftDust();
+
+    this.updateCurrencyUI();
+    this.renderCheckInModal();
+
+    const r = res.reward;
+    const parts = [];
+    if (r.coins > 0) parts.push(`+${r.coins.toLocaleString('vi-VN')} VB Coin`);
+    if (r.dust > 0) parts.push(`+${r.dust.toLocaleString('vi-VN')} Bụi`);
+    if (r.promoPack) parts.push('+1 Promo Pack');
+    this.toast(`Điểm danh Ngày ${res.day}: ${parts.join(' · ')}!`);
+
+    if (res.promoPackResult?.ok) {
+      document.getElementById('checkin-modal')?.classList.remove('show');
+      this.clearPackFlipTimers();
+      document.getElementById('shop-modal')?.classList.add('show');
+      this.beginPackSession(res.promoPackResult);
+    }
   }
 
   openShopModal() {

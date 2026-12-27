@@ -8,6 +8,9 @@
 import { VobacaEngine, PHASE_VI } from './engine/vobaca-engine.js';
 import { chooseBotAction } from './engine/bot-ai.js';
 import { SoundFX } from './engine/sound-fx.js';
+import { ShopSystem, SHOP_CATALOG, getRarityInfo } from './engine/shop-system.js';
+import { BOT_DECKS, BOT_TIER_META, getBotDeckById, pickRandomBotDeck } from './engine/bot-decks.js';
+import { TournamentManager, TOURNAMENT_PRIZES } from './engine/tournament.js';
 
 const DEFAULT_SERVER_URL = 'https://haikyuu-vobaca-break.dungcogion21.workers.dev';
 
@@ -74,9 +77,22 @@ class VobacaApp {
     this.serverHealthy = false;
     this.rulesMode = 'auto'; // Auto-Skill only (Sandbox removed)
 
-    // Deck Builder state
+    // Deck Builder, Shop & Tournament state
+    this.shop = null;
+    this.tournamentMgr = new TournamentManager();
+    this.activeTournament = null;
+    this.inTournamentMatch = false;
+    this.botSetupTab = 'free';
     this.buildingDeck = {};
     this.editingDeckId = 'new';
+    this.dbPreviewCard = null;
+    this.activePackSession = null;
+    this.packFlipTimers = [];
+    this.packTearDrag = null;
+    this.packSweepActive = false;
+    this.packSweepMoved = false;
+    this.rareSpotlightTimer = null;
+    this.matchRewardGranted = false;
 
     // Match state
     this.playMode = 'bot'; // 'bot' | 'online'
@@ -129,10 +145,14 @@ class VobacaApp {
     this.loadCustomDecks();
     await this.loadCardDatabase();
     this.bindLobbyEvents();
+    this.bindShopEvents();
     this.bindDeckBuilderEvents();
     this.bindGameEvents();
     this.populateLobbyDecks();
+    this.populateBotOpponentSelect();
+    this.activeTournament = this.tournamentMgr.load();
     this.syncPlayerBadgeAndSpeedUI();
+    this.updateCurrencyUI();
     this.updateServerStatusUI();
 
     // Global tactile UI click sound on every button across Main Menu, Modals & In-Game HUD
@@ -184,7 +204,9 @@ class VobacaApp {
       this.cardMap.clear();
       for (const c of this.cards) this.cardMap.set(c.cardId, c);
       this.engine = new VobacaEngine(this.cards);
+      this.shop = new ShopSystem(this.cards, STARTER_DECKS);
       this.populateDeckBuilderFilters();
+      this.updateCurrencyUI();
       const infoEl = document.getElementById('lobby-info');
       if (infoEl) infoEl.textContent = `${this.cards.length} lá bài Vobaca!! Break (179 kỹ năng tự động đã Việt hóa) sẵn sàng.`;
     } catch (err) {
@@ -229,7 +251,7 @@ class VobacaApp {
   populateLobbyDecks() {
     const decks = this.getAllDecks();
     const selectedId = this.getSelectedDeck().id;
-    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
+    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select', 'tour-deck-select']) {
       const sel = document.getElementById(id);
       if (!sel) continue;
       sel.innerHTML = '';
@@ -242,6 +264,40 @@ class VobacaApp {
       sel.value = selectedId;
     }
     this.updateLobbyDeckMeta();
+  }
+
+  populateBotOpponentSelect() {
+    const sel = document.getElementById('bot-opp-select');
+    if (!sel) return;
+    sel.innerHTML = `
+      <option value="auto">Ngẫu nhiên (16 Deck · Tất cả bậc)</option>
+      <option value="rand_C">Ngẫu nhiên · Bậc C (Khởi động)</option>
+      <option value="rand_B">Ngẫu nhiên · Bậc B (Nâng cao)</option>
+      <option value="rand_A">Ngẫu nhiên · Bậc A (Cận Meta)</option>
+      <option value="rand_S">Ngẫu nhiên · Bậc S (Boss Vô địch)</option>
+    `;
+    for (const tier of ['C', 'B', 'A', 'S']) {
+      const grp = document.createElement('optgroup');
+      grp.label = BOT_TIER_META[tier].label;
+      for (const d of BOT_DECKS.filter((x) => x.tier === tier)) {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = `[${tier}] ${d.name}`;
+        grp.appendChild(opt);
+      }
+      sel.appendChild(grp);
+    }
+    const updateStyle = () => {
+      const styleEl = document.getElementById('bot-opp-style');
+      if (!styleEl) return;
+      const val = sel.value;
+      const found = getBotDeckById(val);
+      if (found) styleEl.textContent = found.style;
+      else if (val.startsWith('rand_')) styleEl.textContent = BOT_TIER_META[val.slice(5)]?.label || '';
+      else styleEl.textContent = 'Ngẫu nhiên trong kho 16 Deck Bot';
+    };
+    sel.addEventListener('change', updateStyle);
+    updateStyle();
   }
 
   updateLobbyDeckMeta() {
@@ -290,6 +346,10 @@ class VobacaApp {
       this.openDeckBuilder();
     });
 
+    document.getElementById('btn-menu-shop')?.addEventListener('click', () => {
+      this.openShopModal();
+    });
+
     document.getElementById('btn-menu-exit')?.addEventListener('click', async () => {
       try {
         if (window.__TAURI__?.core?.invoke) {
@@ -312,7 +372,14 @@ class VobacaApp {
     document.getElementById('btn-play-bot')?.addEventListener('click', () => {
       if (this.ws) this.leaveOnlineRoom();
       onlineModal?.classList.remove('show');
+      this.setBotSetupTab(this.activeTournament && this.activeTournament.stage !== 'finished' ? 'tournament' : 'free');
       botModal?.classList.add('show');
+    });
+
+    document.querySelectorAll('#bot-mode-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setBotSetupTab(btn.dataset.botMode || 'free');
+      });
     });
 
     document.getElementById('btn-close-bot-panel')?.addEventListener('click', () => {
@@ -322,7 +389,22 @@ class VobacaApp {
     document.getElementById('btn-launch-bot')?.addEventListener('click', () => {
       botModal?.classList.remove('show');
       const oppChoice = document.getElementById('bot-opp-select')?.value || 'auto';
+      this.inTournamentMatch = false;
       this.startLocalMatch(oppChoice);
+    });
+
+    document.getElementById('btn-tour-play')?.addEventListener('click', () => {
+      this.handleTournamentPlayClick();
+    });
+
+    document.getElementById('btn-tour-reset')?.addEventListener('click', () => {
+      this.activeTournament = this.tournamentMgr.createNew(this.playerName);
+      this.renderTournamentBracket();
+      this.toast('Đã bốc thăm giải đấu 8 đội mới!');
+    });
+
+    document.getElementById('btn-tour-claim-promo')?.addEventListener('click', () => {
+      this.claimTournamentFreePromoPack();
     });
 
     document.getElementById('btn-play-back')?.addEventListener('click', () => {
@@ -342,12 +424,12 @@ class VobacaApp {
       this.openSettingsModal();
     });
 
-    // Synced Deck Selectors (Bot Setup + Online Lobby + Online Waiting Room)
-    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
+    // Synced Deck Selectors (Bot Setup + Tournament + Online Lobby + Online Waiting Room)
+    for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select', 'tour-deck-select']) {
       document.getElementById(id)?.addEventListener('change', (e) => {
         this.selectedDeckId = e.target.value;
         localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
-        for (const otherId of ['deck-select', 'online-deck-select', 'waiting-deck-select']) {
+        for (const otherId of ['deck-select', 'online-deck-select', 'waiting-deck-select', 'tour-deck-select']) {
           const other = document.getElementById(otherId);
           if (other && other.value !== this.selectedDeckId) other.value = this.selectedDeckId;
         }
@@ -651,6 +733,7 @@ class VobacaApp {
         this.lastShownCoinTossId = null;
         this.coinFlipHoldUntil = 0;
         this.lastCelebratedScoreKey = '0-0-0';
+        this.matchRewardGranted = false;
         this.clearVfxStage(true);
         document.getElementById('chat-messages').innerHTML = '';
         this.sendWs({ type: 'syncFullState', state: this.state });
@@ -751,23 +834,143 @@ class VobacaApp {
   }
 
   // =========================================================================
+  // BOT SETUP TABS & 8-TEAM KNOCKOUT TOURNAMENT UI
+  // =========================================================================
+  setBotSetupTab(mode) {
+    this.botSetupTab = mode === 'tournament' ? 'tournament' : 'free';
+    document.querySelectorAll('#bot-mode-tabs .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.botMode === this.botSetupTab);
+    });
+    document.getElementById('bot-free-view')?.classList.toggle('hidden', this.botSetupTab !== 'free');
+    document.getElementById('bot-tournament-view')?.classList.toggle('hidden', this.botSetupTab !== 'tournament');
+    if (this.botSetupTab === 'tournament') {
+      if (!this.activeTournament) {
+        this.activeTournament = this.tournamentMgr.createNew(this.playerName);
+      } else {
+        this.activeTournament.playerName = this.playerName;
+        if (this.activeTournament.qf?.[0]?.a?.isPlayer) this.activeTournament.qf[0].a.name = this.playerName;
+      }
+      this.renderTournamentBracket();
+    }
+  }
+
+  renderTournamentBracket() {
+    const wrap = document.getElementById('tour-bracket-wrap');
+    const statusEl = document.getElementById('tour-status-meta');
+    const playBtn = document.getElementById('btn-tour-play');
+    const resetBtn = document.getElementById('btn-tour-reset');
+    const promoBtn = document.getElementById('btn-tour-claim-promo');
+    const t = this.activeTournament;
+    if (!wrap || !t) return;
+
+    const renderTeam = (team, winnerId) => {
+      if (!team) return '<div class="tour-slot is-tbd"><span>Chờ kết quả...</span></div>';
+      const isWin = winnerId && winnerId === team.id;
+      const isLose = winnerId && winnerId !== team.id;
+      const tierBadge = team.isPlayer
+        ? '<span class="tour-tier-tag is-player">BẠN</span>'
+        : `<span class="tour-tier-tag tier-${team.tier}">${team.tier}</span>`;
+      return `
+        <div class="tour-slot${team.isPlayer ? ' is-player' : ''}${isWin ? ' is-win' : ''}${isLose ? ' is-lose' : ''}">
+          ${tierBadge}
+          <span class="tour-slot-name" title="${this.escapeHtml(team.name)}">${this.escapeHtml(team.name)}</span>
+        </div>
+      `;
+    };
+
+    const renderMatchBox = (m, isCurrent = false, label = '') => `
+      <div class="tour-match${isCurrent ? ' is-current' : ''}">
+        ${label ? `<div class="tour-match-label">${label}</div>` : ''}
+        ${renderTeam(m?.a, m?.winnerId)}
+        ${renderTeam(m?.b, m?.winnerId)}
+      </div>
+    `;
+
+    wrap.innerHTML = `
+      <div class="tour-bracket-cols">
+        <div class="tour-col">
+          <div class="tour-col-head">TỨ KẾT · VÒNG 1</div>
+          ${t.qf.map((m, i) => renderMatchBox(m, t.stage === 'qf' && i === 0)).join('')}
+        </div>
+        <div class="tour-col">
+          <div class="tour-col-head">BÁN KẾT · VÒNG 2</div>
+          ${t.sf.map((m, i) => renderMatchBox(m, t.stage === 'sf' && i === 0)).join('')}
+        </div>
+        <div class="tour-col tour-col-finals">
+          <div class="tour-col-head">CHUNG KẾT &amp; HẠNG BA</div>
+          ${renderMatchBox(t.final, t.stage === 'final', '🏆 CHUNG KẾT')}
+          ${renderMatchBox(t.third, t.stage === 'third', '🥉 TRANH HẠNG BA')}
+        </div>
+      </div>
+    `;
+
+    const opp = this.tournamentMgr.getCurrentPlayerOpponent(t);
+    const hasFreePromo = Boolean(t.freePromoPending);
+    promoBtn?.classList.toggle('hidden', !hasFreePromo);
+    resetBtn?.classList.toggle('hidden', t.stage === 'qf' && !t.qf[0].winnerId);
+
+    if (t.stage === 'finished') {
+      const pr = TOURNAMENT_PRIZES[t.placement] || TOURNAMENT_PRIZES[8];
+      if (statusEl) statusEl.innerHTML = `<strong>${pr.badge}</strong> · ${pr.title} (+${pr.coins} VB Coin${pr.freePromoPack ? ' + 1 Promo Pack' : ''})`;
+      if (playBtn) playBtn.innerHTML = '<span>ĐĂNG KÝ GIẢI MỚI →</span>';
+    } else if (opp) {
+      const stageTxt = this.tournamentMgr.getStageLabel(t.stage);
+      if (statusEl) statusEl.innerHTML = `<strong>${stageTxt}</strong> · Đối thủ: <strong>[${opp.tier}] ${this.escapeHtml(opp.name)}</strong>`;
+      if (playBtn) playBtn.innerHTML = `<span>ĐẤU ${t.stage === 'qf' ? 'TỨ KẾT' : (t.stage === 'sf' ? 'BÁN KẾT' : (t.stage === 'final' ? 'CHUNG KẾT' : 'TRANH HẠNG BA'))} →</span>`;
+    }
+  }
+
+  handleTournamentPlayClick() {
+    if (!this.activeTournament || this.activeTournament.stage === 'finished') {
+      this.activeTournament = this.tournamentMgr.createNew(this.playerName);
+      this.renderTournamentBracket();
+      return;
+    }
+    const opp = this.tournamentMgr.getCurrentPlayerOpponent(this.activeTournament);
+    if (!opp?.deck) return;
+    document.getElementById('bot-setup-modal')?.classList.remove('show');
+    this.inTournamentMatch = true;
+    const badge = this.tournamentMgr.getStageLabel(this.activeTournament.stage).split(' ')[0];
+    this.startLocalMatch(opp.deck.id, `GIẢI · ${badge}`);
+  }
+
+  claimTournamentFreePromoPack() {
+    if (!this.shop || !this.activeTournament?.freePromoPending) return;
+    const res = this.shop.openFreePromoPack();
+    if (!res.ok) return this.toast(res.error, true);
+    this.activeTournament.freePromoPending = false;
+    this.tournamentMgr.save(this.activeTournament);
+    this.renderTournamentBracket();
+
+    document.getElementById('bot-setup-modal')?.classList.remove('show');
+    document.getElementById('match-result-modal')?.classList.remove('show');
+    this.clearPackFlipTimers();
+    this.updateCurrencyUI();
+    document.getElementById('shop-modal')?.classList.add('show');
+    this.beginPackSession(res);
+  }
+
+  // =========================================================================
   // START LOCAL MATCH VS BOT AI (AUTO-SKILL ONLY)
   // =========================================================================
-  startLocalMatch(oppPresetId = 'auto') {
+  startLocalMatch(oppPresetId = 'auto', modeBadge = 'VS BOT') {
     if (!this.engine) return this.toast('Dữ liệu thẻ đang tải...', true);
     this.clearBotTimer();
     this.playMode = 'bot';
     this.myPlayer = 1;
     const p1Deck = this.getSelectedDeck().cards;
-    let p2Preset = STARTER_DECKS.find((d) => d.id === oppPresetId);
-    if (!p2Preset) {
-      const others = STARTER_DECKS.filter((d) => d.id !== this.selectedDeckId);
-      p2Preset = others[Math.floor(Math.random() * others.length)] || STARTER_DECKS[1];
+
+    let botDeck = getBotDeckById(oppPresetId);
+    if (!botDeck && String(oppPresetId).startsWith('rand_')) {
+      botDeck = pickRandomBotDeck({ tier: String(oppPresetId).slice(5) });
     }
-    const p2Name = `Bot (${p2Preset.name.split(' ')[1]})`;
+    if (!botDeck) {
+      botDeck = pickRandomBotDeck({});
+    }
+    const p2Name = `Bot [${botDeck.tier}] ${botDeck.school}`;
 
     this.playerNames = { 1: this.playerName, 2: p2Name };
-    this.state = this.engine.createMatch(p1Deck, p2Preset.cards, this.playerNames, 1, {
+    this.state = this.engine.createMatch(p1Deck, botDeck.cards, this.playerNames, 1, {
       mulligan: true,
       coinToss: true,
       coinGuesser: 1,
@@ -781,12 +984,13 @@ class VobacaApp {
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.lastCelebratedScoreKey = '0-0-0';
+    this.matchRewardGranted = false;
     this.justEnteredCardIds.clear();
     this.justDrawnCardIds.clear();
     this.clearVfxStage(true);
 
     document.getElementById('chat-messages').innerHTML = '';
-    this.openGameScreen('VS BOT');
+    this.openGameScreen(modeBadge);
     this.renderBoard();
     if (this.state.hands[1][0]) this.renderCardScout(this.state.hands[1][0], 'preview');
     this.scheduleBotIfNeeded();
@@ -1407,7 +1611,17 @@ class VobacaApp {
       if (e.key === 'Escape') {
         this.hideContextMenus();
         if (this.zoneInspectState) this.closeZoneInspect();
+        if (document.getElementById('shop-card-zoom') && !document.getElementById('shop-card-zoom').classList.contains('hidden')) {
+          this.closeShopCardZoom();
+          return;
+        }
+        if (document.getElementById('pack-rare-spotlight') && !document.getElementById('pack-rare-spotlight').classList.contains('hidden')) {
+          this.closeRareSpotlight();
+          return;
+        }
         document.getElementById('deck-builder-modal')?.classList.remove('show');
+        this.clearPackFlipTimers();
+        document.getElementById('shop-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
         if (document.getElementById('online-modal')?.classList.contains('show')) {
@@ -2076,13 +2290,76 @@ class VobacaApp {
     if (p1Sets) { p1Sets.textContent = s.sets[p1Actual] ?? 0; p1Sets.classList.toggle('is-winner', s.winner === p1Actual); }
     if (p2Sets) { p2Sets.textContent = s.sets[p2Actual] ?? 0; p2Sets.classList.toggle('is-winner', s.winner === p2Actual); }
 
+    const rewardEl = document.getElementById('match-result-reward');
+    const freePromoBtn = document.getElementById('btn-result-free-promo');
+    let tourPrize = null;
+
+    if (rewardEl && this.shop) {
+      if (!this.matchRewardGranted) {
+        this.matchRewardGranted = true;
+        const mySets = Number(s.sets?.[p1Actual]) || 0;
+
+        if (this.inTournamentMatch && this.activeTournament) {
+          const out = this.tournamentMgr.recordPlayerResult(this.activeTournament, isVictory);
+          tourPrize = out.prize;
+          const setBonus = mySets * 30;
+          const totalCoins = (tourPrize ? tourPrize.coins : 0) + setBonus + (tourPrize ? 0 : 80);
+          this.shop.awardCoins(totalCoins);
+          this.updateCurrencyUI();
+
+          const totEl = document.getElementById('match-reward-total');
+          const detEl = document.getElementById('match-reward-detail');
+          if (totEl) totEl.textContent = `+${totalCoins.toLocaleString('vi-VN')} VB COIN${tourPrize?.freePromoPack ? ' + 1 PROMO PACK!' : ''}`;
+          if (tourPrize) {
+            if (titleEl) titleEl.textContent = tourPrize.title;
+            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''}`;
+          } else {
+            const nextStage = this.tournamentMgr.getStageLabel(this.activeTournament.stage);
+            if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''})`;
+          }
+        } else {
+          const rw = this.shop.awardMatchCoins({ won: isVictory, mySets, playMode: this.playMode });
+          this.updateCurrencyUI();
+          const totEl = document.getElementById('match-reward-total');
+          const detEl = document.getElementById('match-reward-detail');
+          if (totEl) totEl.textContent = `+${rw.total.toLocaleString('vi-VN')} VB COIN`;
+          const parts = [`${isVictory ? 'Thắng' : 'Hoàn thành'} ${this.playMode === 'online' ? 'Online' : 'Bot'} +${rw.base}`];
+          if (rw.setBonus > 0) parts.push(`${mySets} Set +${rw.setBonus}`);
+          if (detEl) detEl.textContent = parts.join(' · ');
+        }
+      }
+      rewardEl.classList.remove('hidden');
+    }
+
+    if (freePromoBtn) {
+      const canClaim = Boolean(this.inTournamentMatch && this.activeTournament?.freePromoPending);
+      freePromoBtn.classList.toggle('hidden', !canClaim);
+      freePromoBtn.onclick = () => {
+        this.exitToLobby();
+        this.claimTournamentFreePromoPack();
+      };
+    }
+
     const rematchBtn = document.getElementById('btn-result-rematch');
     if (rematchBtn) {
       rematchBtn.classList.toggle('hidden', this.playMode === 'online');
-      rematchBtn.onclick = () => {
-        modal.classList.remove('show');
-        this.startLocalMatch(this.playMode);
-      };
+      if (this.inTournamentMatch && this.activeTournament) {
+        const t = this.activeTournament;
+        rematchBtn.textContent = t.stage === 'finished' ? 'Xem nhánh giải' : 'Vòng tiếp theo →';
+        rematchBtn.onclick = () => {
+          modal.classList.remove('show');
+          this.exitToLobby();
+          this.setBotSetupTab('tournament');
+          document.getElementById('bot-setup-modal')?.classList.add('show');
+        };
+      } else {
+        rematchBtn.textContent = 'Đấu ván mới';
+        rematchBtn.onclick = () => {
+          modal.classList.remove('show');
+          const oppChoice = document.getElementById('bot-opp-select')?.value || 'auto';
+          this.startLocalMatch(oppChoice);
+        };
+      }
     }
     const menuBtn = document.getElementById('btn-result-menu');
     if (menuBtn) {
@@ -2428,6 +2705,7 @@ class VobacaApp {
   renderCardScout(card, prefix = 'preview') {
     if (!card || card.hidden) return;
     if (prefix === 'preview') this.currentPreviewCard = card;
+    if (prefix === 'db-preview') this.dbPreviewCard = card;
 
     const full = document.getElementById(`${prefix}-full-card`);
     const codeEl = document.getElementById(`${prefix}-code`);
@@ -2477,6 +2755,10 @@ class VobacaApp {
       const displaySkill = card.skillVi || card.skill || '';
       skillEl.innerHTML = displaySkill ? this.formatSkillHtmlWithGlossary(displaySkill) : '';
       skillEl.classList.toggle('hidden', !displaySkill);
+    }
+
+    if (prefix === 'db-preview') {
+      this.updateDeckBuilderCraftBar(card);
     }
   }
 
@@ -2579,7 +2861,586 @@ class VobacaApp {
   }
 
   // =========================================================================
-  // DECK BUILDER
+  // TCG SHOP, MINIMAL PACK / 10-PACK BOX OPENING & COLLECTION ECONOMY
+  // =========================================================================
+  updateCurrencyUI() {
+    if (!this.shop) return;
+    const coinsTxt = this.shop.getCoins().toLocaleString('vi-VN');
+    const dustTxt = this.shop.getDust().toLocaleString('vi-VN');
+    const prog = this.shop.getCollectionProgress();
+    const progTxt = `${prog.ownedUnique} / ${prog.totalUnique}`;
+
+    for (const id of ['menu-coins-badge', 'shop-coins-count']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = coinsTxt;
+    }
+    for (const id of ['menu-dust-badge', 'shop-dust-count', 'db-dust-count']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = dustTxt;
+    }
+    const dbCol = document.getElementById('db-collection-summary');
+    if (dbCol) dbCol.textContent = `Sở hữu ${progTxt}`;
+
+    const excess = this.shop.previewExcessDismantle(4);
+    const dbExcessBtn = document.getElementById('btn-db-dismantle-excess');
+    if (dbExcessBtn) {
+      dbExcessBtn.disabled = excess.cardsCount <= 0;
+      dbExcessBtn.textContent = excess.cardsCount > 0 ? `Tách dư (+${excess.dustGained})` : 'Tách dư';
+    }
+  }
+
+  bindShopEvents() {
+    document.getElementById('btn-close-shop')?.addEventListener('click', () => {
+      this.clearPackFlipTimers();
+      this.closeRareSpotlight();
+      this.closeShopCardZoom();
+      document.getElementById('shop-modal')?.classList.remove('show');
+    });
+    document.getElementById('btn-pack-back-shop')?.addEventListener('click', () => this.showShopShelfView());
+    document.getElementById('btn-pack-skip')?.addEventListener('click', () => this.handlePackSkip());
+    document.getElementById('btn-pack-next-pack')?.addEventListener('click', () => this.advanceBoxPack());
+    document.getElementById('btn-pack-buy-again')?.addEventListener('click', () => {
+      if (!this.activePackSession) return;
+      const { product, isBox } = this.activePackSession;
+      this.startPurchaseAndOpen(product.id, isBox);
+    });
+    document.getElementById('btn-close-shop-zoom')?.addEventListener('click', () => this.closeShopCardZoom());
+    document.getElementById('shop-card-zoom')?.addEventListener('click', (e) => {
+      if (e.target.id === 'shop-card-zoom') this.closeShopCardZoom();
+    });
+    document.getElementById('pack-rare-spotlight')?.addEventListener('click', () => this.closeRareSpotlight());
+
+    // 1) Bulletproof window-level horizontal swipe-to-rip across real foil pack (100% WebView2 + Browser safe!)
+    const packWrap = document.getElementById('pack-foil-wrap');
+    if (packWrap) {
+      packWrap.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !this.activePackSession || this.activePackSession.ripped) return;
+        e.preventDefault();
+        const rect = packWrap.getBoundingClientRect();
+        this.packTearDrag = {
+          startX: e.clientX,
+          lastX: e.clientX,
+          totalDist: 0,
+          width: Math.max(140, rect.width),
+        };
+        packWrap.classList.add('is-tearing');
+      });
+    }
+
+    // 2) Window-level press-and-drag sweep to flip reveal cards cleanly!
+    const revealCards = document.getElementById('pack-reveal-cards');
+    if (revealCards) {
+      revealCards.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !this.activePackSession || this.activePackSession.showingSummary) return;
+        const cardEl = e.target.closest('.reveal-card');
+        if (cardEl && !cardEl.classList.contains('is-flipped')) {
+          e.preventDefault();
+        }
+        this.packSweepActive = true;
+        this.packSweepMoved = false;
+        this.packSweepStart = { x: e.clientX, y: e.clientY };
+        this.sweepFlipAtPoint(e.clientX, e.clientY);
+      });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      // Handle pack swipe-to-rip
+      if (this.packTearDrag && this.activePackSession && !this.activePackSession.ripped) {
+        const d = this.packTearDrag;
+        const dx = e.clientX - d.startX;
+        d.totalDist += Math.abs(e.clientX - d.lastX);
+        d.lastX = e.clientX;
+        const pct = Math.min(100, Math.round((Math.max(Math.abs(dx), d.totalDist * 0.85) / (d.width * 0.48)) * 100));
+        const fill = document.getElementById('pack-tear-fill');
+        const sliceTop = document.getElementById('pack-foil-slice-top');
+        if (fill) fill.style.width = `${pct}%`;
+        if (sliceTop) {
+          const shift = Math.max(-18, Math.min(18, dx * 0.14));
+          sliceTop.style.transform = `translate(${shift}px, ${-pct * 0.08}px) rotate(${shift * 0.28}deg)`;
+        }
+        if (pct >= 100) {
+          this.packTearDrag = null;
+          document.getElementById('pack-foil-wrap')?.classList.remove('is-tearing');
+          this.triggerPackRip();
+        }
+        return;
+      }
+
+      // Handle press-and-sweep flipping across cards in reveal stage
+      if (this.packSweepActive && this.activePackSession && !this.activePackSession.showingSummary) {
+        if (this.packSweepStart && Math.hypot(e.clientX - this.packSweepStart.x, e.clientY - this.packSweepStart.y) > 8) {
+          this.packSweepMoved = true;
+        }
+        this.sweepFlipAtPoint(e.clientX, e.clientY);
+      }
+    });
+
+    const endPackGestures = () => {
+      if (this.packTearDrag) {
+        const d = this.packTearDrag;
+        this.packTearDrag = null;
+        document.getElementById('pack-foil-wrap')?.classList.remove('is-tearing');
+        // Quick tap on pack (<10px) also tears open cleanly!
+        if (d.totalDist < 10 && this.activePackSession && !this.activePackSession.ripped) {
+          this.triggerPackRip();
+        } else {
+          const fill = document.getElementById('pack-tear-fill');
+          const sliceTop = document.getElementById('pack-foil-slice-top');
+          if (fill) fill.style.width = '0%';
+          if (sliceTop) sliceTop.style.transform = '';
+        }
+      }
+      if (this.packSweepActive) {
+        this.packSweepActive = false;
+        this.packSweepStart = null;
+      }
+    };
+    window.addEventListener('pointerup', endPackGestures);
+    window.addEventListener('pointercancel', endPackGestures);
+  }
+
+  sweepFlipAtPoint(clientX, clientY) {
+    const sess = this.activePackSession;
+    if (!sess || sess.showingSummary) return;
+    const under = document.elementFromPoint(clientX, clientY);
+    const cardEl = under?.closest('#pack-reveal-cards .reveal-card');
+    if (!cardEl) return;
+    const idx = Number(cardEl.dataset.idx);
+    if (!Number.isInteger(idx)) return;
+    const curPack = this.getCurrentPackCards();
+    const item = curPack[idx];
+    if (!item || sess.flippedSet.has(idx)) return;
+    this.flipSinglePackCard(cardEl, item, idx, curPack.length);
+  }
+
+  getCurrentPackCards() {
+    const sess = this.activePackSession;
+    if (!sess) return [];
+    if (Array.isArray(sess.packs) && sess.packs[sess.currentPackIdx]) {
+      return sess.packs[sess.currentPackIdx];
+    }
+    return sess.results || [];
+  }
+
+  openShopModal() {
+    if (!this.shop) return;
+    this.showShopShelfView();
+    document.getElementById('shop-modal')?.classList.add('show');
+  }
+
+  showShopShelfView() {
+    this.clearPackFlipTimers();
+    this.closeRareSpotlight();
+    this.closeShopCardZoom();
+    this.activePackSession = null;
+    document.getElementById('shop-shelf-view')?.classList.remove('hidden');
+    document.getElementById('shop-opening-view')?.classList.add('hidden');
+    const titleEl = document.getElementById('shop-modal-title');
+    if (titleEl) titleEl.textContent = 'CỬA HÀNG';
+    this.updateCurrencyUI();
+    this.renderShopShelf();
+  }
+
+  renderShopShelf() {
+    const grid = document.getElementById('shop-product-grid');
+    if (!grid || !this.shop) return;
+    grid.innerHTML = '';
+    const coins = this.shop.getCoins();
+
+    for (const prod of SHOP_CATALOG) {
+      const packImg = prod.packImage || this.shop.getProductCoverArtwork(prod);
+      const card = document.createElement('div');
+      card.className = 'shop-product-card';
+      card.innerHTML = `
+        <div class="shop-pack-stage">
+          <img src="${packImg}" alt="${this.escapeHtml(prod.title)}" draggable="false">
+        </div>
+        <div class="shop-product-title">${this.escapeHtml(prod.title)}</div>
+        <div class="shop-product-actions">
+          <button type="button" class="btn btn-secondary shop-buy-pack" ${coins < prod.packPrice ? 'disabled' : ''}>
+            1 PACK · ${prod.packPrice.toLocaleString('vi-VN')}
+          </button>
+          <button type="button" class="btn btn-primary shop-buy-box" ${coins < prod.boxPrice ? 'disabled' : ''}>
+            ${prod.boxPacks} PACK · ${prod.boxPrice.toLocaleString('vi-VN')}
+          </button>
+        </div>
+      `;
+      card.querySelector('.shop-buy-pack').addEventListener('click', () => this.startPurchaseAndOpen(prod.id, false));
+      card.querySelector('.shop-buy-box').addEventListener('click', () => this.startPurchaseAndOpen(prod.id, true));
+      grid.appendChild(card);
+    }
+  }
+
+  startPurchaseAndOpen(productId, isBox) {
+    if (!this.shop) return;
+    const res = this.shop.buyProduct(productId, isBox);
+    if (!res.ok) return this.toast(res.error, true);
+    this.clearPackFlipTimers();
+    this.updateCurrencyUI();
+    this.beginPackSession(res);
+  }
+
+  beginPackSession(res) {
+    const packs = Array.isArray(res.packs) && res.packs.length > 0 ? res.packs : [res.results || []];
+    this.activePackSession = {
+      ...res,
+      packs,
+      currentPackIdx: 0,
+      ripped: false,
+      showingSummary: false,
+      flippedSet: new Set(),
+    };
+    document.getElementById('shop-shelf-view')?.classList.add('hidden');
+    document.getElementById('shop-opening-view')?.classList.remove('hidden');
+    this.showCurrentPackRipStage();
+  }
+
+  showCurrentPackRipStage() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    this.closeRareSpotlight();
+    this.closeShopCardZoom();
+    sess.ripped = false;
+    sess.showingSummary = false;
+    sess.flippedSet = new Set();
+
+    document.getElementById('pack-rip-stage')?.classList.remove('hidden');
+    document.getElementById('pack-reveal-stage')?.classList.add('hidden');
+
+    const titleEl = document.getElementById('shop-modal-title');
+    if (titleEl) titleEl.textContent = sess.product.code;
+
+    const counter = document.getElementById('pack-counter-badge');
+    if (counter) {
+      const multi = sess.packs.length > 1;
+      counter.classList.toggle('hidden', !multi);
+      counter.textContent = `${sess.currentPackIdx + 1} / ${sess.packs.length}`;
+    }
+
+    document.getElementById('btn-pack-skip')?.classList.remove('hidden');
+
+    const imgSrc = sess.product.packImage || this.shop.getProductCoverArtwork(sess.product);
+    const imgTop = document.getElementById('pack-foil-art-top');
+    const imgBot = document.getElementById('pack-foil-art-bottom');
+    if (imgTop) imgTop.src = imgSrc;
+    if (imgBot) imgBot.src = imgSrc;
+
+    const sliceTop = document.getElementById('pack-foil-slice-top');
+    if (sliceTop) sliceTop.style.transform = '';
+    const fill = document.getElementById('pack-tear-fill');
+    if (fill) fill.style.width = '0%';
+
+    const curPack = this.getCurrentPackCards();
+    const packMaxTier = curPack.reduce((m, r) => Math.max(m, r.rarityInfo.tier), 0);
+    const wrap = document.getElementById('pack-foil-wrap');
+    if (wrap) {
+      wrap.classList.remove('is-ripping', 'is-tearing', 'tier-3', 'tier-4');
+      if (packMaxTier >= 4) wrap.classList.add('tier-4');
+      else if (packMaxTier >= 3) wrap.classList.add('tier-3');
+    }
+  }
+
+  triggerPackRip() {
+    const sess = this.activePackSession;
+    if (!sess || sess.ripped) return;
+    sess.ripped = true;
+    this.sfx.playPackRip();
+
+    const wrap = document.getElementById('pack-foil-wrap');
+    const fill = document.getElementById('pack-tear-fill');
+    if (fill) fill.style.width = '100%';
+    if (wrap) wrap.classList.add('is-ripping');
+
+    const tid = setTimeout(() => {
+      document.getElementById('pack-rip-stage')?.classList.add('hidden');
+      document.getElementById('pack-reveal-stage')?.classList.remove('hidden');
+      this.renderCurrentPackRevealStage();
+    }, 340);
+    this.packFlipTimers.push(tid);
+  }
+
+  renderCurrentPackRevealStage() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    const container = document.getElementById('pack-reveal-cards');
+    const nextBtn = document.getElementById('btn-pack-next-pack');
+    const buyAgainBtn = document.getElementById('btn-pack-buy-again');
+    const skipBtn = document.getElementById('btn-pack-skip');
+    if (!container) return;
+
+    const curPack = this.getCurrentPackCards();
+    sess.showingSummary = false;
+    sess.flippedSet = new Set();
+    container.innerHTML = '';
+    container.classList.remove('is-box-grid');
+    nextBtn?.classList.add('hidden');
+    buyAgainBtn?.classList.add('hidden');
+    skipBtn?.classList.remove('hidden');
+
+    curPack.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = `reveal-card tier-${item.rarityInfo.tier}`;
+      el.dataset.idx = String(idx);
+      const disp = this.getDisplayName(item.card);
+      el.innerHTML = `
+        <div class="reveal-card-inner">
+          <div class="reveal-card-back"><div class="card-back"></div></div>
+          <div class="reveal-card-front">
+            <img src="${item.card.artwork}" alt="${this.escapeHtml(disp)}" draggable="false">
+            ${item.isNew ? '<span class="reveal-new-badge">MỚI</span>' : ''}
+            <span class="reveal-rarity-tag tier-${item.rarityInfo.tier}">${item.card.rarity}</span>
+          </div>
+        </div>
+      `;
+      el.addEventListener('click', (e) => {
+        if (this.packSweepMoved) return;
+        if (sess.flippedSet.has(idx)) {
+          e.stopPropagation();
+          this.openShopCardZoom(item.card);
+        }
+      });
+      container.appendChild(el);
+    });
+  }
+
+  flipSinglePackCard(el, item, idx, packLen, skipSpotlight = false) {
+    const sess = this.activePackSession;
+    if (!sess || sess.flippedSet.has(idx)) return;
+    sess.flippedSet.add(idx);
+
+    const isFinalRare = !skipSpotlight && idx === packLen - 1 && item.rarityInfo.tier >= 3;
+    el.classList.add('is-flipped');
+    if (isFinalRare) {
+      this.triggerRareHitSpotlight(item);
+    } else {
+      this.sfx.playCardFlip(item.rarityInfo.tier);
+    }
+
+    if (sess.flippedSet.size >= packLen) {
+      this.onCurrentPackAllFlipped();
+    }
+  }
+
+  triggerRareHitSpotlight(item) {
+    const win = document.getElementById('shop-modal-window');
+    if (win) {
+      win.classList.remove('shop-screen-shake');
+      void win.offsetWidth;
+      win.classList.add('shop-screen-shake');
+    }
+
+    const spot = document.getElementById('pack-rare-spotlight');
+    const card = document.getElementById('rare-spotlight-card');
+    const img = document.getElementById('rare-spotlight-img');
+    const tag = document.getElementById('rare-spotlight-rarity');
+    if (!spot || !card || !img || !tag) {
+      this.sfx.playCardFlip(item.rarityInfo.tier);
+      return;
+    }
+
+    img.src = item.card.artwork;
+    tag.textContent = item.card.rarity;
+    tag.className = `reveal-rarity-tag tier-${item.rarityInfo.tier}`;
+    card.className = `rare-spotlight-card tier-${item.rarityInfo.tier}`;
+    spot.classList.remove('hidden', 'is-exiting');
+
+    this.sfx.playCardFlip(Math.max(2, item.rarityInfo.tier));
+    const tFlip = setTimeout(() => {
+      card.classList.add('is-flipped');
+    }, 110);
+    this.packFlipTimers.push(tFlip);
+
+    if (this.rareSpotlightTimer) clearTimeout(this.rareSpotlightTimer);
+    this.rareSpotlightTimer = setTimeout(() => {
+      this.closeRareSpotlight();
+    }, 1250);
+  }
+
+  closeRareSpotlight() {
+    if (this.rareSpotlightTimer) {
+      clearTimeout(this.rareSpotlightTimer);
+      this.rareSpotlightTimer = null;
+    }
+    const spot = document.getElementById('pack-rare-spotlight');
+    if (!spot || spot.classList.contains('hidden')) return;
+    spot.classList.add('is-exiting');
+    setTimeout(() => {
+      spot.classList.add('hidden');
+      spot.classList.remove('is-exiting');
+    }, 180);
+  }
+
+  onCurrentPackAllFlipped() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    const nextBtn = document.getElementById('btn-pack-next-pack');
+    const buyAgainBtn = document.getElementById('btn-pack-buy-again');
+    const skipBtn = document.getElementById('btn-pack-skip');
+
+    if (sess.packs.length > 1) {
+      const hasMore = sess.currentPackIdx < sess.packs.length - 1;
+      nextBtn?.classList.remove('hidden');
+      if (nextBtn) nextBtn.textContent = hasMore ? `Gói tiếp (${sess.currentPackIdx + 2}/${sess.packs.length}) →` : 'Tổng kết →';
+      buyAgainBtn?.classList.add('hidden');
+    } else {
+      skipBtn?.classList.add('hidden');
+      nextBtn?.classList.add('hidden');
+      this.updateBuyAgainButton(buyAgainBtn, sess);
+    }
+  }
+
+  advanceBoxPack() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    if (sess.currentPackIdx < sess.packs.length - 1) {
+      sess.currentPackIdx += 1;
+      this.showCurrentPackRipStage();
+    } else {
+      this.showBoxSummaryGrid();
+    }
+  }
+
+  handlePackSkip() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    this.clearPackFlipTimers();
+    this.closeRareSpotlight();
+
+    if (sess.packs.length > 1) {
+      this.showBoxSummaryGrid();
+      return;
+    }
+
+    document.getElementById('pack-rip-stage')?.classList.add('hidden');
+    document.getElementById('pack-reveal-stage')?.classList.remove('hidden');
+    if (!document.querySelector('#pack-reveal-cards .reveal-card')) {
+      this.renderCurrentPackRevealStage();
+    }
+    const curPack = this.getCurrentPackCards();
+    const els = [...document.querySelectorAll('#pack-reveal-cards .reveal-card')];
+    els.forEach((el, idx) => {
+      const item = curPack[idx];
+      if (item && !sess.flippedSet.has(idx)) {
+        sess.flippedSet.add(idx);
+        el.classList.add('is-flipped');
+      }
+    });
+    this.sfx.playCardFlip(Math.min(3, sess.highestTier));
+    this.onCurrentPackAllFlipped();
+  }
+
+  showBoxSummaryGrid() {
+    const sess = this.activePackSession;
+    if (!sess) return;
+    this.clearPackFlipTimers();
+    this.closeRareSpotlight();
+    sess.showingSummary = true;
+    sess.ripped = true;
+
+    document.getElementById('pack-rip-stage')?.classList.add('hidden');
+    document.getElementById('pack-reveal-stage')?.classList.remove('hidden');
+    document.getElementById('btn-pack-skip')?.classList.add('hidden');
+    document.getElementById('btn-pack-next-pack')?.classList.add('hidden');
+    document.getElementById('pack-counter-badge')?.classList.add('hidden');
+
+    const titleEl = document.getElementById('shop-modal-title');
+    if (titleEl) titleEl.textContent = `${sess.product.code} · TỔNG KẾT`;
+
+    const container = document.getElementById('pack-reveal-cards');
+    if (!container) return;
+    container.innerHTML = '';
+    container.classList.add('is-box-grid');
+
+    const sorted = [...(sess.results || [])].sort((a, b) =>
+      (b.rarityInfo.rank - a.rarityInfo.rank) || (Number(b.isNew) - Number(a.isNew)),
+    );
+    const frag = document.createDocumentFragment();
+    for (const item of sorted) {
+      const el = document.createElement('div');
+      el.className = `reveal-card is-flipped is-box-card tier-${item.rarityInfo.tier}`;
+      const disp = this.getDisplayName(item.card);
+      el.innerHTML = `
+        <div class="reveal-card-front">
+          <img src="${item.card.artwork}" alt="${this.escapeHtml(disp)}" loading="lazy" draggable="false">
+          ${item.isNew ? '<span class="reveal-new-badge">MỚI</span>' : ''}
+          <span class="reveal-rarity-tag tier-${item.rarityInfo.tier}">${item.card.rarity}</span>
+        </div>
+      `;
+      el.addEventListener('click', () => this.openShopCardZoom(item.card));
+      frag.appendChild(el);
+    }
+    container.appendChild(frag);
+    this.updateBuyAgainButton(document.getElementById('btn-pack-buy-again'), sess);
+  }
+
+  openShopCardZoom(card) {
+    if (!card) return;
+    this.renderCardScout(card, 'shop-zoom');
+    document.getElementById('shop-card-zoom')?.classList.remove('hidden');
+  }
+
+  closeShopCardZoom() {
+    document.getElementById('shop-card-zoom')?.classList.add('hidden');
+  }
+
+  updateBuyAgainButton(btn, sess) {
+    if (!btn || !sess || !this.shop) return;
+    if (sess.isFreeReward) {
+      btn.classList.add('hidden');
+      return;
+    }
+    const cost = sess.isBox ? sess.product.boxPrice : sess.product.packPrice;
+    btn.classList.remove('hidden');
+    btn.disabled = this.shop.getCoins() < cost;
+    btn.textContent = sess.isBox
+      ? `Mở tiếp ${sess.packCount} Pack · ${cost.toLocaleString('vi-VN')}`
+      : `Mở tiếp · ${cost.toLocaleString('vi-VN')}`;
+  }
+
+  clearPackFlipTimers() {
+    for (const t of this.packFlipTimers) clearTimeout(t);
+    this.packFlipTimers = [];
+  }
+
+  handleDismantleExcess() {
+    if (!this.shop) return;
+    const res = this.shop.dismantleAllExcess(4);
+    if (res.cardsCount <= 0) return this.toast('Không có thẻ nào dư quá 4 bản.');
+    this.sfx.playCraftDust();
+    this.updateCurrencyUI();
+    if (document.getElementById('deck-builder-modal')?.classList.contains('show')) {
+      this.renderDeckBuilderPool();
+      if (this.dbPreviewCard) this.updateDeckBuilderCraftBar(this.dbPreviewCard);
+    }
+    this.toast(`Đã tách ${res.cardsCount} thẻ dư → +${res.dustGained.toLocaleString('vi-VN')} Bụi!`);
+  }
+
+  updateDeckBuilderCraftBar(card) {
+    if (!card || !this.shop) return;
+    const owned = this.shop.getOwnedCount(card.cardId);
+    const inDeck = this.buildingDeck[card.cardId] || 0;
+    const info = getRarityInfo(card.rarity);
+    const dust = this.shop.getDust();
+
+    const ownedEl = document.getElementById('db-preview-owned');
+    if (ownedEl) {
+      ownedEl.textContent = `×${owned}`;
+      ownedEl.classList.toggle('is-zero', owned === 0);
+    }
+    const craftBtn = document.getElementById('btn-db-craft-card');
+    if (craftBtn) {
+      craftBtn.textContent = `Chế tạo · ${info.craft} Bụi`;
+      craftBtn.disabled = dust < info.craft;
+    }
+    const disBtn = document.getElementById('btn-db-dismantle-card');
+    if (disBtn) {
+      disBtn.textContent = `Tách · +${info.dismantle}`;
+      disBtn.disabled = owned <= inDeck || owned <= 0;
+    }
+  }
+
+  // =========================================================================
+  // DECK BUILDER (STRICT COLLECTION + CRAFT & DISMANTLE)
   // =========================================================================
   populateDeckBuilderFilters() {
     const setSel = document.getElementById('filter-set');
@@ -2596,12 +3457,43 @@ class VobacaApp {
     }
   }
 
+  craftCardById(cardId) {
+    if (!cardId || !this.shop) return;
+    const res = this.shop.craftCard(cardId);
+    if (!res.ok) return this.toast(res.error, true);
+    this.sfx.playCraftDust();
+    this.updateCurrencyUI();
+    this.dbPreviewCard = res.card;
+    this.updateDeckBuilderCraftBar(res.card);
+    const grid = document.getElementById('collection-cards');
+    const prevScroll = grid ? grid.scrollTop : 0;
+    this.renderDeckBuilderPool();
+    if (grid) grid.scrollTop = prevScroll;
+    this.toast(`Đã chế tạo “${this.getDisplayName(res.card)}” (-${res.cost} Bụi)!`);
+  }
+
   bindDeckBuilderEvents() {
     document.getElementById('btn-close-deck-builder')?.addEventListener('click', () => document.getElementById('deck-builder-modal').classList.remove('show'));
-    for (const id of ['filter-search', 'filter-set', 'filter-school', 'filter-type']) {
+    for (const id of ['filter-search', 'filter-owned', 'filter-set', 'filter-school', 'filter-type']) {
       document.getElementById(id)?.addEventListener('input', () => this.renderDeckBuilderPool());
       document.getElementById(id)?.addEventListener('change', () => this.renderDeckBuilderPool());
     }
+    document.getElementById('btn-db-dismantle-excess')?.addEventListener('click', () => this.handleDismantleExcess());
+    document.getElementById('btn-db-craft-card')?.addEventListener('click', () => {
+      if (!this.dbPreviewCard) return;
+      this.craftCardById(this.dbPreviewCard.cardId);
+    });
+    document.getElementById('btn-db-dismantle-card')?.addEventListener('click', () => {
+      if (!this.dbPreviewCard || !this.shop) return;
+      const inDeck = this.buildingDeck[this.dbPreviewCard.cardId] || 0;
+      const res = this.shop.dismantleCard(this.dbPreviewCard.cardId, inDeck);
+      if (!res.ok) return this.toast(res.error, true);
+      this.sfx.playCraftDust();
+      this.updateCurrencyUI();
+      this.updateDeckBuilderCraftBar(this.dbPreviewCard);
+      this.renderDeckBuilderPool();
+      this.toast(`Đã tách 1 “${this.getDisplayName(res.card)}” (+${res.dustGained} Bụi)!`);
+    });
     document.getElementById('db-load-select')?.addEventListener('change', (e) => {
       const val = e.target.value;
       const delBtn = document.getElementById('btn-delete-deck');
@@ -2636,6 +3528,7 @@ class VobacaApp {
     this.buildingDeck = { ...current.cards };
     document.getElementById('db-deck-name').value = !hasExisting ? '' : (current.preset ? `${current.name} (Copy)` : current.name);
     document.getElementById('btn-delete-deck').classList.toggle('hidden', !hasExisting);
+    this.updateCurrencyUI();
     this.renderDeckBuilderPool(); this.renderDeckBuilderList(); this.updateDeckBuilderCounters();
     if (this.cards[0]) this.renderCardScout(this.cards[0], 'db-preview');
     document.getElementById('deck-builder-modal').classList.add('show');
@@ -2645,11 +3538,15 @@ class VobacaApp {
     const grid = document.getElementById('collection-cards');
     if (!grid) return;
     const q = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+    const ownedFilter = document.getElementById('filter-owned')?.value || 'all';
     const setFilter = document.getElementById('filter-set')?.value || 'all';
     const schoolFilter = document.getElementById('filter-school')?.value || 'all';
     const typeFilter = document.getElementById('filter-type')?.value || 'all';
 
     const filtered = this.cards.filter((c) => {
+      const owned = this.shop ? this.shop.getOwnedCount(c.cardId) : 99;
+      if (ownedFilter === 'owned' && owned <= 0) return false;
+      if (ownedFilter === 'missing' && owned > 0) return false;
       if (setFilter !== 'all' && c.setCode !== setFilter) return false;
       if (schoolFilter !== 'all' && c.school !== schoolFilter) return false;
       if (typeFilter !== 'all' && c.type !== typeFilter) return false;
@@ -2657,28 +3554,53 @@ class VobacaApp {
       return true;
     });
 
+    // Sort owned cards first when viewing "all" so usable cards are right at the top
+    if (ownedFilter === 'all' && this.shop) {
+      filtered.sort((a, b) => {
+        const oa = this.shop.getOwnedCount(a.cardId) > 0 ? 1 : 0;
+        const ob = this.shop.getOwnedCount(b.cardId) > 0 ? 1 : 0;
+        return ob - oa;
+      });
+    }
+
     document.getElementById('db-filtered-count').textContent = filtered.length;
     grid.innerHTML = '';
     const frag = document.createDocumentFragment();
     for (const card of filtered) {
       const qty = this.buildingDeck[card.cardId] || 0;
+      const owned = this.shop ? this.shop.getOwnedCount(card.cardId) : 99;
       const dispName = this.getDisplayName(card);
       const el = document.createElement('div');
-      el.className = 'pool-card' + (qty > 0 ? ' in-deck' : '');
+      el.className = 'pool-card' + (qty > 0 ? ' in-deck' : '') + (owned === 0 ? ' is-unowned' : '');
       el.innerHTML = `
-        <div class="pool-card-thumb"><img src="${card.artwork}" alt="${this.escapeHtml(dispName)}" loading="lazy">${qty > 0 ? `<span class="pool-card-qty">×${qty}</span>` : ''}</div>
+        <div class="pool-card-thumb">
+          <img src="${card.artwork}" alt="${this.escapeHtml(dispName)}" loading="lazy">
+          <span class="pool-card-owned${owned === 0 ? ' is-zero' : ''}">${owned > 0 ? `CÓ ×${owned}` : 'CHƯA CÓ'}</span>
+          ${qty > 0 ? `<span class="pool-card-qty">×${qty}</span>` : ''}
+        </div>
         <div class="pool-card-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
         <div class="pool-card-controls">
           <span class="pool-card-sub">${card.cardNo.replace('-EN', '')} · ${card.rarity}</span>
           <span class="qty-btn-group">
             <button class="qty-btn btn-minus" ${qty <= 0 ? 'disabled' : ''}>-</button>
-            <button class="qty-btn btn-plus">+</button>
+            <button class="qty-btn btn-plus" ${qty >= owned ? 'disabled' : ''} title="${owned === 0 ? 'Chưa sở hữu — Mở Pack hoặc Chế tạo bằng Bụi' : (qty >= owned ? `Bạn chỉ có ${owned} bản` : 'Thêm vào deck')}">+</button>
           </span>
         </div>
       `;
+      const craftCost = getRarityInfo(card.rarity).craft;
+      el.title = `Double click để chế tạo 1 bản (-${craftCost} Bụi)`;
       el.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
-      el.querySelector('.btn-minus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, -1); });
-      el.querySelector('.btn-plus').addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, 1); });
+      el.addEventListener('click', () => this.renderCardScout(card, 'db-preview'));
+      el.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        this.craftCardById(card.cardId);
+      });
+      const minusBtn = el.querySelector('.btn-minus');
+      const plusBtn = el.querySelector('.btn-plus');
+      minusBtn.addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, -1); });
+      plusBtn.addEventListener('click', (e) => { e.stopPropagation(); this.adjustDeckCard(card.cardId, 1); });
+      minusBtn.addEventListener('dblclick', (e) => e.stopPropagation());
+      plusBtn.addEventListener('dblclick', (e) => e.stopPropagation());
       frag.appendChild(el);
     }
     grid.appendChild(frag);
@@ -2722,8 +3644,11 @@ class VobacaApp {
     const card = this.cardMap.get(cardId);
     if (!card) return;
     const current = this.buildingDeck[cardId] || 0;
+    const owned = this.shop ? this.shop.getOwnedCount(cardId) : 99;
     const { total, events } = this.computeDeckStats(this.buildingDeck);
     if (delta > 0) {
+      if (owned <= 0) return this.toast('Bạn chưa sở hữu thẻ này! Hãy mở Pack hoặc Chế tạo bằng Bụi.', true);
+      if (current >= owned) return this.toast(`Bạn chỉ đang sở hữu ${owned} bản của thẻ này!`, true);
       if (total >= 40) return this.toast('Deck đã đủ 40 lá!', true);
       if (card.type === 'event' && events >= 8) return this.toast('Tối đa 8 lá Sự kiện!', true);
     }
@@ -2731,6 +3656,7 @@ class VobacaApp {
     if (next === 0) delete this.buildingDeck[cardId];
     else this.buildingDeck[cardId] = next;
     this.renderDeckBuilderPool(); this.renderDeckBuilderList(); this.updateDeckBuilderCounters();
+    if (this.dbPreviewCard?.cardId === cardId) this.updateDeckBuilderCraftBar(this.dbPreviewCard);
   }
 
   updateDeckBuilderCounters() {
@@ -2746,6 +3672,14 @@ class VobacaApp {
     const { total, events } = this.computeDeckStats(this.buildingDeck);
     if (total !== 40) return this.toast(`Deck phải đủ 40 lá (hiện tại: ${total})`, true);
     if (events > 8) return this.toast('Tối đa 8 lá Sự kiện!', true);
+    if (this.shop) {
+      for (const [cardId, qty] of Object.entries(this.buildingDeck)) {
+        if (qty > this.shop.getOwnedCount(cardId)) {
+          const c = this.cardMap.get(cardId);
+          return this.toast(`Thiếu thẻ “${this.getDisplayName(c) || cardId}” trong bộ sưu tập!`, true);
+        }
+      }
+    }
     const name = document.getElementById('db-deck-name').value.trim() || `Deck ${this.customDecks.length + 1}`;
     if (this.editingDeckId === 'new') {
       const id = 'custom_' + uid();

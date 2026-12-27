@@ -462,4 +462,86 @@ export class SoundFX {
       delayMs: 220,
     });
   }
+
+  // Crisp foil-pack rip sound when tearing open a Booster Pack / Box
+  playPackRip() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.28;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(5200, now + dur);
+    filter.Q.value = 1.2;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  }
+
+  // Card flip sound inside Pack Opening (escalates for Rare / SR / SEC-UT pulls!)
+  playCardFlip(tier = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.playCardDraw();
+    if (tier < 2) return;
+
+    const now = ctx.currentTime;
+    const chords = {
+      2: [587.33, 880.0], // Parallel / Promo crisp chime
+      3: [523.25, 659.25, 783.99, 1046.5], // SR / SRP bright arpeggio
+      4: [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], // UT / UTP / SEC triumphant fanfare
+    };
+    const notes = chords[tier] || chords[2];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.042;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tier >= 4 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(tier >= 4 ? 0.14 : 0.11, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (tier >= 4 ? 0.42 : 0.25));
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + (tier >= 4 ? 0.44 : 0.27));
+    });
+  }
+
+  // Clean metallic chime when crafting or dismantling cards for VB Dust
+  playCraftDust() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [698.46, 1046.5].forEach((freq, i) => {
+      const t = now + i * 0.05;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.19);
+    });
+  }
 }

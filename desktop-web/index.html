@@ -23,6 +23,14 @@
                 <span id="server-status-label">Đang kết nối Server...</span>
             </div>
             <div class="menu-status-chip">
+                <span class="menu-chip-muted">VB COIN</span>
+                <strong class="currency-coin" id="menu-coins-badge">1.500</strong>
+            </div>
+            <div class="menu-status-chip">
+                <span class="menu-chip-muted">BỤI</span>
+                <strong class="currency-dust" id="menu-dust-badge">200</strong>
+            </div>
+            <div class="menu-status-chip">
                 <span class="menu-chip-muted">NGƯỜI CHƠI</span>
                 <strong id="menu-player-badge">Karasuno Player</strong>
             </div>
@@ -36,16 +44,19 @@
                     <span class="menu-brand-sub">AUTO SKILL · VIỆT HÓA · ONLINE</span>
                 </div>
 
-                <!-- Primary 4-button stack -->
+                <!-- Primary 5-button stack -->
                 <nav class="menu-nav-stack" id="menu-main-list" aria-label="Menu chính">
                     <button type="button" class="menu-trap-btn is-hero" id="btn-menu-play">
                         <span class="menu-trap-text">PLAY</span>
                     </button>
-                    <button type="button" class="menu-trap-btn" id="btn-menu-settings">
-                        <span class="menu-trap-text">CÀI ĐẶT</span>
+                    <button type="button" class="menu-trap-btn" id="btn-menu-shop">
+                        <span class="menu-trap-text">CỬA HÀNG</span>
                     </button>
                     <button type="button" class="menu-trap-btn" id="btn-menu-deck">
                         <span class="menu-trap-text">XÂY DỰNG BỘ BÀI</span>
+                    </button>
+                    <button type="button" class="menu-trap-btn" id="btn-menu-settings">
+                        <span class="menu-trap-text">CÀI ĐẶT</span>
                     </button>
                     <button type="button" class="menu-trap-btn is-exit" id="btn-menu-exit">
                         <span class="menu-trap-text">THOÁT</span>
@@ -409,15 +420,25 @@
                 <div class="panel-ribbon-head deck-builder-header">
                     <span class="panel-ribbon-title">XÂY DỰNG BỘ BÀI</span>
                     <div class="deck-counters">
+                        <div class="counter-chip"><span>BỤI</span><strong class="currency-dust" id="db-dust-count">200</strong></div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-db-dismantle-excess" title="Tách toàn bộ bản trùng quá 4 lá thành Bụi chế tạo">Tách dư</button>
                         <div class="counter-chip"><span>TỔNG</span><strong id="db-total-count">0</strong><small>/40</small></div>
                         <div class="counter-chip"><span>SỰ KIỆN</span><strong id="db-event-count">0</strong><small>/8</small></div>
                     </div>
                 </div>
                 <div class="deck-builder-body">
                     <div class="db-pane">
-                        <div class="db-pane-title">Kho thẻ (<span id="db-filtered-count">0</span>)</div>
+                        <div class="db-pane-title">
+                            <span>Kho thẻ (<span id="db-filtered-count">0</span>)</span>
+                            <span class="db-collection-summary" id="db-collection-summary">Sở hữu 0 / 344</span>
+                        </div>
                         <div class="db-filters">
                             <input type="text" id="filter-search" class="text-input" placeholder="Tìm tên, mã thẻ, kỹ năng...">
+                            <select id="filter-owned" class="select-input">
+                                <option value="all">Tất cả thẻ</option>
+                                <option value="owned">Đã sở hữu</option>
+                                <option value="missing">Chưa sở hữu</option>
+                            </select>
                             <select id="filter-set" class="select-input"><option value="all">Tất cả Set</option></select>
                             <select id="filter-school" class="select-input"><option value="all">Tất cả trường</option></select>
                             <select id="filter-type" class="select-input">
@@ -457,6 +478,16 @@
                     <div class="preview-identity">
                         <div class="preview-name" id="db-preview-name">-</div>
                         <div class="preview-meta" id="db-preview-meta"></div>
+                    </div>
+                    <div class="db-craft-bar" id="db-craft-bar">
+                        <div class="db-craft-owned">
+                            <span>SỞ HỮU</span>
+                            <strong id="db-preview-owned">×0</strong>
+                        </div>
+                        <div class="db-craft-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-db-craft-card">Chế tạo</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-db-dismantle-card">Tách</button>
+                        </div>
                     </div>
                     <div class="preview-stats" id="db-preview-stats">
                         <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
@@ -507,14 +538,20 @@
         </div>
     </div>
 
-    <!-- BOT MATCH SETUP MODAL (Fixed unified 820x540 Menu Window) -->
+    <!-- BOT MATCH SETUP MODAL (Fixed unified 820x540 Menu Window: FREE PLAY & KNOCKOUT TOURNAMENT) -->
     <div class="modal" id="bot-setup-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">CHUẨN BỊ TRẬN ĐẤU · BOT AI</span>
+                <span class="panel-ribbon-title">CHƠI VỚI BOT</span>
+                <div class="bot-mode-tabs" id="bot-mode-tabs">
+                    <button type="button" class="seg-btn active" data-bot-mode="free">Đấu tự do</button>
+                    <button type="button" class="seg-btn" data-bot-mode="tournament">Đấu giải (8 đội)</button>
+                </div>
                 <button type="button" class="panel-close-btn" id="btn-close-bot-panel">Đóng</button>
             </div>
-            <div class="panel-ribbon-body menu-modal-body-fill">
+
+            <!-- TAB 1: FREE PLAY (16 Curated Bot Decks C/B/A/S) -->
+            <div class="panel-ribbon-body menu-modal-body-fill" id="bot-free-view">
                 <div class="menu-window-stack">
                     <div class="settings-field">
                         <div class="setup-field-row">
@@ -524,22 +561,48 @@
                         <select id="deck-select" class="select-input"></select>
                     </div>
                     <div class="settings-field">
-                        <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ</label>
-                        <select id="bot-opp-select" class="select-input">
-                            <option value="auto">Ngẫu nhiên (Khác trường với bạn)</option>
-                            <option value="preset_karasuno">Bot Karasuno (HV-D01)</option>
-                            <option value="preset_nekoma">Bot Nekoma (HV-D02)</option>
-                            <option value="preset_inarizaki">Bot Inarizaki (HV-D03)</option>
-                        </select>
+                        <div class="setup-field-row">
+                            <label class="settings-label" for="bot-opp-select">Đội Bot đối thủ (16 Deck · Bậc C → S)</label>
+                            <span class="setup-deck-meta" id="bot-opp-style">Ngẫu nhiên theo kho 16 Deck</span>
+                        </div>
+                        <select id="bot-opp-select" class="select-input"></select>
                     </div>
                     <div class="bot-rules-note">
-                        Đầu trận sẽ tung đồng xu (bạn đoán <strong>Ngửa / Sấp</strong>) để quyết định người giao bóng trước, sau đó đổi bài khởi đầu (Mulligan).
+                        Đầu trận tung đồng xu (bạn đoán <strong>Ngửa / Sấp</strong>) chọn người giao bóng trước, sau đó đổi bài khởi đầu. Thắng Bot nhận <strong>+150 VB Coin</strong> (+30 Coin mỗi set ăn được).
                     </div>
                 </div>
                 <div class="menu-window-footer">
                     <button type="button" class="tactical-launch-btn" id="btn-launch-bot">
                         <span>VÀO TRẬN →</span>
                     </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: KNOCKOUT TOURNAMENT (8 TEAMS · C -> A -> S + 3RD PLACE) -->
+            <div class="panel-ribbon-body menu-modal-body-fill hidden" id="bot-tournament-view">
+                <div class="tour-top-strip">
+                    <div class="tour-deck-picker">
+                        <label class="settings-label" for="tour-deck-select">Bộ bài tham gia giải</label>
+                        <select id="tour-deck-select" class="select-input"></select>
+                    </div>
+                    <div class="tour-prizes-bar">
+                        <span class="tour-prize-chip is-gold">🥇 800 + Promo</span>
+                        <span class="tour-prize-chip is-silver">🥈 450</span>
+                        <span class="tour-prize-chip is-bronze">🥉 250</span>
+                    </div>
+                </div>
+
+                <div class="tour-bracket-wrap" id="tour-bracket-wrap"></div>
+
+                <div class="tour-footer-bar">
+                    <div class="tour-status-meta" id="tour-status-meta">Giải loại trực tiếp 8 đội · Tứ kết (Bậc C) → Bán kết (Bậc A) → Chung kết (Bậc S)</div>
+                    <div class="tour-footer-actions">
+                        <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="btn-tour-reset">Giải mới</button>
+                        <button type="button" class="btn btn-primary hidden" id="btn-tour-claim-promo">Khui Promo Pack thưởng!</button>
+                        <button type="button" class="tactical-launch-btn is-compact" id="btn-tour-play">
+                            <span>BẮT ĐẦU GIẢI →</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -681,6 +744,101 @@
         </div>
     </div>
 
+    <!-- ============================================ -->
+    <!-- TCG SHOP & PACK / BOX OPENING MODAL (MINIMAL) -->
+    <!-- ============================================ -->
+    <div class="modal" id="shop-modal">
+        <div class="modal-content shop-modal-window" id="shop-modal-window">
+            <div class="panel-ribbon-head shop-modal-head">
+                <span class="panel-ribbon-title" id="shop-modal-title">CỬA HÀNG</span>
+                <div class="shop-currency-bar">
+                    <div class="shop-stat-pill"><span>VB COIN</span><strong class="currency-coin" id="shop-coins-count">1.500</strong></div>
+                    <div class="shop-stat-pill"><span>BỤI</span><strong class="currency-dust" id="shop-dust-count">200</strong></div>
+                    <button type="button" class="panel-close-btn" id="btn-close-shop">Đóng</button>
+                </div>
+            </div>
+
+            <!-- VIEW 1: MINIMAL SHOP SHELF (3 real packs + 2 buttons each) -->
+            <div class="shop-shelf-view" id="shop-shelf-view">
+                <div class="shop-product-grid" id="shop-product-grid"></div>
+            </div>
+
+            <!-- VIEW 2: PACK / BOX OPENING CEREMONY (MINIMAL) -->
+            <div class="shop-opening-view hidden" id="shop-opening-view">
+                <!-- Pack counter + Skip corner bar -->
+                <div class="pack-stage-topbar">
+                    <span class="pack-counter-badge hidden" id="pack-counter-badge">1 / 10</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-pack-skip">SKIP</button>
+                </div>
+
+                <!-- STEP A: SWIPE TO RIP THE REAL FOIL PACK -->
+                <div class="pack-rip-stage" id="pack-rip-stage">
+                    <div class="pack-foil-wrap" id="pack-foil-wrap">
+                        <div class="pack-foil-seam" id="pack-foil-seam">
+                            <div class="pack-tear-fill" id="pack-tear-fill"></div>
+                        </div>
+                        <div class="pack-foil-slice-top" id="pack-foil-slice-top">
+                            <img src="" alt="" id="pack-foil-art-top" draggable="false">
+                        </div>
+                        <div class="pack-foil-slice-bottom" id="pack-foil-slice-bottom">
+                            <img src="" alt="" id="pack-foil-art-bottom" draggable="false">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP B: SWEEP TO FLIP CARDS OR BOX SUMMARY -->
+                <div class="pack-reveal-stage hidden" id="pack-reveal-stage">
+                    <div class="pack-reveal-cards" id="pack-reveal-cards"></div>
+                    <div class="pack-reveal-footer">
+                        <button type="button" class="btn btn-ghost" id="btn-pack-back-shop">← Cửa hàng</button>
+                        <div class="pack-reveal-footer-right">
+                            <button type="button" class="btn btn-secondary hidden" id="btn-pack-next-pack">Gói tiếp →</button>
+                            <button type="button" class="btn btn-primary hidden" id="btn-pack-buy-again">Mở tiếp</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RARE HIT SPOTLIGHT (Last rare card pops out, shakes screen, flips & zooms, then returns) -->
+                <div class="pack-rare-spotlight hidden" id="pack-rare-spotlight">
+                    <div class="rare-spotlight-card" id="rare-spotlight-card">
+                        <div class="rare-spotlight-inner">
+                            <div class="rare-spotlight-back"><div class="card-back"></div></div>
+                            <div class="rare-spotlight-front">
+                                <img src="" alt="" id="rare-spotlight-img" draggable="false">
+                                <span class="reveal-rarity-tag" id="rare-spotlight-rarity">SR</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD ZOOM & INFO INSPECTOR (Click any revealed card to zoom & read stats/skills) -->
+                <div class="shop-card-zoom hidden" id="shop-card-zoom">
+                    <div class="shop-card-zoom-dialog">
+                        <div class="shop-zoom-art">
+                            <div class="preview-full-card shop-zoom-full-card" id="shop-zoom-full-card"><div class="card-placeholder"></div></div>
+                        </div>
+                        <div class="shop-zoom-info">
+                            <div class="shop-zoom-head">
+                                <span class="preview-code-tag" id="shop-zoom-code"></span>
+                                <button type="button" class="panel-close-btn" id="btn-close-shop-zoom">Đóng</button>
+                            </div>
+                            <div class="preview-name" id="shop-zoom-name">-</div>
+                            <div class="preview-meta" id="shop-zoom-meta"></div>
+                            <div class="preview-stats" id="shop-zoom-stats">
+                                <div class="preview-stat" data-stat="serve"><span>GIAO</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="block"><span>CHẶN</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="receive"><span>ĐỠ</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="toss"><span>CHUYỀN</span><span class="stat-value">-</span></div>
+                                <div class="preview-stat" data-stat="attack"><span>ĐẬP</span><span class="stat-value">-</span></div>
+                            </div>
+                            <div class="preview-skill-box hidden" id="shop-zoom-skill-box"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MATCH RESULT MODAL (Victory / Defeat) -->
     <div class="modal" id="match-result-modal">
         <div class="modal-content modal-compact match-result-dialog">
@@ -700,8 +858,13 @@
                         <strong class="match-result-sets" id="match-result-p2-sets">0</strong>
                     </div>
                 </div>
+                <div class="match-result-reward hidden" id="match-result-reward">
+                    <strong class="match-reward-total" id="match-reward-total">+150 VB COIN</strong>
+                    <span class="match-reward-detail" id="match-reward-detail">Thắng trận +150</span>
+                </div>
                 <div class="modal-btn-row match-result-actions">
                     <button type="button" class="btn btn-ghost" id="btn-result-menu">Về Menu</button>
+                    <button type="button" class="btn btn-secondary hidden" id="btn-result-free-promo">Khui Promo Pack!</button>
                     <button type="button" class="btn btn-primary" id="btn-result-rematch">Đấu ván mới</button>
                 </div>
             </div>

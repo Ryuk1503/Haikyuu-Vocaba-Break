@@ -84,10 +84,25 @@ function parseTriggers(en, cardType) {
   // Passive / Watch triggers on court
   if (/enters on top of this character/i.test(en)) {
     const area = /receive area/i.test(en) ? 'receive' : 'attack';
-    return { kind: 'on_covered', area };
+    const otherNameM = en.match(/a ([A-Za-z ]+?) character other than [“"]([^”"]+)[”"] enters on top/i);
+    const namedM = en.match(/character named [“"]([^”"]+)[”"] enters on top/i);
+    const schoolM = !otherNameM ? en.match(/a ([A-Za-z ]+?) character enters on top/i) : null;
+    return {
+      kind: 'on_covered',
+      area,
+      coverSchool: otherNameM ? otherNameM[1].trim() : (schoolM ? schoolM[1].trim() : null),
+      coverExcludeName: otherNameM ? cleanQuote(otherNameM[2]) : null,
+      coverName: namedM ? cleanQuote(namedM[1]) : null,
+    };
   }
   if (/when a character with original Attack Point of 3 enters your Attack Area/i.test(en)) {
-    return { kind: 'watch_enter', watchArea: 'attack', selfArea: 'set', minOrigAttack: 3 };
+    return {
+      kind: 'watch_enter',
+      watchArea: 'attack',
+      selfArea: 'set',
+      minOrigAttack: 3,
+      fromHandOnly: /from your hand/i.test(en),
+    };
   }
   if (/when a character named [“"]Lev Haiba[”"] enters your Attack Area/i.test(en)) {
     return { kind: 'watch_enter', watchArea: 'attack', selfArea: 'receive', watchName: 'Lev Haiba' };
@@ -105,70 +120,152 @@ function parseTriggers(en, cardType) {
   return { kind: 'enter', areas: ['serve', 'receive', 'set', 'attack', 'block'] };
 }
 
-function parseConditions(en) {
+function parseConditions(en, ctx = {}) {
   const conds = [];
 
   // Hand count
-  const handLe = en.match(/you have (\d+) or fewer cards in your hand/i);
+  const handLe = en.match(/you\s+have\s+(\d+)\s+or\s+fewer\s+cards\s+in\s+your\s+hand/i);
   if (handLe) conds.push({ type: 'hand_le', count: Number(handLe[1]) });
-  const oppHandLe = en.match(/opponent has (\d+) or fewer cards in their hand/i);
+  const oppHandLe = en.match(/opponent\s+has\s+(\d+)\s+or\s+fewer\s+cards\s+in\s+their\s+hand/i);
   if (oppHandLe) conds.push({ type: 'opp_hand_le', count: Number(oppHandLe[1]) });
-  const oppHandGe = en.match(/opponent has (\d+) or more cards in their hand/i);
+  const oppHandGe = en.match(/opponent\s+has\s+(\d+)\s+or\s+more\s+cards\s+in\s+their\s+hand/i);
   if (oppHandGe) conds.push({ type: 'opp_hand_ge', count: Number(oppHandGe[1]) });
 
-  // All characters belong to school
-  const allSchool = en.match(/all of your characters are ([A-Za-z ]+?)(?: characters?| character|,|\.| and )/i);
-  if (allSchool) conds.push({ type: 'all_school', school: allSchool[1].trim() });
-
-  // 4+ different affiliations
-  if (/4 or more characters with different affiliations/i.test(en)) {
-    conds.push({ type: 'diff_schools_ge', count: 4, orSchool: /all of your characters are Kamomedai/i.test(en) ? 'Kamomedai' : null });
+  // 4+ different affiliations (handles "all Kamomedai OR 4+ different affiliations" without double-requiring all_school!)
+  const hasDiffSchools = /4\s+or\s+more\s+characters\s+with\s+different\s+affiliations/i.test(en);
+  if (hasDiffSchools) {
+    conds.push({ type: 'diff_schools_ge', count: 4, orSchool: /all\s+of\s+your\s+characters\s+are\s+Kamomedai/i.test(en) ? 'Kamomedai' : null });
+  } else {
+    // All characters belong to school
+    const allSchool = en.match(/all\s+of\s+your\s+characters\s+are\s+([A-Za-z ]+?)(?:\s+characters?|\s+character|,|\.| and |$)/i);
+    if (allSchool) conds.push({ type: 'all_school', school: allSchool[1].trim() });
   }
 
-  // Character in Set Area / Attack Area / Serve Area
-  const setChar = en.match(/character in your Set Area is [“"]([^”"]+)[”"]/i);
-  if (setChar) {
-    const names = [cleanQuote(setChar[1])];
-    const orName = en.match(/character in your Set Area is [“"][^”"]+[”"] or [“"]([^”"]+)[”"]/i);
-    if (orName) names.push(cleanQuote(orName[1]));
-    conds.push({ type: 'zone_char_name', zone: 'set', names });
+  // Character in Serve / Receive / Set / Attack Area by name (supports double spaces & "A or B")
+  const zoneNameRe = /character\s+in\s+your\s+(Serve|Receive|Set|Attack)\s+Area\s+is\s+[“"]([^”"]+)[”"](?:\s+or\s+[“"]([^”"]+)[”"])?/gi;
+  for (const m of en.matchAll(zoneNameRe)) {
+    const zone = m[1].toLowerCase();
+    const names = [cleanQuote(m[2]), m[3] ? cleanQuote(m[3]) : null].filter(Boolean);
+    conds.push({ type: 'zone_char_name', zone, names });
   }
-  const setSchoolS = en.match(/character in your Set Area is an? (?:[“"]S[”"] from ([A-Za-z ]+)|([A-Za-z ]+) S)/i);
+
+  // "If that character is “Yu Nishinoya” / “Yuki Shibayama” / “Kei Tsukishima”" referencing prior segment's zone
+  const thatCharName = en.match(/if\s+that\s+character\s+is\s+[“"]([^”"]+)[”"]/i);
+  if (thatCharName && ctx.prevZone) {
+    if (ctx.prevZone === 'block') {
+      conds.push({ type: 'block_has_name', name: cleanQuote(thatCharName[1]) });
+    } else {
+      conds.push({ type: 'zone_char_name', zone: ctx.prevZone, names: [cleanQuote(thatCharName[1])] });
+    }
+  }
+
+  // "If that character’s Receive Point is 4 or less"
+  const thatStatLe = en.match(/if\s+that\s+character[’']s\s+(Serve|Block|Receive|Set|Attack)\s+Point\s+is\s+(\d+)\s+or\s+less/i);
+  if (thatStatLe) {
+    const stat = STAT_MAP[thatStatLe[1].charAt(0).toUpperCase() + thatStatLe[1].slice(1).toLowerCase()];
+    const zone = stat === 'toss' ? 'set' : (stat === 'block' ? 'block-center' : stat);
+    conds.push({ type: 'zone_stat_le', zone, stat, value: Number(thatStatLe[2]) });
+  }
+
+  // Character in your Area has original Stat Point of N
+  const ownOrigStat = en.match(/character\s+in\s+your\s+(Serve|Receive|Set|Attack)\s+Area\s+has\s+an\s+original\s+(Serve|Block|Receive|Set|Attack)\s+Point\s+of\s+(\d+)/i);
+  if (ownOrigStat) {
+    const stat = STAT_MAP[ownOrigStat[2].charAt(0).toUpperCase() + ownOrigStat[2].slice(1).toLowerCase()];
+    conds.push({ type: 'zone_orig_stat', zone: ownOrigStat[1].toLowerCase(), stat, value: Number(ownOrigStat[3]) });
+  }
+
+  // Character in your opponent's Area has original Stat Point of N
+  const oppOrigStat = en.match(/character\s+in\s+your\s+opponent[’']s\s+(Serve|Receive|Set|Attack)\s+Area\s+has\s+an\s+original\s+(Serve|Block|Receive|Set|Attack)\s+Point\s+of\s+(\d+)/i);
+  if (oppOrigStat) {
+    const stat = STAT_MAP[oppOrigStat[2].charAt(0).toUpperCase() + oppOrigStat[2].slice(1).toLowerCase()];
+    conds.push({ type: 'opp_zone_orig_stat', zone: oppOrigStat[1].toLowerCase(), stat, value: Number(oppOrigStat[3]) });
+  }
+
+  // Character in your Set Area is a <School> S
+  const setSchoolS = en.match(/character\s+in\s+your\s+Set\s+Area\s+is\s+an?\s+(?:[“"]S[”"]\s+from\s+([A-Za-z ]+)|([A-Za-z ]+?)\s+S)\b/i);
   if (setSchoolS) {
     conds.push({ type: 'zone_char_school_pos', zone: 'set', school: (setSchoolS[1] || setSchoolS[2]).trim(), pos: 'S' });
   }
-  const serveOrSet = en.match(/character in your Serve Area or Set Area is [“"]([^”"]+)[”"]/i);
+  const serveOrSet = en.match(/character\s+in\s+your\s+Serve\s+Area\s+or\s+Set\s+Area\s+is\s+[“"]([^”"]+)[”"]/i);
   if (serveOrSet) conds.push({ type: 'any_zone_char_name', zones: ['serve', 'set'], names: [cleanQuote(serveOrSet[1])] });
 
-  // Entered from hand check (e.g. Bokuto SR, Hinata R)
-  if (/this character entered from your hand/i.test(en)) conds.push({ type: 'entered_from_hand' });
+  // Court has character named X (e.g. Kei Tsukishima checking Tadashi Yamaguchi in court)
+  const courtNamed = en.match(/have\s+a\s+character\s+named\s+[“"]([^”"]+)[”"]\s+in\s+your\s+court/i);
+  if (courtNamed) conds.push({ type: 'court_has_name', name: cleanQuote(courtNamed[1]) });
+
+  // Block Area has character named X or of school Y
+  const blockNamed = en.match(/character\s+named\s+[“"]([^”"]+)[”"]\s+in\s+your\s+Block\s+Area/i);
+  if (blockNamed) conds.push({ type: 'block_has_name', name: cleanQuote(blockNamed[1]) });
+  const blockSchool = en.match(/character\s+in\s+your\s+Block\s+Area\s+is\s+an?\s+([A-Za-z ]+?)\s+character/i);
+  if (blockSchool) conds.push({ type: 'block_has_school', school: blockSchool[1].trim() });
+
+  // N (or more) <School> characters in Block Area (also handles "If there are 3," following a Block Area count)
+  const blockSchoolGe = en.match(/(\d+)(?:\s+or\s+more)?\s+([A-Za-z ]+?)\s+characters\s+in\s+your\s+Block\s+Area/i);
+  if (blockSchoolGe) {
+    conds.push({ type: 'block_school_ge', school: blockSchoolGe[2].trim(), count: Number(blockSchoolGe[1]) });
+  } else {
+    const shortBlockCount = en.match(/if\s+there\s+are\s+(\d+)\s*,/i);
+    if (shortBlockCount && ctx.prevBlockSchool) {
+      conds.push({ type: 'block_school_ge', school: ctx.prevBlockSchool, count: Number(shortBlockCount[1]) });
+    }
+  }
+
+  // Side Blocker self check
+  if (/this\s+character\s+(?:is\s+a\s+Side\s+Blocker|was\s+played\s+from\s+your\s+hand\s+as\s+a\s+Side\s+Blocker)/i.test(en)) {
+    conds.push({ type: 'self_is_side_blocker' });
+  }
+
+  // Entered from hand / entered by skill of X
+  if (/this\s+character\s+entered\s+from\s+your\s+hand/i.test(en)) conds.push({ type: 'entered_from_hand' });
+  const enteredBySkill = en.match(/entered(?:\s+the\s+court)?\s+by\s+(?:a\s+skill|the\s+ability)\s+of\s+[“"]([^”"]+)[”"]/i);
+  if (enteredBySkill) conds.push({ type: 'entered_by_skill', sourceName: cleanQuote(enteredBySkill[1]) });
+
+  // Phase check ("If it is during the Serve/Receive Phase")
+  const phaseIs = en.match(/it\s+is\s+during\s+the\s+(Serve|Block|Draw|Receive|Set|Attack)\s+Phase/i);
+  if (phaseIs) conds.push({ type: 'phase_is', phase: phaseIs[1].toLowerCase() });
 
   // Odd guts in attack area
-  if (/odd number of Guts in your Attack Area/i.test(en)) conds.push({ type: 'odd_guts', zone: 'attack' });
+  if (/odd\s+number\s+of\s+Guts\s+in\s+your\s+Attack\s+Area/i.test(en)) conds.push({ type: 'odd_guts', zone: 'attack' });
 
   // Score cards total <= 1
-  if (/total (?:number )?of (?:1 or fewer Score|Score cards between both players is 1 or fewer)/i.test(en)) {
+  if (/total\s+(?:number\s+)?of\s+(?:1\s+or\s+fewer\s+Score|Score\s+cards\s+between\s+both\s+players\s+is\s+1\s+or\s+fewer)/i.test(en)) {
     conds.push({ type: 'total_scores_le', count: 1 });
   }
 
   // Opponent Offense Point >= N or <= N
-  const offGe = en.match(/opponent[’']s Offense Point is (\d+) or more/i);
+  const offGe = en.match(/opponent[’']s\s+Offense\s+Point\s+is\s+(\d+)\s+or\s+more/i);
   if (offGe) conds.push({ type: 'opp_offense_ge', value: Number(offGe[1]) });
-  const offLe = en.match(/opponent[’']s (?:Serve Offense Point or Attack Offense Point|Serve Offense Point|Offense Point) is (\d+) or less/i);
+  const offLe = en.match(/opponent[’']s\s+(?:Serve\s+Offense\s+Point\s+or\s+Attack\s+Offense\s+Point|Serve\s+Offense\s+Point|Offense\s+Point)\s+is\s+(\d+)\s+or\s+less/i);
   if (offLe) conds.push({ type: 'opp_offense_le', value: Number(offLe[1]) });
 
   // Drop area 6+ different named Inarizaki
-  if (/6 or more Inarizaki [Cc]harac?a?ter [Cc]ards with different names in your Drop Area/i.test(en)) {
+  if (/6\s+or\s+more\s+Inarizaki\s+[Cc]harac?a?ter\s+[Cc]ards\s+with\s+different\s+names\s+in\s+your\s+Drop\s+Area/i.test(en)) {
     conds.push({ type: 'drop_unique_school_ge', school: 'Inarizaki', count: 6 });
   }
 
-  // 3 Date Tech in Block Area
-  if (/3 Date Tech characters in your Block Area/i.test(en)) {
-    conds.push({ type: 'block_school_ge', school: 'Date Tech', count: 3 });
+  // Own Event Area counts
+  const ownEvPhase = en.match(/(\d+)\s+or\s+more\s+([A-Za-z ]+?)\s+cards\s+in\s+your\s+Event\s+Area\s+that\s+can\s+be\s+played\s+as\s+([^\n.]+)/i);
+  if (ownEvPhase) {
+    const phases = [...ownEvPhase[3].matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].toLowerCase());
+    conds.push({ type: 'own_event_phase_ge', count: Number(ownEvPhase[1]), school: ownEvPhase[2].trim(), phases });
+  } else {
+    const ownEvSchool = en.match(/have\s+(\d+)\s+or\s+more\s+([A-Za-z ]+?)\s+Event\s+cards\s+in\s+your\s+Event\s+Area/i);
+    if (ownEvSchool) {
+      conds.push({ type: 'own_event_school_ge', count: Number(ownEvSchool[1]), school: ownEvSchool[2].trim() });
+    } else {
+      const ownEvShort = en.match(/if\s+you\s+have\s+(\d+)\s+or\s+more\s*,/i);
+      if (ownEvShort && ctx.prevOwnEventSchool) {
+        conds.push({ type: 'own_event_school_ge', count: Number(ownEvShort[1]), school: ctx.prevOwnEventSchool });
+      }
+    }
+  }
+  const ownEvNamedLe = en.match(/(\d+)\s+or\s+fewer\s+[“"]([^”"]+)[”"]\s+cards\s+in\s+your\s+Event\s+Area/i);
+  if (ownEvNamedLe) {
+    conds.push({ type: 'own_event_named_le', count: Number(ownEvNamedLe[1]), cardName: cleanQuote(ownEvNamedLe[2]) });
   }
 
   // Opponent Event Area counts
-  const oppEvPhase = en.match(/(\d+) or more cards in your opponent[’']s Event Area that can be played as \[([^\]]+)\](?: or \[([^\]]+)\])?/i);
+  const oppEvPhase = en.match(/(\d+)\s+or\s+more\s+cards\s+in\s+your\s+opponent[’']s\s+Event\s+Area\s+that\s+can\s+be\s+played\s+as\s+\[([^\]]+)\](?:\s+or\s+\[([^\]]+)\])?/i);
   if (oppEvPhase) {
     conds.push({
       type: 'opp_event_phase_ge',
@@ -176,14 +273,16 @@ function parseConditions(en) {
       phases: [oppEvPhase[2].toLowerCase(), oppEvPhase[3]?.toLowerCase()].filter(Boolean),
     });
   } else {
-    const oppEvAny = en.match(/(\d+) or more cards in your opponent[’']s Event Area/i);
+    const oppEvAny = en.match(/(\d+)\s+or\s+more\s+cards\s+in\s+your\s+opponent[’']s\s+Event\s+Area/i);
     if (oppEvAny) conds.push({ type: 'opp_event_ge', count: Number(oppEvAny[1]) });
   }
+  const oppEvRemLe = en.match(/(\d+)\s+or\s+fewer\s+cards\s+remaining\s+in\s+your\s+opponent[’']s\s+Event\s+Area/i);
+  if (oppEvRemLe) conds.push({ type: 'opp_event_le', count: Number(oppEvRemLe[1]) });
 
   // Entered on top of specific character/school
-  const onTopName = en.match(/entered (?:from your hand )?on top of (?:a )?character named [“"]([^”"]+)[”"]/i);
+  const onTopName = en.match(/entered\s+(?:from\s+your\s+hand\s+)?on\s+top\s+of\s+(?:a\s+)?character\s+named\s+[“"]([^”"]+)[”"]/i);
   if (onTopName) conds.push({ type: 'entered_on_name', name: cleanQuote(onTopName[1]) });
-  if (/entered on top of a Karasuno character/i.test(en)) conds.push({ type: 'entered_on_school', school: 'Karasuno' });
+  if (/entered\s+on\s+top\s+of\s+a\s+Karasuno\s+character/i.test(en)) conds.push({ type: 'entered_on_school', school: 'Karasuno' });
 
   return conds;
 }
@@ -236,7 +335,7 @@ function parseCosts(en, triggerKind) {
   }
 
   // Mill top N as cost
-  const millCost = en.match(/may send the top (\d+|card) (?:cards? )?of your deck (?:in)?to (?:your )?Drop Area/i);
+  const millCost = en.match(/may send the top (\d+|card) (?:cards? )?of your deck (?:in)?to (?:your |the )?Drop Area/i);
   if (millCost) {
     costs.push({ type: 'mill_top', count: millCost[1] === 'card' ? 1 : Number(millCost[1]) });
   }
@@ -254,6 +353,11 @@ function parseCosts(en, triggerKind) {
     costs.push({ type: 'self_to_drop' });
   }
 
+  // Send Block Area character to Drop Area as cost (HV-P01-091 Fukurodani)
+  if (/may send that character from your Block Area into the Drop Area/i.test(en)) {
+    costs.push({ type: 'send_block_to_drop', school: 'Fukurodani' });
+  }
+
   // Coin toss (Tendo!)
   if (/may toss a coin once/i.test(en)) {
     costs.push({ type: 'coin_toss' });
@@ -268,29 +372,124 @@ function parseCosts(en, triggerKind) {
   return costs;
 }
 
-function parseEffects(en) {
-  const effects = [];
+function splitByIfSegments(text) {
+  return text
+    .split(/(?<=[.!?\n])\s*(?=(?:(?:Then|In addition),?\s*)?If\b)/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
-  // Branch choice (Choose one of the following)
-  if (/choose one of the following/i.test(en)) {
-    const bullets = en.split(/▶/).slice(1).map((s) => s.trim());
+function inferZoneContext(text) {
+  if (/Receive\s+Area/i.test(text)) return 'receive';
+  if (/Block\s+Area/i.test(text)) return 'block';
+  if (/Attack\s+Area/i.test(text)) return 'attack';
+  if (/Set\s+Area/i.test(text)) return 'set';
+  if (/Serve\s+Area/i.test(text)) return 'serve';
+  return null;
+}
+
+function parseEffects(en) {
+  // Strip bracket header line (e.g. "[Enter][Attack Area]" or "[Attack]")
+  const lines = en.split('\n');
+  const firstLine = (lines[0] || '').trim();
+  const body = /^\[/.test(firstLine)
+    ? lines.slice(1).join('\n').replace(/^\[Turn\s*1\]\s*/i, '').trim()
+    : en.trim();
+
+  // 1) Branch choice (Choose one of the following)
+  if (/choose one of the following/i.test(body)) {
+    const bullets = body.split(/▶/).slice(1).map((s) => s.trim());
     if (bullets.length >= 2) {
-      effects.push({
-        type: 'choose_branch',
-        branches: bullets.map((b, idx) => ({
-          id: `branch_${idx}`,
-          en: b,
-          effects: parseSimpleEffects(b),
-        })),
-      });
-      // Also parse prefix before "Choose one of the following" (like Draw 1 card)
-      const prefix = en.split(/choose one of the following/i)[0];
+      const prefix = body.split(/choose one of the following/i)[0];
       const preEff = parseSimpleEffects(prefix);
-      return [...preEff, ...effects];
+      return [
+        ...preEff,
+        {
+          type: 'choose_branch',
+          branches: bullets.map((b, idx) => ({
+            id: `branch_${idx}`,
+            en: b,
+            effects: parseSimpleEffects(b),
+          })),
+        },
+      ];
     }
   }
 
-  return parseSimpleEffects(en);
+  // 2) "Do/use all of the following" bulleted list (Tsukishima, Lev Haiba, PERFECTO!, Daichi)
+  if (/▶/.test(body)) {
+    const parts = body.split(/▶/).map((s) => s.trim()).filter(Boolean);
+    const header = parts[0] || '';
+    const bullets = parts.slice(1);
+    const headerSegs = splitByIfSegments(header);
+    const out = [];
+    let bulletInheritedConds = [];
+
+    for (let i = 0; i < headerSegs.length; i++) {
+      const seg = headerSegs[i];
+      const isIfSeg = /^(?:(?:Then|In addition),?\s*)?If\b/i.test(seg);
+      const segConds = isIfSeg ? parseConditions(seg) : [];
+      const segEffs = parseSimpleEffects(seg);
+      if (i === headerSegs.length - 1 && isIfSeg) {
+        bulletInheritedConds = segConds;
+      }
+      for (const e of segEffs) {
+        out.push(segConds.length > 0 ? { ...e, conds: segConds } : e);
+      }
+    }
+
+    for (const b of bullets) {
+      const bIsIf = /^(?:(?:Then|In addition),?\s*)?If\b/i.test(b);
+      const bConds = [...bulletInheritedConds, ...(bIsIf ? parseConditions(b) : [])];
+      const bEffs = parseSimpleEffects(b);
+      for (const e of bEffs) {
+        out.push(bConds.length > 0 ? { ...e, conds: bConds } : e);
+      }
+    }
+    return out;
+  }
+
+  // 3) Standard multi-sentence body -> split cleanly at each mid-text "If ..." clause!
+  // Special cases: atomic skills ("If heads... If tails...", Date Tech mill-3-if-all-Date-Tech) stay whole inside parseSimpleEffects
+  if (
+    /If heads, this character gets \+4 Block Point/i.test(body) ||
+    /Send the top 3 cards of your deck to the Drop Area\. If all of those cards are Date Tech/i.test(body)
+  ) {
+    return parseSimpleEffects(body);
+  }
+
+  const segments = splitByIfSegments(body);
+  if (segments.length <= 1) {
+    return parseSimpleEffects(body);
+  }
+
+  const out = [];
+  const ctx = { prevZone: null, prevBlockSchool: null, prevOwnEventSchool: null };
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const isLeadingGate = i === 0 && /^(?:If\b|You may use this skill if\b)/i.test(seg);
+    const isMidIf = i > 0 && /^(?:(?:Then|In addition),?\s*)?If\b/i.test(seg);
+    const segConds = isMidIf ? parseConditions(seg, ctx) : [];
+    const hasSubCost = i > 0 && /you\s+may\s+(?:pay|discard|send)\b/i.test(seg);
+    const segEffs = parseSimpleEffects(seg);
+    for (const e of segEffs) {
+      out.push({
+        ...e,
+        ...(segConds.length > 0 ? { conds: segConds } : {}),
+        ...(hasSubCost ? { requiresSubCost: true } : {}),
+      });
+    }
+    const z = inferZoneContext(seg);
+    if (z) ctx.prevZone = z;
+    const bs = seg.match(/(\d+)(?:\s+or\s+more)?\s+([A-Za-z ]+?)\s+characters\s+in\s+your\s+Block\s+Area/i);
+    if (bs) ctx.prevBlockSchool = bs[2].trim();
+    const oes = seg.match(/have\s+(\d+)\s+or\s+more\s+([A-Za-z ]+?)\s+Event\s+cards\s+in\s+your\s+Event\s+Area/i);
+    if (oes) ctx.prevOwnEventSchool = oes[2].trim();
+    if (isLeadingGate) {
+      // Leading gate already handled by top-level def.conditions
+    }
+  }
+  return out;
 }
 
 function parseSimpleEffects(en) {
@@ -308,7 +507,18 @@ function parseSimpleEffects(en) {
     effects.push({ type: 'draw_until', targetHand: Number(drawUntil[1]) });
   } else {
     const drawM = en.match(/\bDraw (?:up to )?(\d+) cards?/i);
-    if (drawM) effects.push({ type: 'draw', count: Number(drawM[1]) });
+    if (drawM) {
+      const onlyReceiveDraw = /If it is during the Receive Phase,\s*draw 1 card/i.test(en);
+      effects.push({ type: 'draw', count: Number(drawM[1]), ...(onlyReceiveDraw ? { onlyInPhase: 'receive' } : {}) });
+    }
+    if (/If it is during the Serve Phase and the character in your Serve Area is [“"]Tadashi Yamaguchi[”"],\s*draw 1 additional card/i.test(en)) {
+      effects.push({
+        type: 'draw',
+        count: 1,
+        onlyInPhase: 'serve',
+        requireZoneChar: { zone: 'serve', name: 'Tadashi Yamaguchi' },
+      });
+    }
   }
 
   // Then discard 1 card
@@ -330,16 +540,68 @@ function parseSimpleEffects(en) {
     effects.push({ type: 'choose_param_buff', amount: 1, target: 'ally', school: 'Inarizaki' });
   }
 
+  // Play Guts from Attack/Set Area into court (Kenma HV-P01-019 / HV-P02-060, Shirabu/Ushijima HV-P02-096, PERFECTO! HV-P02-087)
+  const kenmaGutsPlay = en.match(/Choose 1 ([A-Za-z ]+?) card from the Guts in your Attack Area and play that character into the Attack Area/i);
+  const namedGutsPlay = en.match(/Play up to 1 [“"]([^”"]+)[”"](?: from the Guts in your (Attack|Set) Area| Guts) into your (Attack|Set) Area/i);
+  if (kenmaGutsPlay) {
+    const bonusM = en.match(/that character gets \+(\d+) Attack Point/i);
+    effects.push({
+      type: 'play_guts_to_zone',
+      zone: 'attack',
+      school: kenmaGutsPlay[1].trim(),
+      buffStat: bonusM ? 'attack' : null,
+      buffAmount: bonusM ? Number(bonusM[1]) : 0,
+    });
+  } else if (namedGutsPlay) {
+    const targetZ = (namedGutsPlay[3] || namedGutsPlay[2] || 'attack').toLowerCase();
+    const bonusM = en.match(/that character gets \+(\d+) (Attack|Set) Point/i);
+    effects.push({
+      type: 'play_guts_to_zone',
+      zone: targetZ,
+      school: null,
+      cardName: cleanQuote(namedGutsPlay[1]),
+      optionalPick: true,
+      buffStat: bonusM ? STAT_MAP[bonusM[2].charAt(0).toUpperCase() + bonusM[2].slice(1).toLowerCase()] : null,
+      buffAmount: bonusM ? Number(bonusM[1]) : 0,
+    });
+  } else if (/Play 1 Guts from your Attack Area into your Attack Area/i.test(en)) {
+    effects.push({ type: 'play_guts_to_zone', zone: 'attack', school: null, buffStat: null, buffAmount: 0 });
+  }
+
   // Direct stat buffs (+N Serve/Block/Receive/Set/Attack Point)
-  const statMatches = [...en.matchAll(/(?:gets?(?: an additional)? \+(\d+) (Serve|Block|Receive|Set|Attack) Point)/gi)];
+  const statMatches = [...en.matchAll(/([^.!?\n]*?)(?:gets?(?: an additional)? \+(\d+) (Serve|Block|Receive|Set|Attack) Point)/gi)];
   for (const m of statMatches) {
-    const amount = Number(m[1]);
-    const stat = STAT_MAP[m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase()];
+    const clause = m[1] || '';
+    const amount = Number(m[2]);
+    const stat = STAT_MAP[m[3].charAt(0).toUpperCase() + m[3].slice(1).toLowerCase()];
     const isAdditional = /additional/i.test(m[0]);
+    if ((kenmaGutsPlay || namedGutsPlay) && stat === 'attack' && /that character/i.test(clause)) continue; // handled on played Guts card!
+    const isSelfTarget = /\bthis character\b/i.test(clause);
+    const namedM = !isSelfTarget ? clause.match(/named [“"]([^”"]+)[”"]/i) : null;
+    const schoolM = !isSelfTarget ? clause.match(/one of your ([A-Za-z ]+?) characters/i) : null;
+    const exactStatM = !isSelfTarget ? clause.match(/with (Serve|Block|Receive|Set|Attack) Point of (\d+)/i) : null;
+    const cardName = namedM ? cleanQuote(namedM[1]) : null;
+    const school = schoolM && !/^(characters|character)$/i.test(schoolM[1].trim()) ? schoolM[1].trim() : null;
+    const exactStatValue = exactStatM ? Number(exactStatM[2]) : null;
     if (!isAdditional) {
-      effects.push({ type: 'buff_stat', stat, amount, target: /this character/i.test(en) ? 'self' : 'active_ally' });
+      effects.push({
+        type: 'buff_stat',
+        stat,
+        amount,
+        target: isSelfTarget ? 'self' : 'active_ally',
+        ...(cardName ? { cardName } : {}),
+        ...(school ? { school } : {}),
+        ...(exactStatValue !== null ? { exactStatValue } : {}),
+      });
     } else {
-      effects.push({ type: 'buff_stat_conditional', stat, amount });
+      effects.push({
+        type: 'buff_stat_conditional',
+        stat,
+        amount,
+        ...(cardName ? { cardName } : {}),
+        ...(school ? { school } : {}),
+        ...(exactStatValue !== null ? { exactStatValue } : {}),
+      });
     }
   }
 
@@ -347,7 +609,13 @@ function parseSimpleEffects(en) {
   const setStat = en.match(/set (?:its|that character[’']s) (Serve|Block|Receive|Set|Attack) Point to (\d+)/i);
   if (setStat) {
     const stat = STAT_MAP[setStat[1].charAt(0).toUpperCase() + setStat[1].slice(1).toLowerCase()];
-    effects.push({ type: 'set_stat', stat, value: Number(setStat[2]) });
+    const isTadashiServe = /If it is during the Serve Phase and the character in your Serve Area is [“"]Tadashi Yamaguchi[”"]/i.test(en);
+    effects.push({
+      type: 'set_stat',
+      stat,
+      value: Number(setStat[2]),
+      ...(isTadashiServe ? { onlyInPhase: 'serve', requireZoneChar: { zone: 'serve', name: 'Tadashi Yamaguchi' } } : {}),
+    });
   }
 
   // Reset Receive Point to original
@@ -519,7 +787,8 @@ function parseSimpleEffects(en) {
   }
 
   if (debuffs.length > 0) {
-    effects.push({ type: 'apply_opp_debuffs', debuffs });
+    const onlyServeDebuff = /If it is during the Serve Phase,/i.test(en);
+    effects.push({ type: 'apply_opp_debuffs', debuffs, ...(onlyServeDebuff ? { onlyInPhase: 'serve' } : {}) });
   }
 
   // Keywords (Stuffed / Deflection / Feint / Block Out / Setter Dump / A Pass)
@@ -546,18 +815,34 @@ export function compileCardSkill(card) {
   }
 
   const trigger = parseTriggers(en, card.type);
-  const conditions = parseConditions(en);
-  // For Event cards, only block playing the Event when the very first sentence after [Phase]
-  // is a gate ("If ..." or "You may use this skill if ..."). Events that start with "Draw 1 card."
-  // are ALWAYS playable in their phase's Free Step even if their later bonus "If ..." isn't met!
-  let playConditions = conditions;
-  if (card.type === 'event') {
-    const body = en.split('\n').slice(1).join(' ').replace(/^\[Turn\s*1\]\s*/i, '').trim();
-    const startsWithGate = /^(?:If\b|You may use this skill if\b)/i.test(body);
-    playConditions = startsWithGate ? conditions : [];
-  }
-  const costs = parseCosts(en, trigger.kind);
+  const lines = en.split('\n');
+  const firstLine = (lines[0] || '').trim();
+  const body = /^\[/.test(firstLine)
+    ? lines.slice(1).join('\n').replace(/^\[Turn\s*1\]\s*/i, '').trim()
+    : en.trim();
+
   const effects = parseEffects(en);
+  const costs = parseCosts(en, trigger.kind);
+
+  // Extract ONLY the leading gate conditions (segment 0 before any mid-text "If ...") so later bonus
+  // "If ..." clauses only gate their own effects instead of blocking the entire card!
+  const bodySegments = splitByIfSegments(body.split(/▶/)[0] || body);
+  const leadSeg = bodySegments[0] || '';
+  const leadHasGate = /^(?:If\b|You may use this skill if\b)/i.test(leadSeg);
+  let conditions = leadHasGate ? parseConditions(leadSeg) : [];
+
+  // If ALL effects are gated by the exact same mid-text condition (e.g. "You may pay 2 Guts. If 6+ Inarizaki in Drop, +3 Attack"),
+  // hoist those conditions to top-level so we don't prompt the player to pay Guts for zero effect!
+  if (conditions.length === 0 && effects.length > 0 && effects.every((e) => Array.isArray(e.conds) && e.conds.length > 0)) {
+    conditions = [...effects[0].conds];
+  }
+
+  // Detect conditional sub-cost (e.g. Event: "Draw 1. If Attack Area is Hajime Iwaizumi, you may pay 2 Guts to get +2 Attack")
+  const subCostEff = effects.find((e) => e.requiresSubCost && Array.isArray(e.conds) && e.conds.length > 0);
+  const subCostConds = subCostEff ? [...subCostEff.conds] : [];
+
+  // For Event cards, only block playing the Event when the very first sentence after [Phase] is a gate.
+  const playConditions = card.type === 'event' ? (leadHasGate ? conditions : []) : conditions;
   const optional = /\bmay\b/i.test(en) || costs.length > 0 || effects.some((e) => ['choose_branch', 'choose_param_buff', 'coin_toss_tendo'].includes(e.type));
 
   return {
@@ -565,6 +850,7 @@ export function compileCardSkill(card) {
     trigger,
     conditions,
     playConditions,
+    subCostConds,
     costs,
     effects,
     optional,

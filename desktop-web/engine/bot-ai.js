@@ -167,7 +167,7 @@ export function chooseBotAction(engine, state, botPlayer) {
     if (prompt.kind === 'choice') {
       const validOpts = (prompt.options || []).filter((o) => !o.disabled);
       if (validOpts.length === 0) {
-        return { type: 'resolvePrompt', choice: prompt.options?.[0]?.id };
+        return { type: 'resolvePrompt', choice: '__none__' };
       }
       const rType = prompt.onResolve?.type;
 

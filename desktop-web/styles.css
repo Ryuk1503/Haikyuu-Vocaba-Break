@@ -2232,21 +2232,15 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .vfx-skill-cutin.dir-rtl .vfx-cutin-art::after {
     background: linear-gradient(270deg, rgba(8, 9, 13, 0.14) 0%, transparent 42%, rgba(8, 9, 13, 0.88) 100%);
 }
-/* Character card clean art zone: skips left 16% vertical name rail & bottom skill/stat bar -> frames y: 8%..36% */
+/* Per-card visually verified face crop: centers exact (cutin-x%, cutin-y%) of card dead-center in 110px art window */
 .vfx-cutin-art img {
     position: absolute;
-    width: 120%;
+    width: var(--cutin-w, 120%);
     height: auto;
-    left: -19%;
-    top: -32px;
+    left: 50%;
+    top: 50%;
+    transform: translate(calc(-1% * var(--cutin-x, 58)), calc(-1% * var(--cutin-y, 25)));
     display: block;
-}
-/* Event card clean art zone: full width, frames y: 8%..41% pure illustration above skill text */
-.vfx-skill-cutin.is-event .vfx-cutin-art img {
-    width: 102%;
-    height: auto;
-    left: -1%;
-    top: -28px;
 }
 .vfx-cutin-text {
     flex: 1;

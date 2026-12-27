@@ -249,7 +249,219 @@ engine.applyAction(coinState, { type: 'resolvePrompt', selectedIds: [coinState.h
 if (coinState.phase !== 'serve' || coinState.pendingPrompt !== null || coinState.turnPlayer !== firstP || coinState.hands[1].length !== 6 || coinState.hands[2].length !== 6) {
   throw new Error('Mulligan did not cleanly finish into Serve phase!');
 }
-console.log('PASS: Recall-removed, Interval Guts, Always-Show Peek, Disabled Branch, [Stuffed (5)], Bokuto Odd-Guts, Event Timing, Opening Coin Toss, and 2-Player Online Mulligan Sync passed!');
+
+// Test 7: Official Interval draw order (draw up to 6 FIRST, THEN loser takes 1 Score -> loser has 7 cards!)
+const ivState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+ivState.hands[1] = [ivState.hands[1][0], ivState.hands[1][1]]; // Winner has 2 cards -> draws to 6
+ivState.hands[2] = [ivState.hands[2][0], ivState.hands[2][1]]; // Loser has 2 cards -> draws to 6, THEN +1 Score = 7!
+engine.applyAction(ivState, { type: 'declareLost', player: 2 });
+if (ivState.hands[1].length !== 6 || ivState.hands[2].length !== 7 || ivState.scores[2].length !== 1) {
+  throw new Error(`Interval draw order wrong! Winner=${ivState.hands[1].length} (exp 6), Loser=${ivState.hands[2].length} (exp 7)`);
+}
+
+// Test 8: Watch-Enter & On-Covered triggers (Lev Haiba HV-D02-004 entering Block Area from Attack Area, Yuki Shibayama HV-PR-023, Morisuke Yaku HV-P01-023)
+const levRaw = cards.find((c) => c.cardId === 'HV-D02-004-EN-D');
+const yakuRaw = cards.find((c) => c.cardId === 'HV-P01-023-EN-R');
+const shibaRaw = cards.find((c) => c.cardId === 'HV-PR-023-EN-P');
+const nekomaChar = (id, name, block = 2, rec = 2) => ({ cardId: id, uniqueId: id, name, type: 'character', school: 'Nekoma', serve: 1, block, receive: rec, toss: 1, attack: 2, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} });
+
+// 8a) Lev Haiba HV-D02-004 in Attack Area with 2 Attack Guts watches ally enter Block Area -> moves to Side Blocker & adds Block Point!
+const levState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+levState.phase = 'block';
+levState.turnPlayer = 1;
+levState.incoming = { type: 'attack', power: 4, fromPlayer: 2 };
+const levInst = { ...levRaw, uniqueId: 'lev-atk', effectiveName: levRaw.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+levState.zones[1].attack = levInst;
+levState.guts[1].attack = [nekomaChar('ag1', 'G1'), nekomaChar('ag2', 'G2')];
+levState.hands[1] = [nekomaChar('kuroo-blk', 'Tetsuro Kuroo', 2)];
+engine.applyAction(levState, { type: 'playCard', cardUniqueId: 'kuroo-blk' });
+if (!levState.pendingPrompt || levState.pendingPrompt.onResolve?.cardId !== 'HV-D02-004-EN-D') {
+  throw new Error('Lev Haiba HV-D02-004 did not trigger when ally entered Block Area!');
+}
+engine.applyAction(levState, { type: 'resolvePrompt', accepted: true });
+if (levState.zones[1].attack !== null || levState.zones[1]['block-left']?.uniqueId !== 'lev-atk' || levState.guts[1].attack.length !== 0) {
+  throw new Error('Lev Haiba did not pay 2 Attack Guts and move to Side Blocker!');
+}
+if (engine.getCurrentBlockPower(levState, 1) !== 2 + Number(levRaw.block)) {
+  throw new Error('Lev Haiba block point not counted in active Block Power!');
+}
+
+// 8b) Morisuke Yaku HV-P01-023 covered by another Nekoma char in Receive Area -> sends self from Guts to Drop & buffs NEW char +2 Receive!
+const yakuState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+yakuState.phase = 'receive';
+yakuState.turnPlayer = 1;
+yakuState.incoming = { type: 'serve', power: 3, fromPlayer: 2 };
+const yakuInst = { ...yakuRaw, uniqueId: 'yaku-1', effectiveName: yakuRaw.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+yakuState.zones[1].receive = yakuInst;
+const kaiRec = nekomaChar('kai-rec', 'Nobuyuki Kai', 1, 2);
+yakuState.hands[1] = [kaiRec];
+engine.applyAction(yakuState, { type: 'playCard', cardUniqueId: 'kai-rec' });
+if (!yakuState.pendingPrompt || yakuState.pendingPrompt.onResolve?.cardId !== 'HV-P01-023-EN-R') {
+  throw new Error('Morisuke Yaku on_covered did not trigger when Nekoma ally entered on top!');
+}
+engine.applyAction(yakuState, { type: 'resolvePrompt', accepted: true });
+if (engine.getCardStat(yakuState, 1, yakuState.zones[1].receive, 'receive', 'receive') !== 4 || yakuState.guts[1].receive.length !== 0 || !yakuState.drops[1].some((c) => c.uniqueId === 'yaku-1')) {
+  throw new Error('Morisuke Yaku did not move from Guts to Drop and buff covering Nekoma char +2 Receive!');
+}
+
+// 8c) Yuki Shibayama HV-PR-023 in Receive Area with 2 Guts watches Lev Haiba enter Attack Area -> buffs Lev Haiba +1 Attack!
+const shibaState = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+shibaState.phase = 'attack';
+shibaState.turnPlayer = 1;
+const shibaInst = { ...shibaRaw, uniqueId: 'shiba-1', effectiveName: shibaRaw.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+shibaState.zones[1].receive = shibaInst;
+shibaState.guts[1].receive = [nekomaChar('rg1', 'RG1'), nekomaChar('rg2', 'RG2')];
+const levAtk = { ...levRaw, uniqueId: 'lev-2', effectiveName: levRaw.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+shibaState.hands[1] = [levAtk];
+engine.applyAction(shibaState, { type: 'playCard', cardUniqueId: 'lev-2' });
+if (!shibaState.pendingPrompt || shibaState.pendingPrompt.onResolve?.cardId !== 'HV-PR-023-EN-P') {
+  throw new Error('Yuki Shibayama did not trigger when Lev Haiba entered Attack Area!');
+}
+engine.applyAction(shibaState, { type: 'resolvePrompt', accepted: true });
+if (engine.getCardStat(shibaState, 1, shibaState.zones[1].attack, 'attack', 'attack') !== Number(levRaw.attack) + 1) {
+  throw new Error('Yuki Shibayama did not buff Lev Haiba +1 Attack!');
+}
+console.log('PASS: Interval (6-then-Score-7), Lev Haiba HV-D02-004, Morisuke Yaku on_covered, Yuki Shibayama watch_enter, Coin Toss, and 2-Player Online Mulligan Sync passed!');
+
+// Test 9: Phase-locked multi-branch Events (HV-D02-011 Nekoma, HV-P02-090 Date Tech) + Phase-conditional Events (HV-P01-075 Kiyoko) + Banner emission
+const nekEvRaw = cards.find((c) => c.cardId === 'HV-D02-011-EN-D');
+const dateEvRaw = cards.find((c) => c.cardId === 'HV-P02-090-EN-C');
+const kiyokoRaw = cards.find((c) => c.cardId === 'HV-P01-075-EN-C');
+
+// 9a) HV-D02-011 during Receive Phase with Kuroo sitting in Block Area from a prior rally -> Block branch MUST be disabled, Receive branch enabled!
+const br1 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+br1.phase = 'receive';
+br1.turnPlayer = 1;
+br1.incoming = { type: 'attack', power: 3, fromPlayer: 2 };
+br1.zones[1]['block-center'] = nekomaChar('old-kuroo', 'Tetsuro Kuroo', 2, 2); // stale blocker from prior rally
+br1.zones[1].receive = nekomaChar('rec-1', 'Nobuyuki Kai', 1, 3);
+br1.rally.playedInCurrentPhase = true;
+const ev1 = { ...nekEvRaw, uniqueId: 'ev-nek-1', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+br1.hands[1] = [ev1];
+engine.applyAction(br1, { type: 'playCard', cardUniqueId: 'ev-nek-1' });
+if (br1.lastSkillBanner?.cardId !== 'HV-D02-011-EN-D') throw new Error('Event banner not emitted on HV-D02-011!');
+const opts1 = br1.pendingPrompt?.options || [];
+if (opts1.length !== 2 || !opts1[0].disabled || opts1[1].disabled) {
+  throw new Error(`HV-D02-011 Receive phase lock failed! opts=${JSON.stringify(opts1)}`);
+}
+
+// 9b) HV-D02-011 during Block Phase with Kuroo as Side Blocker AND an old char in Receive Area -> Block branch enabled (buffs Kuroo!), Receive branch MUST be disabled!
+const br2 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+br2.phase = 'block';
+br2.turnPlayer = 1;
+br2.incoming = { type: 'attack', power: 4, fromPlayer: 2 };
+br2.zones[1].receive = nekomaChar('old-rec', 'Nobuyuki Kai', 1, 3);
+br2.zones[1]['block-center'] = nekomaChar('blk-center', 'So Inuoka', 2, 1);
+br2.zones[1]['block-left'] = nekomaChar('blk-kuroo', 'Tetsuro Kuroo', 2, 1);
+br2.rally.blockersPlayedThisTurn = ['block-center', 'block-left'];
+br2.rally.playedInCurrentPhase = true;
+const ev2 = { ...nekEvRaw, uniqueId: 'ev-nek-2', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+br2.hands[1] = [ev2];
+engine.applyAction(br2, { type: 'playCard', cardUniqueId: 'ev-nek-2' });
+const opts2 = br2.pendingPrompt?.options || [];
+if (opts2.length !== 2 || opts2[0].disabled || !opts2[1].disabled) {
+  throw new Error(`HV-D02-011 Block phase lock failed! opts=${JSON.stringify(opts2)}`);
+}
+engine.applyAction(br2, { type: 'resolvePrompt', choice: opts2[0].id });
+if (br2.zones[1]['block-left'].turnBuffs.block !== 1 || br2.zones[1]['block-center'].turnBuffs.block !== 0) {
+  throw new Error('HV-D02-011 did not buff Side Blocker Tetsuro Kuroo specifically!');
+}
+
+// 9c) HV-D02-011 during Block Phase WITHOUT Kuroo -> BOTH branches disabled, __none__ closes cleanly without soft-lock!
+const br3 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+br3.phase = 'block';
+br3.turnPlayer = 1;
+br3.zones[1]['block-center'] = nekomaChar('blk-inu', 'So Inuoka', 2, 1);
+br3.rally.blockersPlayedThisTurn = ['block-center'];
+br3.rally.playedInCurrentPhase = true;
+const ev3 = { ...nekEvRaw, uniqueId: 'ev-nek-3', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+br3.hands[1] = [ev3];
+engine.applyAction(br3, { type: 'playCard', cardUniqueId: 'ev-nek-3' });
+const opts3 = br3.pendingPrompt?.options || [];
+if (!opts3[0].disabled || !opts3[1].disabled) {
+  throw new Error(`HV-D02-011 Block without Kuroo should disable both branches! opts=${JSON.stringify(opts3)}`);
+}
+engine.applyAction(br3, { type: 'resolvePrompt', choice: '__none__' });
+if (br3.pendingPrompt !== null) throw new Error('__none__ did not close disabled choose_branch cleanly!');
+
+// 9d) HV-P02-090 (Date Tech Takuro Oiwake) phase-lock during Receive Phase when a Date Tech Block-3 char sits in Block Area
+const br4 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+br4.phase = 'receive';
+br4.turnPlayer = 1;
+br4.zones[1]['block-center'] = { ...nekomaChar('dt-blk', 'Takanobu Aone', 3, 1), school: 'Date Tech' };
+br4.zones[1].receive = { ...nekomaChar('dt-rec', 'Kenji Futakuchi', 2, 3), school: 'Date Tech' };
+br4.rally.playedInCurrentPhase = true;
+const ev4 = { ...dateEvRaw, uniqueId: 'ev-dt-1', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+br4.hands[1] = [ev4];
+engine.applyAction(br4, { type: 'playCard', cardUniqueId: 'ev-dt-1' });
+const opts4 = br4.pendingPrompt?.options || [];
+if (!opts4[0].disabled || opts4[1].disabled) {
+  throw new Error(`HV-P02-090 Receive phase lock failed! opts=${JSON.stringify(opts4)}`);
+}
+
+// 9e) HV-P01-075 (Kiyoko Shimizu) during Attack Phase does NOT draw 1 card, during Receive Phase DOES draw 1 card
+const kyAtk = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+kyAtk.phase = 'attack';
+kyAtk.turnPlayer = 1;
+kyAtk.zones[1].attack = { ...nekomaChar('k-atk', 'Shoyo Hinata', 1, 1), school: 'Karasuno' };
+kyAtk.rally.playedInCurrentPhase = true;
+kyAtk.hands[1] = [{ ...kiyokoRaw, uniqueId: 'ev-ky-1', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} }];
+engine.applyAction(kyAtk, { type: 'playCard', cardUniqueId: 'ev-ky-1' });
+if (kyAtk.hands[1].length !== 0) throw new Error('Kiyoko Shimizu drew a card during Attack Phase!');
+const kyRec = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+kyRec.phase = 'receive';
+kyRec.turnPlayer = 1;
+kyRec.zones[1].receive = { ...nekomaChar('k-rec', 'Daichi Sawamura', 1, 4), school: 'Karasuno' };
+kyRec.rally.playedInCurrentPhase = true;
+kyRec.hands[1] = [{ ...kiyokoRaw, uniqueId: 'ev-ky-2', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} }];
+engine.applyAction(kyRec, { type: 'playCard', cardUniqueId: 'ev-ky-2' });
+if (kyRec.hands[1].length !== 1) throw new Error('Kiyoko Shimizu did NOT draw 1 card during Receive Phase!');
+
+console.log('PASS: Phase-locked multi-branch Events (HV-D02-011, HV-P02-090), Kiyoko phase-draw, and Cut-in Banner sequencing passed!');
+
+// Test 10: Conditional "If Set=A and Attack=B" & sub-cost gating (SLIDE ATTACK HV-D01-012, HV-PR-051 Iwaizumi, Kei Tsukishima HV-P01-008)
+const slideRaw = cards.find((c) => c.cardId === 'HV-D01-012-EN-D');
+const iwaEvRaw = cards.find((c) => c.cardId === 'HV-PR-051-EN-P');
+
+// 10a) SLIDE ATTACK with Set=Tobio Kageyama + Attack=Ryunosuke Tanaka (MISMATCH!) -> Draw +1, +1 Attack, NO max_blockers debuff!
+const slBad = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+slBad.phase = 'attack';
+slBad.turnPlayer = 1;
+slBad.zones[1].set = { ...nekomaChar('kag-1', 'Tobio Kageyama', 1, 1), school: 'Karasuno' };
+slBad.zones[1].attack = { ...nekomaChar('tan-1', 'Ryunosuke Tanaka', 1, 1), school: 'Karasuno' };
+slBad.rally.playedInCurrentPhase = true;
+slBad.hands[1] = [{ ...slideRaw, uniqueId: 'sl-1', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} }];
+engine.applyAction(slBad, { type: 'playCard', cardUniqueId: 'sl-1' });
+if (slBad.pendingDebuffs[2].length !== 0 || slBad.zones[1].attack.turnBuffs.attack !== 1) {
+  throw new Error('SLIDE ATTACK fired debuff when Attack Area was NOT Shoyo Hinata!');
+}
+
+// 10b) SLIDE ATTACK with Set=Tobio Kageyama + Attack=Shoyo Hinata (MATCH!) -> Applies max_blockers=1 debuff!
+const slGood = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+slGood.phase = 'attack';
+slGood.turnPlayer = 1;
+slGood.zones[1].set = { ...nekomaChar('kag-2', 'Tobio Kageyama', 1, 1), school: 'Karasuno' };
+slGood.zones[1].attack = { ...nekomaChar('hin-2', 'Shoyo Hinata', 1, 1), school: 'Karasuno' };
+slGood.rally.playedInCurrentPhase = true;
+slGood.hands[1] = [{ ...slideRaw, uniqueId: 'sl-2', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} }];
+engine.applyAction(slGood, { type: 'playCard', cardUniqueId: 'sl-2' });
+if (!slGood.pendingDebuffs[2].some((d) => d.type === 'max_blockers' && d.max === 1)) {
+  throw new Error('SLIDE ATTACK did NOT apply max_blockers=1 when Set=Kageyama and Attack=Hinata!');
+}
+
+// 10c) HV-PR-051 when Attack Area is NOT Hajime Iwaizumi -> Draw 1, must NOT pay 2 Attack Guts or buff +2!
+const iwBad = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+iwBad.phase = 'attack';
+iwBad.turnPlayer = 1;
+iwBad.zones[1].attack = { ...nekomaChar('oik-1', 'Toru Oikawa', 1, 1), school: 'Aoba Johsai' };
+iwBad.guts[1].attack = [nekomaChar('ig1', 'G1'), nekomaChar('ig2', 'G2')];
+iwBad.rally.playedInCurrentPhase = true;
+iwBad.hands[1] = [{ ...iwaEvRaw, uniqueId: 'iw-1', turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} }];
+engine.applyAction(iwBad, { type: 'playCard', cardUniqueId: 'iw-1' });
+if (iwBad.guts[1].attack.length !== 2 || iwBad.zones[1].attack.turnBuffs.attack !== 0 || iwBad.hands[1].length !== 1) {
+  throw new Error('HV-PR-051 paid Guts or buffed when Attack Area was NOT Hajime Iwaizumi!');
+}
+console.log('PASS: Conditional If/And gating (SLIDE ATTACK, HV-PR-051 sub-cost, per-effect conds) passed!');
 
 // Stress Test: 30 full Bot-vs-Bot matches
 const decks = [

@@ -96,6 +96,8 @@ class VobacaApp {
     this.justDrawnCardIds = new Set();
     this.vfxTimer = null;
     this.lastShownBannerId = null;
+    this.skillBannerHoldUntil = 0;
+    this.skillBannerTimer = null;
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.coinFlipTimer = null;
@@ -644,8 +646,10 @@ class VobacaApp {
         this.activeOverlayKey = null;
         this.prevRenderSnap = null;
         this.lastShownBannerId = null;
+        this.skillBannerHoldUntil = 0;
         this.lastShownCoinTossId = null;
         this.coinFlipHoldUntil = 0;
+        this.clearVfxStage(true);
         document.getElementById('chat-messages').innerHTML = '';
         this.sendWs({ type: 'syncFullState', state: this.state });
         this.openGameScreen(`ONLINE #${this.roomId}`);
@@ -771,11 +775,12 @@ class VobacaApp {
     this.activeOverlayKey = null;
     this.prevRenderSnap = null;
     this.lastShownBannerId = null;
+    this.skillBannerHoldUntil = 0;
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.justEnteredCardIds.clear();
     this.justDrawnCardIds.clear();
-    this.clearVfxStage();
+    this.clearVfxStage(true);
 
     document.getElementById('chat-messages').innerHTML = '';
     this.openGameScreen('VS BOT');
@@ -1042,11 +1047,18 @@ class VobacaApp {
     const stage = document.getElementById('vfx-stage');
     if (!stage || !banner?.cardName) return;
     stage.querySelectorAll('.vfx-skill-cutin').forEach((n) => n.remove());
+    if (this.skillBannerTimer) { clearTimeout(this.skillBannerTimer); this.skillBannerTimer = null; }
 
     const isMine = banner.player === this.perspectivePlayer(1);
     const isEvent = banner.cardType === 'event';
+    const cardMeta = banner.cardId ? this.cardMap.get(banner.cardId) : null;
+    const cutin = cardMeta?.cutin || { x: isEvent ? 50 : 58, y: isEvent ? 28 : 25, w: isEvent ? 102 : 120 };
+
     const el = document.createElement('div');
     el.className = `vfx-skill-cutin ${isMine ? 'dir-ltr' : 'dir-rtl'}${isEvent ? ' is-event' : ''}`;
+    el.style.setProperty('--cutin-x', String(cutin.x));
+    el.style.setProperty('--cutin-y', String(cutin.y));
+    el.style.setProperty('--cutin-w', `${cutin.w}%`);
     el.innerHTML = `
       <div class="vfx-cutin-art">
         ${banner.artwork ? `<img src="${banner.artwork}" alt="">` : ''}
@@ -1057,22 +1069,37 @@ class VobacaApp {
     `;
     stage.appendChild(el);
     this.sfx.playSkillTrigger();
-    if (!isMine) {
-      this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, 750);
-    }
-    setTimeout(() => { el.remove(); }, 1850);
+
+    const holdMs = 1800;
+    this.skillBannerHoldUntil = Date.now() + holdMs;
+    this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, holdMs + 60);
+    this.skillBannerTimer = setTimeout(() => {
+      el.remove();
+      this.skillBannerHoldUntil = 0;
+      this.skillBannerTimer = null;
+      if (this.state) this.renderCenterAndBottomPrompt();
+    }, holdMs);
   }
 
-  clearVfxStage() {
+  clearVfxStage(forceAll = false) {
     if (this.vfxTimer) { clearTimeout(this.vfxTimer); this.vfxTimer = null; }
     const stage = document.getElementById('vfx-stage');
-    if (stage) stage.innerHTML = '';
+    if (!stage) return;
+    if (forceAll) {
+      if (this.skillBannerTimer) { clearTimeout(this.skillBannerTimer); this.skillBannerTimer = null; }
+      this.skillBannerHoldUntil = 0;
+      if (this.coinFlipTimer) { clearTimeout(this.coinFlipTimer); this.coinFlipTimer = null; }
+      this.coinFlipHoldUntil = 0;
+      stage.innerHTML = '';
+      return;
+    }
+    stage.querySelectorAll('.vfx-phase-banner, .vfx-clash-card').forEach((n) => n.remove());
   }
 
   showPhaseBanner(title, sub, duration = 560) {
     const stage = document.getElementById('vfx-stage');
-    if (!stage) return;
-    this.clearVfxStage();
+    if (!stage || this.skillBannerHoldUntil > Date.now()) return;
+    this.clearVfxStage(false);
     const el = document.createElement('div');
     el.className = 'vfx-phase-banner';
     el.style.setProperty('--vfx-dur', `${duration}ms`);
@@ -1247,7 +1274,7 @@ class VobacaApp {
     document.getElementById('btn-exit-match')?.addEventListener('click', () => {
       this.clearBotTimer();
       this.cancelPointerDrag();
-      this.clearVfxStage();
+      this.clearVfxStage(true);
       if (this.playMode === 'online') this.leaveOnlineRoom();
       this.hideCourtOverlay();
       document.getElementById('game-screen').classList.add('hidden');
@@ -1897,6 +1924,11 @@ class VobacaApp {
         promptBody.innerHTML = `<span class="bottom-prompt-main">Đang tung đồng xu chọn quyền giao bóng...</span>`;
         return;
       }
+      if (this.skillBannerHoldUntil > Date.now()) {
+        this.hideCourtOverlay();
+        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang kích hoạt “${this.escapeHtml(prompt.cardName || '')}”...</span>`;
+        return;
+      }
       if (!this.canLocalUserControl(prompt.player)) {
         if (this.zoneInspectState) this.renderZoneInspectOverlay();
         else this.hideCourtOverlay();
@@ -2314,6 +2346,15 @@ class VobacaApp {
         }));
       });
       bodyEl.appendChild(grid);
+      if (opts.length > 0 && opts.every((o) => o.disabled)) {
+        footerEl.classList.remove('hidden');
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'tactical-footer-btn secondary tactical-confirm-btn';
+        closeBtn.innerHTML = '<span>KHÔNG CÓ NHÁNH HỢP LỆ · ĐÓNG <em class="tactical-hotkey">↵</em></span>';
+        closeBtn.addEventListener('click', () => this.dispatchAutoAction({ type: 'resolvePrompt', choice: '__none__' }));
+        footerEl.appendChild(closeBtn);
+      }
       this.applyCourtPeekState();
     }
   }

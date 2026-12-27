@@ -1,43 +1,83 @@
-# HAIKYU!! VOBACA!! BREAK — Desktop & Online Tabletop
+# HAIKYU!! VOBACA!! BREAK
 
-Bản làm lại hoàn toàn của **Haikyu!! Card Game** theo đúng luật và bộ thẻ chính thức **HAIKYU!! VOBACA!! BREAK** (344 lá bài, 231 lá có kỹ năng tự động đã Việt hóa đầy đủ), hỗ trợ **chơi với Bot AI**, **đấu Online miễn phí qua Cloudflare Workers** và đóng gói thành **app Windows `.exe`** độc lập bằng Tauri 2.
+Game thẻ bài bóng chuyền **HAIKYU!! VOBACA!! BREAK** đầy đủ 344 lá bài chính thức, **100% Việt hóa kỹ năng & Sự kiện**, hệ thống **Auto-Skill** chuẩn luật, **Bot AI** và **đấu Online miễn phí**.
 
-## Tính năng chính
+---
 
-- **344 lá bài Vobaca!! Break chính thức** (Starter Decks Karasuno, Nekoma, Inarizaki + các bộ Booster HV-P01, HV-P02, Promo).
-- **100% Việt hóa kỹ năng & tên Sự kiện**, tô màu trực quan theo từng khu vực/pha, in đậm tên thẻ cụ thể, rút gọn mốc điều kiện (`X-`, `Y+`) và chú giải từ khóa `[Chặn đứng]`, `[Chạm tay chặn]`, `[Bỏ nhỏ]`, `[Chuyền hai bỏ nhỏ]`, `[Đập chạm tay ra ngoài]`, `[Bước một chuẩn]`.
-- **Auto-Skill Engine chuẩn luật**:
-  - Pha Đổi bài khởi đầu (Mulligan), chọn tên thẻ đôi (Duo), tung đồng xu, chọn chỉ số, chọn nhánh (tự làm tối nhánh không đủ điều kiện), xem & tìm bài trong Bộ bài / Khu bỏ bài.
-  - Trình tự 2 bước mỗi pha (đặt nhân vật trước, chơi Sự kiện ở bước tự do sau), luật Khu Chặn gộp tối đa 3 người & 1 cụm Ý chí chung, giữ nguyên sân và Ý chí giữa các set, kéo lại bài về tay trước khi chốt lượt.
-- **Bot AI thông minh**: biết tính thưởng kỹ năng & chi phí Ý chí/Bỏ bài, phối hợp cặp Chuyền + Đập, cân nhắc Chặn hay Đỡ để sống sót.
-- **Chơi Online miễn phí**: tự động kết nối máy chủ Cloudflare Workers + Durable Objects (`https://haikyuu-vobaca-break.dungcogion21.workers.dev`), tạo/vào phòng theo mã phòng và đồng bộ thời gian thực.
-- **Deck Builder**: lọc theo Set, Trường, Loại thẻ, không giới hạn số bản sao cùng 1 lá (40 lá, tối đa 8 Sự kiện), hỗ trợ lưu và xóa cả bộ bài có sẵn.
-- **Trải nghiệm mượt mà**: kéo-thả bài 60fps, hiệu ứng bay bóng chuyền & đối đầu chỉ số, âm thanh phản hồi (SFX), phím tắt `1` (Chốt lượt) và `2` (Thua set xác nhận 2 bước).
+## Chơi ngay (2 cách)
 
-## Cách chơi
+### Cách 1: Chơi trực tiếp trên trình duyệt (không cần tải)
+- Mở link: **https://ryuk1503.github.io/Haikyuu-Vocaba-Break/**
+- Hỗ trợ chơi với Bot AI và chơi Online chung phòng với người dùng bản `.exe`.
 
-### 1. Chơi trực tiếp trên Windows (`.exe`)
-- Tải file **`haikyuu-vobaca-break.exe`** trong mục **Releases** của repo này và chạy trực tiếp (không cần cài đặt).
+### Cách 2: Tải ứng dụng Windows (`.exe`)
+- Tải trực tiếp tại trang **Releases**: **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/tag/v1.0.0**
+- Link tải nhanh (42.3 MB): **https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/download/v1.0.0/Haikyuu.-.Vocaba.Break.exe**
+- Chạy thẳng không cần cài đặt. Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info → Run anyway**.
 
-### 2. Chơi trên trình duyệt (Web / GitHub Pages)
-- Nếu bật GitHub Pages cho repo (workflow `.github/workflows/pages.yml`), có thể mở trực tiếp tại:
-  `https://ryuk1503.github.io/Haikyuu-Card-Game/`
+---
 
-## Cấu trúc dự án
+## Hướng dẫn cách chơi
 
-- `desktop-web/` — Giao diện, engine Auto-Skill (`engine/vobaca-engine.js`, `engine/skill-defs.js`), Bot AI (`engine/bot-ai.js`), âm thanh (`engine/sound-fx.js`) và dữ liệu/hình ảnh 344 lá bài (`assets/vobaca-en/`).
-- `src-tauri/` — Mã nguồn đóng gói app Windows `.exe` bằng Tauri 2 (Rust).
-- `cloudflare-worker/` — Máy chủ online miễn phí chạy trên Cloudflare Workers + SQLite Durable Objects.
-- `scripts/` — Script đồng bộ dữ liệu thẻ, áp dụng bản dịch tiếng Việt và chạy bộ kiểm thử tự động (`scripts/test-engine.mjs`).
+### 1. Mục tiêu trận đấu
+- Mỗi người chơi bắt đầu với **Bộ bài 40 lá** (tối đa 8 lá Sự kiện, không giới hạn số bản sao cùng 1 lá), **6 lá trên tay** và **2 lá Điểm số (Score)** úp mặt.
+- Đầu trận, hai bên được **Đổi bài khởi đầu (Mulligan)** 1 lần: chọn các lá muốn đổi để trả về bộ bài, xáo lại và rút đủ 6 lá (hoặc bấm giữ nguyên).
+- Ai giành đủ **3 Set** (hoặc rút hết bài Điểm số của mình theo luật set) sẽ thắng trận.
+- Giữa các set (**Interval**), toàn bộ nhân vật trên sân và các lá **Ý chí** đều được **giữ nguyên**.
 
-## Tự build từ mã nguồn
+### 2. Ý chí (Guts) là gì?
+- Khi bạn đặt một nhân vật mới **đè lên** nhân vật đang đứng ở cùng một khu vực (Giao / Đỡ / Chuyền / Đập / Chặn giữa), nhân vật cũ sẽ chuyển xuống dưới làm **Ý chí** của khu vực đó.
+- Số tròn ở góc trên bên phải mỗi ô hiển thị số **Ý chí** hiện có — bấm vào số đó để mở bảng xem các lá Ý chí (rê chuột vào từng lá để xem chi tiết bên phải).
+- Nhiều kỹ năng mạnh yêu cầu **trả N Ý chí** (đưa lá Ý chí vào **Khu bỏ bài**) để kích hoạt.
+
+### 3. Trình tự một lượt đấu & 7 pha trên thanh trạng thái
+| Pha | Màu | Diễn biến |
+|---|---|---|
+| **GIAO** | Vàng | Người có quyền giao bóng đặt 1 nhân vật vào **Khu Giao bóng** để tạo điểm Tấn công mở màn. |
+| **CHẶN** | Tím | Khi đối thủ **Đập bóng**, bạn được chọn **Chặn** hoặc **Đỡ**. Nếu chọn Chặn, có thể đặt tối đa **3 nhân vật** khác tên (1 Chắn giữa + tối đa 2 Chắn biên) sao cho tổng điểm Chặn `>=` điểm Đập. Chặn thành công trả về `0` điểm công (hoặc giá trị `[Chặn đứng (N)]` nếu có). |
+| **RÚT** | Xanh ngọc | Khi chọn **Đỡ** (hoặc đón cú Giao bóng), bạn tự động rút 1 lá và có thể dùng lá Sự kiện `[Rút bài]`. |
+| **ĐỠ** | Xanh dương | Đặt 1 nhân vật vào **Khu Đỡ bóng** sao cho điểm Đỡ `>=` điểm Tấn công của đối thủ. |
+| **CHUYỀN** | Xanh lá | Đặt 1 nhân vật (khác tên nhân vật vừa Đỡ — luật *Chạm liên tiếp / Same-Touch*) vào **Khu Chuyền bóng**. |
+| **ĐẬP** | Đỏ | Đặt 1 nhân vật (khác tên nhân vật vừa Chuyền) vào **Khu Đập bóng**. Tổng điểm Tấn công = **điểm Chuyền + điểm Đập** (+ thưởng kỹ năng). |
+| **KẾT** | Cam | Kết thúc lượt và chuyển bóng sang sân đối thủ. |
+
+> **Lưu ý quan trọng về lá Sự kiện (Event):**
+> Trong các pha **Giao / Đỡ / Chuyền / Đập / Chặn**, mỗi pha gồm 2 bước: **đặt nhân vật lên sân trước** (kỹ năng `[Ra sân]` kích hoạt), sau đó ở bước tự do **mới dùng lá Sự kiện** của pha đó. Riêng pha **Rút bài** có thể dùng `[Rút bài]` ngay.
+
+### 4. Thao tác & Phím tắt
+- **Đánh bài**: kéo-thả lá bài từ tay lên khu vực tương ứng trên sân (hoặc bấm trực tiếp vào lá bài sáng viền).
+- **Kéo lại bài về tay**: trước khi bấm chốt lượt, bạn có thể kéo ngược lá nhân vật vừa đặt từ sân về lại tay để đổi nước đi (nếu chưa lật bài từ Bộ bài).
+- **Xem chi tiết thẻ**: rê chuột vào bất kỳ lá nào trên tay, trên sân, trong Ý chí, Khu bỏ bài hoặc hộp thoại chọn bài để xem ảnh lớn và kỹ năng Việt hóa ở cột bên phải.
+- **Phím tắt**:
+  - `1`: **Chốt pha** (Chốt Giao / Đỡ / Chuyền / Đập / Chặn) hoặc chọn ô số 1 trong hộp thoại giữa sân.
+  - `2`: **Thua set** (xác nhận 2 bước: bấm lần 1 hiện nút đỏ **Bấm lại để chốt thua**, bấm lần 2 mới chốt) hoặc chọn ô số 2 trong hộp thoại giữa sân.
+  - `Enter`: Xác nhận trong hộp thoại chọn bài.
+  - `Esc`: Đóng bảng xem khu vực / tạm ẩn hộp thoại để nhìn sân.
+
+### 5. Chơi Online cùng bạn bè
+1. Từ Menu chính, chọn **PLAY → CHƠI ONLINE** (ứng dụng tự kết nối sẵn máy chủ online miễn phí).
+2. **Người tạo phòng**: chọn bộ bài rồi bấm **Tạo phòng**, gửi **mã phòng** cho bạn bè.
+3. **Người vào phòng**: nhập mã phòng (hoặc chọn từ danh sách phòng đang chờ) rồi bấm **Vào phòng**.
+
+### 6. Xây dựng bộ bài (Deck Builder)
+- Vào **XÂY DỰNG BỘ BÀI** từ Menu chính để lọc thẻ theo **Set**, **Trường**, **Loại thẻ** hoặc tìm theo tên/kỹ năng.
+- Quy tắc bộ bài: đủ **40 lá**, tối đa **8 lá Sự kiện**, **không giới hạn** số bản sao cùng 1 lá.
+- Hỗ trợ tạo mới, chỉnh sửa, lưu nhiều bộ bài và xóa cả bộ bài có sẵn.
+
+---
+
+## Cấu trúc mã nguồn & Tự build
+
+- `desktop-web/` — Giao diện, Auto-Skill Engine (`engine/vobaca-engine.js`, `engine/skill-defs.js`), Bot AI (`engine/bot-ai.js`), SFX (`engine/sound-fx.js`) và dữ liệu 344 thẻ bài (`assets/vobaca-en/`).
+- `src-tauri/` — Mã nguồn đóng gói app Windows `.exe` (Tauri 2 / Rust).
+- `cloudflare-worker/` — Máy chủ Online miễn phí trên Cloudflare Workers + SQLite Durable Objects.
+- `scripts/` — Script đồng bộ thẻ, Việt hóa và kiểm thử tự động (`scripts/test-engine.mjs`).
 
 ```powershell
-# Kiểm thử engine & 30 trận Bot-vs-Bot
+# Chạy kiểm thử engine & 30 trận Bot-vs-Bot
 node scripts/test-engine.mjs
 
-# Build file .exe (cần Rust + Cargo)
+# Tự build bản Windows .exe (yêu cầu Rust + Cargo)
 cd src-tauri
 cargo build --release
-# File đầu ra: src-tauri/target/release/haikyuu-vobaca-break.exe
 ```

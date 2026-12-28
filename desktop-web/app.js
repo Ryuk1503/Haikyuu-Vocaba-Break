@@ -476,7 +476,6 @@ class VobacaApp {
     });
 
     document.getElementById('btn-play-bot')?.addEventListener('click', () => {
-      if (this.ws) this.leaveOnlineRoom();
       onlineModal?.classList.remove('show');
       this.setBotSetupTab(this.activeTournament && this.activeTournament.stage !== 'finished' ? 'tournament' : 'free');
       botModal?.classList.add('show');
@@ -515,7 +514,6 @@ class VobacaApp {
     });
 
     document.getElementById('btn-play-back')?.addEventListener('click', () => {
-      if (this.ws) this.leaveOnlineRoom();
       onlineModal?.classList.remove('show');
       botModal?.classList.remove('show');
       playList?.classList.add('hidden');
@@ -524,8 +522,10 @@ class VobacaApp {
 
     const minimizeOnlinePanel = () => {
       onlineModal?.classList.remove('show');
+      playList?.classList.add('hidden');
+      mainList?.classList.remove('hidden');
       if (this.ws && this.roomId) {
-        this.toast(`Đã thu gọn Phòng #${this.roomId} — bấm nút Phòng ở góc trên để quay lại.`);
+        this.toast(`Đã thu gọn Phòng #${this.roomId} - bấm nút Phòng ở góc trên để quay lại.`);
       }
     };
     document.getElementById('btn-close-online-panel')?.addEventListener('click', minimizeOnlinePanel);
@@ -1599,6 +1599,7 @@ class VobacaApp {
     const selectedDeck = this.getSelectedDeck();
     const check = this.validatePlayableDeck(selectedDeck);
     if (!check.ok) return this.toast(check.error, true);
+    if (this.ws) this.leaveOnlineRoom();
     this.clearBotTimer();
     this.playMode = 'bot';
     this.myPlayer = 1;
@@ -2340,7 +2341,6 @@ class VobacaApp {
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
         if (document.getElementById('online-modal')?.classList.contains('show')) {
-          if (this.ws) this.leaveOnlineRoom();
           document.getElementById('online-modal')?.classList.remove('show');
         }
       }
@@ -3338,7 +3338,7 @@ class VobacaApp {
           } else if (n < prompt.max) {
             descEl.textContent = `Chọn lá đặt ở vị trí thứ ${n + 1} từ dưới lên.`;
           } else {
-            descEl.textContent = 'Đã xếp đủ thứ tự — bấm XÁC NHẬN để đặt xuống đáy bộ bài.';
+            descEl.textContent = 'Đã xếp đủ thứ tự - bấm XÁC NHẬN để đặt xuống đáy bộ bài.';
           }
         }
         if (isInspectOnly) {
@@ -4226,7 +4226,7 @@ class VobacaApp {
     this.sfx.playCardFlip(2);
     this.renderCampaignEventPanel();
     const title = res.addedToInventory?.title || res.addedToInventory?.itemId || 'vật phẩm';
-    this.toast(`Đã đổi ${title} — cất vào Túi đồ!`);
+    this.toast(`Đã đổi ${title} - cất vào Túi đồ!`);
   }
 
   renderDailyQuestsPanel() {
@@ -5602,7 +5602,7 @@ class VobacaApp {
     if (playable) {
       this.toast(`Đã lưu deck “${name}”!`);
     } else {
-      this.toast(`Đã lưu bản nháp “${name}” (${total}/40 lá — chưa thể chọn thi đấu).`);
+      this.toast(`Đã lưu bản nháp “${name}” (${total}/40 lá - chưa thể chọn thi đấu).`);
     }
   }
 

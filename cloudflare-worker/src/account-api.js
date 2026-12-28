@@ -589,7 +589,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     const displayName = String(body.displayName || rawUser).trim().slice(0, 24) || rawUser;
 
     if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(rawUser)) {
-      return jsonResponse({ ok: false, error: 'Tên đăng nhập 3–20 ký tự (chữ, số, _ . -).' }, 400);
+      return jsonResponse({ ok: false, error: 'Tên đăng nhập 3-20 ký tự (chữ, số, _ . -).' }, 400);
     }
     if (password.length < 4 || password.length > 64) {
       return jsonResponse({ ok: false, error: 'Mật khẩu phải từ 4 đến 64 ký tự.' }, 400);

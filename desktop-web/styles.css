@@ -662,15 +662,16 @@ input, textarea, select, [contenteditable] { user-select: text; }
     margin-top: auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 14px;
     padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
-.online-create-hint {
-    font-size: 0.78rem;
-    color: var(--ink-muted);
-    line-height: 1.35;
+.online-create-footer .tactical-launch-btn {
+    width: auto;
+    min-width: 196px;
+    padding: 11px 30px 11px 24px;
+    justify-content: center;
 }
 
 .room-list-item {

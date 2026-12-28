@@ -635,12 +635,19 @@ input, textarea, select, [contenteditable] { user-select: text; }
     white-space: nowrap;
 }
 .online-join-strip .code-input {
-    width: 140px;
+    width: 155px;
     flex: none;
 }
 .online-join-strip input[type="password"] {
+    width: 195px;
+    flex: none;
+}
+.online-join-btn {
     flex: 1;
-    min-width: 0;
+    min-width: 140px;
+    padding: 9px 18px;
+    font-size: 0.92rem;
+    letter-spacing: 0.06em;
 }
 .online-create-card {
     flex: 1;

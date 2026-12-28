@@ -466,8 +466,13 @@ class VobacaApp {
     document.getElementById('btn-play-online')?.addEventListener('click', async () => {
       botModal?.classList.remove('show');
       onlineModal?.classList.add('show');
-      if (!this.serverHealthy) await this.checkServerHealth(false);
-      await this.fetchOnlineRooms();
+      if (!this.ws) {
+        if (!this.serverHealthy) await this.checkServerHealth(false);
+        await this.fetchOnlineRooms();
+      }
+    });
+    document.getElementById('menu-active-room-chip')?.addEventListener('click', () => {
+      onlineModal?.classList.add('show');
     });
 
     document.getElementById('btn-play-bot')?.addEventListener('click', () => {
@@ -517,10 +522,14 @@ class VobacaApp {
       mainList?.classList.remove('hidden');
     });
 
-    document.getElementById('btn-close-online-panel')?.addEventListener('click', () => {
-      if (this.ws) this.leaveOnlineRoom();
+    const minimizeOnlinePanel = () => {
       onlineModal?.classList.remove('show');
-    });
+      if (this.ws && this.roomId) {
+        this.toast(`Đã thu gọn Phòng #${this.roomId} — bấm nút Phòng ở góc trên để quay lại.`);
+      }
+    };
+    document.getElementById('btn-close-online-panel')?.addEventListener('click', minimizeOnlinePanel);
+    document.getElementById('btn-minimize-room')?.addEventListener('click', minimizeOnlinePanel);
 
     document.getElementById('menu-server-chip')?.addEventListener('click', () => {
       this.openSettingsModal();
@@ -618,6 +627,16 @@ class VobacaApp {
 
     // Pro Online Rooms & Waiting Room Controls
     document.getElementById('btn-create-room')?.addEventListener('click', () => this.createOnlineRoom());
+    document.querySelectorAll('#online-mode-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.onlineMode === 'create' ? 'create' : 'browse';
+        document.querySelectorAll('#online-mode-tabs .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.onlineMode === mode);
+        });
+        document.getElementById('online-browse-pane')?.classList.toggle('hidden', mode !== 'browse');
+        document.getElementById('online-create-pane')?.classList.toggle('hidden', mode !== 'create');
+      });
+    });
     document.getElementById('btn-refresh-rooms')?.addEventListener('click', () => this.fetchOnlineRooms());
     document.getElementById('btn-join-by-code')?.addEventListener('click', () => {
       const code = document.getElementById('join-room-code-input').value.trim().toUpperCase();
@@ -1274,6 +1293,7 @@ class VobacaApp {
       this.myPlayer = msg.playerNumber;
       this.myReady = msg.playerNumber === 1;
       document.getElementById('online-lobby-body')?.classList.add('hidden');
+      document.getElementById('online-mode-tabs')?.classList.add('hidden');
       document.getElementById('waiting-room')?.classList.remove('hidden');
       const titleEl = document.getElementById('online-modal-title');
       if (titleEl) titleEl.textContent = `PHÒNG CHỜ #${msg.roomId || this.roomId}`;
@@ -1288,6 +1308,11 @@ class VobacaApp {
       this.leaveOnlineRoom();
     } else if (msg.type === 'autoMatchInit') {
       document.getElementById('online-modal')?.classList.remove('show');
+      document.getElementById('shop-modal')?.classList.remove('show');
+      document.getElementById('inventory-modal')?.classList.remove('show');
+      document.getElementById('checkin-modal')?.classList.remove('show');
+      document.getElementById('deck-builder-modal')?.classList.remove('show');
+      document.getElementById('menu-active-room-chip')?.classList.add('hidden');
       if (this.myPlayer === 1) {
         const d1 = msg.playerDecks?.[1] || this.getSelectedDeck().cards;
         const d2 = msg.playerDecks?.[2] || STARTER_DECKS[1].cards;
@@ -1325,6 +1350,11 @@ class VobacaApp {
       // Host (P1) owns the authoritative unsanitized match state; only accept fullStateSync on reconnect (when this.state is null)
       if (this.myPlayer === 1 && this.state) return;
       document.getElementById('online-modal')?.classList.remove('show');
+      document.getElementById('shop-modal')?.classList.remove('show');
+      document.getElementById('inventory-modal')?.classList.remove('show');
+      document.getElementById('checkin-modal')?.classList.remove('show');
+      document.getElementById('deck-builder-modal')?.classList.remove('show');
+      document.getElementById('menu-active-room-chip')?.classList.add('hidden');
       this.state = msg.state;
       this.playerNames = msg.state.playerNames || this.playerNames;
       this.openGameScreen(`ONLINE #${this.roomId}`);
@@ -1383,14 +1413,20 @@ class VobacaApp {
     const readyBtn = document.getElementById('btn-toggle-ready');
     const startBtn = document.getElementById('btn-start-match');
     if (readyBtn) {
-      readyBtn.classList.toggle('hidden', this.myPlayer !== 2);
       this.myReady = Boolean(ready[2]);
       readyBtn.textContent = this.myReady ? 'Hủy sẵn sàng' : 'Sẵn sàng';
-      readyBtn.className = this.myReady ? 'btn btn-ghost' : 'btn btn-primary';
+      readyBtn.className = `${this.myReady ? 'btn btn-ghost' : 'btn btn-primary'}${this.myPlayer !== 2 ? ' hidden' : ''}`;
     }
     if (startBtn) {
       startBtn.classList.toggle('hidden', this.myPlayer !== 1);
       startBtn.disabled = !(this.myPlayer === 1 && p1 && p2 && ready[2]);
+    }
+    const roomChip = document.getElementById('menu-active-room-chip');
+    const roomChipLabel = document.getElementById('menu-active-room-label');
+    const cnt = (p1 ? 1 : 0) + (p2 ? 1 : 0);
+    if (roomChip && this.roomId) {
+      roomChip.classList.remove('hidden');
+      if (roomChipLabel) roomChipLabel.textContent = `PHÒNG #${this.roomId} (${cnt}/2)`;
     }
   }
 
@@ -1403,10 +1439,12 @@ class VobacaApp {
     this.roomId = null;
     this.state = null;
     this.myReady = false;
+    document.getElementById('menu-active-room-chip')?.classList.add('hidden');
     const titleEl = document.getElementById('online-modal-title');
     if (titleEl) titleEl.textContent = 'PHÒNG ĐẤU ONLINE';
     document.getElementById('waiting-room')?.classList.add('hidden');
     document.getElementById('online-lobby-body')?.classList.remove('hidden');
+    document.getElementById('online-mode-tabs')?.classList.remove('hidden');
     if (document.getElementById('online-modal')?.classList.contains('show')) {
       this.fetchOnlineRooms();
     }

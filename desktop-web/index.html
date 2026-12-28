@@ -22,6 +22,10 @@
                 <span class="status-dot" id="server-status-dot"></span>
                 <span id="server-status-label">Đang kết nối Server...</span>
             </div>
+            <button type="button" class="menu-status-chip menu-room-chip hidden" id="menu-active-room-chip" title="Quay lại phòng chờ Online đang tham gia">
+                <span class="status-dot online"></span>
+                <span id="menu-active-room-label">PHÒNG #------</span>
+            </button>
             <button type="button" class="menu-status-chip menu-update-chip hidden" id="menu-update-chip">
                 <span class="checkin-dot"></span>
                 <span id="menu-update-label">CẬP NHẬT MỚI</span>
@@ -784,44 +788,22 @@
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
+                <div class="bot-mode-tabs" id="online-mode-tabs">
+                    <button type="button" class="seg-btn active" data-online-mode="browse">Danh sách phòng</button>
+                    <button type="button" class="seg-btn" data-online-mode="create">Tạo phòng</button>
+                </div>
                 <button type="button" class="panel-close-btn" id="btn-close-online-panel">Đóng</button>
             </div>
 
-            <!-- VIEW 1: ONLINE LOBBY (2-Column Pro Split: Create/Join Left | Live Browser Right) -->
+            <!-- VIEW 1: COMPACT ONLINE LOBBY (Deck Bar + Browse / Create Tabs) -->
             <div class="panel-ribbon-body online-pro-lobby" id="online-lobby-body">
-                <div class="online-col-left">
-                    <div class="settings-field">
-                        <div class="setup-field-row">
-                            <label class="settings-label" for="online-deck-select">Bộ bài thi đấu</label>
-                            <span class="setup-deck-meta" id="online-deck-info">40 lá · 8 Sự kiện</span>
-                        </div>
-                        <select id="online-deck-select" class="select-input"></select>
-                    </div>
-
-                    <div class="online-block-card">
-                        <div class="online-block-title">TẠO PHÒNG MỚI</div>
-                        <input type="text" id="create-room-name-input" class="text-input" placeholder="Tên phòng (mặc định: Phòng của bạn)" maxlength="36">
-                        <div class="segmented-control online-vis-ctrl" id="create-room-visibility">
-                            <button type="button" class="seg-btn active" data-private="false">Công khai</button>
-                            <button type="button" class="seg-btn" data-private="true">Riêng tư</button>
-                        </div>
-                        <input type="password" id="create-room-pass-input" class="text-input" placeholder="Mật khẩu phòng (không bắt buộc)" maxlength="20">
-                        <button type="button" class="tactical-launch-btn is-compact" id="btn-create-room">
-                            <span>+ TẠO PHÒNG</span>
-                        </button>
-                    </div>
-
-                    <div class="online-block-card">
-                        <div class="online-block-title">VÀO BẰNG MÃ PHÒNG</div>
-                        <div class="join-code-row">
-                            <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG" maxlength="8">
-                            <input type="password" id="join-room-pass-input" class="text-input" placeholder="Mật khẩu" maxlength="20">
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-join-full" id="btn-join-by-code">Vào phòng theo mã</button>
-                    </div>
+                <div class="online-deck-bar">
+                    <label class="settings-label" for="online-deck-select">BỘ BÀI</label>
+                    <select id="online-deck-select" class="select-input"></select>
                 </div>
 
-                <div class="online-col-right">
+                <!-- TAB 1: BROWSE ROOMS + 1-LINE JOIN BY CODE -->
+                <div class="online-tab-pane" id="online-browse-pane">
                     <div class="online-browser-head">
                         <input type="text" id="room-search-input" class="text-input" placeholder="Tìm theo tên phòng, chủ phòng, mã...">
                         <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Làm mới</button>
@@ -829,10 +811,45 @@
                     <div class="room-list online-pro-list" id="room-list">
                         <div class="room-list-empty">Đang tải danh sách phòng...</div>
                     </div>
+                    <div class="online-join-strip">
+                        <span class="online-join-label">VÀO BẰNG MÃ</span>
+                        <input type="text" id="join-room-code-input" class="text-input code-input" placeholder="MÃ PHÒNG" maxlength="8">
+                        <input type="password" id="join-room-pass-input" class="text-input" placeholder="Mật khẩu (nếu có)" maxlength="20">
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-join-by-code">VÀO PHÒNG</button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: CREATE ROOM -->
+                <div class="online-tab-pane hidden" id="online-create-pane">
+                    <div class="online-create-card">
+                        <div class="online-create-grid">
+                            <div class="settings-field">
+                                <label class="settings-label" for="create-room-name-input">Tên phòng</label>
+                                <input type="text" id="create-room-name-input" class="text-input" placeholder="Mặc định: Phòng của bạn" maxlength="36">
+                            </div>
+                            <div class="settings-field">
+                                <label class="settings-label">Chế độ hiển thị</label>
+                                <div class="segmented-control online-vis-ctrl" id="create-room-visibility">
+                                    <button type="button" class="seg-btn active" data-private="false">Công khai</button>
+                                    <button type="button" class="seg-btn" data-private="true">Riêng tư</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-field">
+                            <label class="settings-label" for="create-room-pass-input">Mật khẩu phòng (không bắt buộc)</label>
+                            <input type="password" id="create-room-pass-input" class="text-input" placeholder="Để trống nếu ai cũng có thể vào" maxlength="20">
+                        </div>
+                        <div class="online-create-footer">
+                            <span class="online-create-hint">Phòng riêng tư sẽ không hiện trong danh sách công khai — chỉ vào được bằng Mã phòng.</span>
+                            <button type="button" class="tactical-launch-btn is-compact" id="btn-create-room">
+                                <span>+ TẠO PHÒNG →</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- VIEW 2: PRO WAITING ROOM (Matchup + Ready + Deck Switch + Kick + Pre-Match Chat) -->
+            <!-- VIEW 2: PRO WAITING ROOM (2-Column Esports Lobby: Matchup+Deck Left | Chat Right) -->
             <div class="panel-ribbon-body online-pro-waiting hidden" id="waiting-room">
                 <div class="waiting-top-bar">
                     <div class="waiting-room-meta">
@@ -847,48 +864,58 @@
                     </div>
                 </div>
 
-                <div class="waiting-player-grid">
-                    <div class="waiting-slot-card" id="slot-p1">
-                        <div class="slot-card-top">
-                            <span class="slot-tag">CHỦ PHÒNG · P1</span>
-                            <span class="slot-ready-pill is-ready" id="status-p1">SẴN SÀNG</span>
-                        </div>
-                        <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
-                        <div class="slot-deck-name" id="slot-p1-deck">Chưa chọn bộ bài</div>
-                    </div>
-
-                    <div class="waiting-vs-badge">VS</div>
-
-                    <div class="waiting-slot-card" id="slot-p2">
-                        <div class="slot-card-top">
-                            <span class="slot-tag">ĐỐI THỦ · P2</span>
-                            <div class="slot-p2-controls">
-                                <span class="slot-ready-pill" id="status-p2">TRỐNG</span>
-                                <button type="button" class="btn-kick-mini hidden" id="btn-kick-p2" title="Mời đối thủ ra khỏi phòng">Kick</button>
+                <div class="waiting-main-split">
+                    <div class="waiting-left-col">
+                        <div class="waiting-slot-card" id="slot-p1">
+                            <div class="slot-card-top">
+                                <span class="slot-tag">CHỦ PHÒNG · P1</span>
+                                <span class="slot-ready-pill is-ready" id="status-p1">CHỦ PHÒNG</span>
                             </div>
+                            <div class="slot-label" id="slot-p1-name">Đang chờ...</div>
+                            <div class="slot-deck-name" id="slot-p1-deck">Chưa chọn bộ bài</div>
                         </div>
-                        <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
-                        <div class="slot-deck-name" id="slot-p2-deck">-</div>
+
+                        <div class="waiting-vs-row">
+                            <span class="waiting-vs-line"></span>
+                            <span class="waiting-vs-badge">VS</span>
+                            <span class="waiting-vs-line"></span>
+                        </div>
+
+                        <div class="waiting-slot-card" id="slot-p2">
+                            <div class="slot-card-top">
+                                <span class="slot-tag">ĐỐI THỦ · P2</span>
+                                <div class="slot-p2-controls">
+                                    <span class="slot-ready-pill" id="status-p2">TRỐNG</span>
+                                    <button type="button" class="btn-kick-mini hidden" id="btn-kick-p2" title="Mời đối thủ ra khỏi phòng">Kick</button>
+                                </div>
+                            </div>
+                            <div class="slot-label" id="slot-p2-name">Đang chờ đối thủ...</div>
+                            <div class="slot-deck-name" id="slot-p2-deck">-</div>
+                        </div>
+
+                        <div class="waiting-deck-bar">
+                            <label class="settings-label" for="waiting-deck-select">BỘ BÀI CỦA BẠN</label>
+                            <select id="waiting-deck-select" class="select-input"></select>
+                        </div>
                     </div>
-                </div>
 
-                <div class="waiting-deck-bar">
-                    <label class="settings-label" for="waiting-deck-select">Đổi bộ bài của bạn</label>
-                    <select id="waiting-deck-select" class="select-input"></select>
-                </div>
-
-                <div class="waiting-chat-box">
-                    <div class="waiting-chat-messages" id="lobby-chat-messages"></div>
-                    <div class="waiting-chat-input-row">
-                        <input type="text" id="lobby-chat-input" class="text-input" placeholder="Nhắn tin trong phòng chờ..." maxlength="200">
-                        <button type="button" class="btn btn-primary btn-sm" id="btn-lobby-chat-send">Gửi</button>
+                    <div class="waiting-chat-box">
+                        <div class="waiting-chat-head">TRÒ CHUYỆN PHÒNG CHỜ</div>
+                        <div class="waiting-chat-messages" id="lobby-chat-messages"></div>
+                        <div class="waiting-chat-input-row">
+                            <input type="text" id="lobby-chat-input" class="text-input" placeholder="Nhắn tin..." maxlength="200">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-lobby-chat-send">Gửi</button>
+                        </div>
                     </div>
                 </div>
 
                 <div class="waiting-footer-bar">
-                    <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                    <div class="waiting-footer-left">
+                        <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
+                        <button type="button" class="btn btn-ghost" id="btn-minimize-room">Về Menu</button>
+                    </div>
                     <div class="waiting-footer-right">
-                        <button type="button" class="btn btn-secondary hidden" id="btn-toggle-ready">Sẵn sàng</button>
+                        <button type="button" class="btn btn-primary hidden" id="btn-toggle-ready">Sẵn sàng</button>
                         <button type="button" class="btn btn-primary" id="btn-start-match" disabled>Bắt đầu trận đấu</button>
                     </div>
                 </div>
@@ -926,7 +953,7 @@
             <div class="panel-ribbon-body auth-form-body">
                 <div class="settings-field">
                     <label class="settings-label" for="auth-username-input">Tên đăng nhập</label>
-                    <input type="text" id="auth-username-input" class="text-input" placeholder="3-20 ký tự (vd: Ryuk)" maxlength="20" autocomplete="username">
+                    <input type="text" id="auth-username-input" class="text-input" placeholder="Nhập tên đăng nhập (3-20 ký tự)" maxlength="20" autocomplete="username">
                 </div>
                 <div class="settings-field hidden" id="auth-displayname-field">
                     <label class="settings-label" for="auth-displayname-input">Tên hiển thị</label>

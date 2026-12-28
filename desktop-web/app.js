@@ -1469,6 +1469,7 @@ class VobacaApp {
     if (!this.activeTournament || this.activeTournament.stage === 'finished') {
       this.activeTournament = this.tournamentMgr.createNew(this.playerName);
       this.renderTournamentBracket();
+      this.syncAccountMetaToServer();
       return;
     }
     const opp = this.tournamentMgr.getCurrentPlayerOpponent(this.activeTournament);

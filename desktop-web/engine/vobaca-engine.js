@@ -1435,7 +1435,7 @@ export class VobacaEngine {
 
     if (meta.type === 'choose_param') {
       const stat = action.choice || 'attack';
-      const targetCard = this.findBuffTarget(state, p, meta.cardUniqueId, meta.target, meta.school, meta.cardName);
+      const targetCard = this.findBuffTarget(state, p, meta.cardUniqueId, meta.target, meta.school, meta.cardName, stat);
       if (targetCard) {
         targetCard.turnBuffs[stat] = (targetCard.turnBuffs[stat] || 0) + meta.amount;
         this.log(state, `“${this.getCardName(targetCard)}” nhận +${meta.amount} điểm ${stat.toUpperCase()}.`);

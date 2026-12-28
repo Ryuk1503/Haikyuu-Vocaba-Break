@@ -191,9 +191,12 @@ export function chooseBotAction(engine, state, botPlayer) {
       }
       const rType = prompt.onResolve?.type;
 
-      // Choose parameter -> match the current active phase stat!
+      // Choose parameter -> match the current active phase stat (or receive/attack if in draw phase)!
       if (rType === 'choose_param') {
-        const phaseStat = { serve: 'serve', receive: 'receive', set: 'toss', attack: 'attack', block: 'block' }[state.phase] || 'attack';
+        let phaseStat = { serve: 'serve', receive: 'receive', set: 'toss', attack: 'attack', block: 'block' }[state.phase];
+        if (!phaseStat) {
+          phaseStat = state.incoming ? 'receive' : (state.zones[botPlayer].attack ? 'attack' : (state.zones[botPlayer].set ? 'toss' : 'serve'));
+        }
         const match = validOpts.find((o) => o.id === phaseStat);
         return { type: 'resolvePrompt', choice: (match || validOpts[0]).id };
       }

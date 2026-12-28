@@ -299,7 +299,7 @@ function parseCosts(en, triggerKind) {
   const payTwoAreas = en.match(/pay a total of (\d+) Guts from your Set Area and your Attack Area/i);
   const payCourt = en.match(/pay a total of (\d+) Guts from your court/i);
   const paySpecArea = en.match(/pay (\d+) Guts from your (Receive|Set|Attack|Serve) Area/i);
-  const paySelf = en.match(/may pay (\d+) Guts/i);
+  const paySelf = en.match(/(?:may|and) pay (\d+) Guts/i);
 
   if (payTwoAreas) {
     costs.push({ type: 'pay_guts', count: Number(payTwoAreas[1]), scope: ['set', 'attack'] });

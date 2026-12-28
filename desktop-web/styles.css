@@ -1372,6 +1372,47 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .chat-msg.is-chat { font-style: normal; color: var(--ink-primary); }
 .chat-msg .log-tag { display: none; }
 .chat-msg .chat-author { color: var(--orange); font-weight: 700; font-style: normal; }
+.chat-msg.is-log .log-badge-kw {
+    display: inline-block;
+    font-style: normal;
+    font-weight: 700;
+    color: #D9F99D;
+    background: rgba(163, 230, 53, 0.16);
+    border: 1px solid rgba(163, 230, 53, 0.5);
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 1.28;
+}
+.chat-msg.is-log .log-badge-debuff {
+    display: inline-block;
+    font-style: normal;
+    font-weight: 700;
+    color: #FCA5A5;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 1.28;
+}
+.chat-msg.is-log .log-badge-buff {
+    font-style: normal;
+    font-weight: 700;
+    color: #67E8F9;
+}
+.chat-msg.is-log .log-card-name {
+    font-style: normal;
+    font-weight: 700;
+    color: #F3F4F6;
+}
+.chat-msg.is-log .sk-serve,
+.chat-msg.is-log .sk-block,
+.chat-msg.is-log .sk-draw,
+.chat-msg.is-log .sk-receive,
+.chat-msg.is-log .sk-set,
+.chat-msg.is-log .sk-attack,
+.chat-msg.is-log .sk-guts {
+    font-style: normal;
+}
 
 .chat-input-row {
     display: flex;
@@ -2857,6 +2898,12 @@ input, textarea, select, [contenteditable] { user-select: text; }
     color: #BEF264;
     font-weight: 700;
 }
+.skill-kw-note strong.sk-serve { color: #FACC15; }
+.skill-kw-note strong.sk-block { color: #C084FC; }
+.skill-kw-note strong.sk-draw { color: #00E5FF; }
+.skill-kw-note strong.sk-receive { color: #4F8BFF; }
+.skill-kw-note strong.sk-set { color: #22C55E; }
+.skill-kw-note strong.sk-attack { color: #FF4D4D; }
 
 /* ==========================================================================
    BOTTOM PROMPT & ACTION BAR — LEFT-PROTRUDING ORANGE-BLACK RIBBON

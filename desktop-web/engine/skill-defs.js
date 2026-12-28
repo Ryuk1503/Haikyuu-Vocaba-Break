@@ -778,20 +778,20 @@ function parseSimpleEffects(en) {
     debuffs.push({ type: 'ban_pos_zone', pos: 'S', zone: 'set', label: 'Cấm S vào Chuyền' });
   }
   if (/cannot play Event cards that can be played as \[Block\]/i.test(en)) {
-    debuffs.push({ type: 'ban_event_phase', phase: 'block', label: 'Cấm Event [Chặn]' });
+    debuffs.push({ type: 'ban_event_phase', phase: 'block', label: 'Cấm Sự kiện [Chặn]' });
   }
   if (/cannot play Event cards that can be played as \[Set\] or \[Attack\]/i.test(en)) {
-    debuffs.push({ type: 'ban_event_phase', phase: 'set', label: 'Cấm Event [Chuyền/Đập]' });
-    debuffs.push({ type: 'ban_event_phase', phase: 'attack', label: 'Cấm Event [Chuyền/Đập]' });
+    debuffs.push({ type: 'ban_event_phase', phase: 'set', label: 'Cấm Sự kiện [Chuyền/Đập]' });
+    debuffs.push({ type: 'ban_event_phase', phase: 'attack', label: 'Cấm Sự kiện [Chuyền/Đập]' });
   }
   if (/characters in their Receive Area and in their Set Area cannot use their abilities/i.test(en)) {
-    debuffs.push({ type: 'silence_zones', zones: ['receive', 'set'], label: 'Khóa skill Đỡ & Chuyền' });
+    debuffs.push({ type: 'silence_zones', zones: ['receive', 'set'], label: 'Vô hiệu hóa kỹ năng Khu Đỡ & Chuyền' });
   }
   if (/character in their Receive Area cannot use its ability/i.test(en)) {
-    debuffs.push({ type: 'silence_zones', zones: ['receive'], label: 'Khóa skill Khu Đỡ' });
+    debuffs.push({ type: 'silence_zones', zones: ['receive'], label: 'Vô hiệu hóa kỹ năng Khu Đỡ' });
   }
   if (/treat your opponent[’']s Center Blocker[’']s Block Point as if it doesn[’']t exist/i.test(en)) {
-    debuffs.push({ type: 'nullify_center_blocker', label: 'Vô hiệu điểm Chắn giữa' });
+    debuffs.push({ type: 'nullify_center_blocker', label: 'Vô hiệu hóa điểm Chắn giữa' });
   }
   if (/if their Block Defense Point is 6 or less, they fail to block/i.test(en)) {
     debuffs.push({ type: 'min_block_defense', value: 7, label: 'Chặn ≤ 6 thất bại' });

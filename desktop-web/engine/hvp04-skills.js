@@ -105,7 +105,7 @@ const HVP04_DEFS = {
       {
         type: 'apply_opp_debuffs',
         conds: [{ type: 'drop_unique_char_names_ge', school: 'Karasuno', count: 8 }],
-        debuffs: [{ type: 'silence_center_blocker', label: 'Vô hiệu skill Chắn giữa' }],
+        debuffs: [{ type: 'silence_center_blocker', label: 'Vô hiệu hóa kỹ năng Chắn giữa' }],
       },
     ],
     optional: true,
@@ -161,7 +161,7 @@ const HVP04_DEFS = {
         conds: [{ type: 'self_stat_ge', stat: 'attack', value: 8 }],
         debuffs: [
           { type: 'max_blockers', max: 1, label: 'Tối đa 1 Chặn' },
-          { type: 'silence_hand_traps', phase: 'receive', label: 'Khóa skill Trên tay Đỡ bóng' },
+          { type: 'silence_hand_traps', phase: 'receive', label: 'Vô hiệu hóa kỹ năng [Pha Đỡ bóng][Trên tay]' },
         ],
       },
     ],

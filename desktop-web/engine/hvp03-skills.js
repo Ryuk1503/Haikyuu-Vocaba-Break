@@ -88,7 +88,7 @@ const HVP03_DEFS = {
       {
         type: 'apply_opp_debuffs',
         conds: [{ type: 'own_event_ge', count: 6 }],
-        debuffs: [{ type: 'nullify_deflection', label: 'Vô hiệu Chạm nhẹ' }],
+        debuffs: [{ type: 'nullify_deflection', label: 'Vô hiệu hóa [Chạm tay chặn]' }],
       },
     ],
     optional: true,
@@ -349,7 +349,7 @@ const HVP03_DEFS = {
       {
         type: 'apply_opp_debuffs',
         debuffs: [
-          { type: 'nullify_stuffed', label: 'Vô hiệu Chặn đứng' },
+          { type: 'nullify_stuffed', label: 'Vô hiệu hóa [Chặn đứng]' },
           { type: 'zone_enter_debuff', zone: 'block', stat: 'block', amount: 4, centerOnly: true, pos: null, label: 'Chắn giữa -4' },
         ],
       },
@@ -408,7 +408,7 @@ const HVP03_DEFS = {
         cardType: 'character',
         onMatch: [
           { type: 'buff_stat', target: 'self', stat: 'serve', amount: 3 },
-          { type: 'apply_opp_debuffs', debuffs: [{ type: 'ban_event_phase', phase: 'attack', label: 'Cấm Event [Đập]' }] },
+          { type: 'apply_opp_debuffs', debuffs: [{ type: 'ban_event_phase', phase: 'attack', label: 'Cấm Sự kiện [Đập]' }] },
         ],
       },
     ],
@@ -486,7 +486,7 @@ const HVP03_DEFS = {
     costs: [{ type: 'pay_guts_each_areas', areas: ['receive', 'set', 'attack'], perArea: 2 }],
     effects: [
       { type: 'buff_stat', target: 'self', stat: 'attack', amount: 5 },
-      { type: 'apply_opp_debuffs', debuffs: [{ type: 'silence_zones', zones: ['block'], label: 'Khóa skill Khu Chặn' }] },
+      { type: 'apply_opp_debuffs', debuffs: [{ type: 'silence_zones', zones: ['block'], label: 'Vô hiệu hóa kỹ năng Khu Chặn' }] },
     ],
     optional: true,
   },
@@ -694,8 +694,8 @@ const HVP03_DEFS = {
       {
         type: 'apply_opp_debuffs',
         debuffs: [
-          { type: 'nullify_stuffed', label: 'Vô hiệu Chặn đứng' },
-          { type: 'nullify_deflection', label: 'Vô hiệu Chạm nhẹ' },
+          { type: 'nullify_stuffed', label: 'Vô hiệu hóa [Chặn đứng]' },
+          { type: 'nullify_deflection', label: 'Vô hiệu hóa [Chạm tay chặn]' },
         ],
       },
       { type: 'buff_stat', target: 'active_ally', stat: 'attack', amount: 2, cardName: 'Rintaro Suna', requiresSubCost: true },

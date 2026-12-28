@@ -757,7 +757,7 @@ export class VobacaEngine {
       if (state.rally.setterDumpValue !== null) {
         const dumpPow = state.rally.setterDumpValue;
         state.incoming = { type: 'attack', power: dumpPow, fromPlayer: player };
-        this.log(state, `${state.playerNames[player]} Chuyền bỏ nhỏ (${dumpPow}đ)!`);
+        this.log(state, `${state.playerNames[player]} [Chuyền hai bỏ nhỏ (${dumpPow})]!`);
         this.endTurnToOpponent(state, opp, 'start');
         return;
       }
@@ -2024,14 +2024,31 @@ export class VobacaEngine {
             return true;
           });
           if (eff.addAll) {
-            for (const c of top) {
-              if (eligible.some((e) => e.uniqueId === c.uniqueId)) {
-                state.hands[player].push(c);
-                this.log(state, `${state.playerNames[player]} thêm “${this.getDisplayName(c)}” lên tay.`);
-              } else {
-                state.decks[player].unshift(c);
-              }
-            }
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              mode: 'inspect',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: eligible.length > 0
+                ? 'Các lá sáng viền sẽ tự động thêm lên tay; các lá còn lại đặt xuống đáy bộ bài.'
+                : 'Không có lá phù hợp để thêm lên tay; toàn bộ sẽ đặt xuống đáy bộ bài.',
+              sourceLabel: eligible.length > 0 ? 'XEM BỘ BÀI (TỰ THÊM LÊN TAY)' : 'XEM BỘ BÀI',
+              candidates: top,
+              eligibleIds: eligible.map((c) => c.uniqueId),
+              min: 0,
+              max: 0,
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'peek_top_add',
+                pool: top,
+                addAll: true,
+                eligibleIds: eligible.map((c) => c.uniqueId),
+                cardName: this.getDisplayName(card),
+                cardArtwork: card.artwork,
+              },
+            });
             break;
           }
           this.pushPrompt(state, {
@@ -2630,11 +2647,11 @@ export class VobacaEngine {
             this.log(state, `Kích hoạt [Chuyền hai bỏ nhỏ (${eff.value})]!`);
           } else if (kw === 'block_out') {
             state.rally.blockOutValue = eff.value;
-            state.pendingDebuffs[opp].push({ type: 'block_out', amount: eff.value, label: `Chạm tay chắn -${eff.value}` });
-            this.log(state, `Kích hoạt [Đánh chạm tay chắn (${eff.value})]!`);
+            state.pendingDebuffs[opp].push({ type: 'block_out', amount: eff.value, label: `[Đập chạm tay ra ngoài (${eff.value})]` });
+            this.log(state, `Kích hoạt [Đập chạm tay ra ngoài (${eff.value})]!`);
           } else if (kw === 'a_pass') {
             state.rally.bonusOffense += eff.value;
-            this.log(state, `Kích hoạt [Chuyền đẹp A (+${eff.value} Công)]!`);
+            this.log(state, `Kích hoạt [Bước một chuẩn (${eff.value})] (+${eff.value} Công)!`);
           } else if (kw === 'sync_attack') {
             const atk = state.zones[player].attack;
             if (atk) {
@@ -3098,8 +3115,9 @@ export class VobacaEngine {
     } else if (meta.op === 'peek_top_add') {
       let addedCount = 0;
       const remaining = [];
+      const idsToAdd = meta.addAll ? (meta.eligibleIds || []) : pickedIds;
       for (const c of meta.pool || []) {
-        if (pickedIds.includes(c.uniqueId) && !this.isDrawPhaseAddBlocked(state, player)) {
+        if (idsToAdd.includes(c.uniqueId) && !this.isDrawPhaseAddBlocked(state, player)) {
           state.hands[player].push(c);
           addedCount++;
           this.onNonDrawCardAdded(state, player);

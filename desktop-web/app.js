@@ -3803,12 +3803,12 @@ class VobacaApp {
     ];
 
     const phaseDefs = [
-      { re: /\[Pha Giao bóng\]/gi, title: 'Pha Giao bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Giao bóng (cùng thời điểm thẻ Sự kiện).' },
-      { re: /\[Pha Chặn bóng\]/gi, title: 'Pha Chặn bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chặn bóng (cùng thời điểm thẻ Sự kiện).' },
-      { re: /\[Pha Đỡ bóng\]/gi, title: 'Pha Đỡ bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đỡ bóng (cùng thời điểm thẻ Sự kiện).' },
-      { re: /\[Pha Chuyền bóng\]/gi, title: 'Pha Chuyền bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chuyền bóng (cùng thời điểm thẻ Sự kiện).' },
-      { re: /\[Pha Đập bóng\]/gi, title: 'Pha Đập bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đập bóng (cùng thời điểm thẻ Sự kiện).' },
-      { re: /\[Pha Rút bài\]/gi, title: 'Pha Rút bài', desc: 'Dùng ngay trong Pha Rút bài (trước khi bước sang Pha Đỡ bóng).' },
+      { re: /\[Pha Giao bóng\]/gi, title: 'Pha Giao bóng', cls: 'sk-serve', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Giao bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Chặn bóng\]/gi, title: 'Pha Chặn bóng', cls: 'sk-block', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chặn bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Đỡ bóng\]/gi, title: 'Pha Đỡ bóng', cls: 'sk-receive', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đỡ bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Chuyền bóng\]/gi, title: 'Pha Chuyền bóng', cls: 'sk-set', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chuyền bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Đập bóng\]/gi, title: 'Pha Đập bóng', cls: 'sk-attack', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đập bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Rút bài\]/gi, title: 'Pha Rút bài', cls: 'sk-draw', desc: 'Dùng ngay trong Pha Rút bài (trước khi bước sang Pha Đỡ bóng).' },
     ];
 
     const notes = [];
@@ -3816,7 +3816,7 @@ class VobacaApp {
     for (const def of phaseDefs) {
       if (def.re.test(raw) && !seen.has(def.title)) {
         seen.add(def.title);
-        notes.push({ title: def.title, desc: def.desc });
+        notes.push({ title: def.title, cls: def.cls, desc: def.desc });
       }
       def.re.lastIndex = 0;
     }
@@ -3873,7 +3873,7 @@ class VobacaApp {
     if (notes.length === 0) return safeHtml;
 
     const notesHtml = notes
-      .map((n) => `<div class="skill-kw-note"><strong>[${this.escapeHtml(n.title)}]</strong>: ${this.escapeHtml(n.desc)}</div>`)
+      .map((n) => `<div class="skill-kw-note"><strong${n.cls ? ` class="${n.cls}"` : ''}>[${this.escapeHtml(n.title)}]</strong>: ${this.escapeHtml(n.desc)}</div>`)
       .join('');
     return `${safeHtml}<hr class="skill-kw-divider"><div class="skill-kw-notes">${notesHtml}</div>`;
   }
@@ -5807,13 +5807,47 @@ class VobacaApp {
 
   hideContextMenus() {}
 
+  formatLogHtml(text) {
+    const safe = this.escapeHtml(String(text || '').replace(/[\u2013\u2014\u2212]/g, '-'));
+    const tokenRe = new RegExp(
+      [
+        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ|Đập hàng sau|Chuyền đẹp A|Đánh chạm tay chắn|Tấn công đồng loạt(?:\\s*(?:&lt;[^&]+&gt;|<[^>]+>))?|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn)(?:\\s*\\([^)]+\\))?\\])',
+        '((?:bị\\s+)?[Vv]ô hiệu hóa(?:\\s+(?:kỹ năng|điểm))?|[Cc]ấm\\s+(?:Sự kiện|Đỡ|MB|S|thêm bài)[^.,!]*|không thể Chặn|không thể thêm bài[^.,!]*|bị\\s+-\\d+\\s+điểm|(?<!\\w)-\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công)|Chắn giữa\\s+-\\d+|Tối đa\\s+\\d+\\s+Chặn)',
+        '(\\+\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công))',
+        '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
+        '(\\d+\\s+(?:lá\\s+)?Ý chí)',
+        '(\\[(?:Pha\\s+)?Giao(?:\\s+bóng)?\\])',
+        '(\\[(?:Pha\\s+)?Chặn(?:\\s+bóng)?\\])',
+        '(\\[(?:Pha\\s+)?Đỡ(?:\\s+bóng)?\\])',
+        '(\\[(?:Pha\\s+)?Chuyền(?:\\s+bóng|\\/Đập)?\\])',
+        '(\\[(?:Pha\\s+)?Đập(?:\\s+bóng)?\\])',
+        '(\\[(?:Pha\\s+)?Rút bài\\])',
+      ].join('|'),
+      'g',
+    );
+    return safe.replace(tokenRe, (m, kw, debuff, buff, quoted, guts, serve, block, receive, set, attack, draw) => {
+      if (kw) return `<span class="log-badge-kw">${m}</span>`;
+      if (debuff) return `<span class="log-badge-debuff">${m}</span>`;
+      if (buff) return `<span class="log-badge-buff">${m}</span>`;
+      if (quoted) return `<strong class="log-card-name">${m}</strong>`;
+      if (guts) return `<span class="sk-guts">${m}</span>`;
+      if (serve) return `<span class="sk-serve">${m}</span>`;
+      if (block) return `<span class="sk-block">${m}</span>`;
+      if (receive) return `<span class="sk-receive">${m}</span>`;
+      if (set) return `<span class="sk-set">${m}</span>`;
+      if (attack) return `<span class="sk-attack">${m}</span>`;
+      if (draw) return `<span class="sk-draw">${m}</span>`;
+      return m;
+    });
+  }
+
   appendChat(sender, text, kind = 'chat') {
     const box = document.getElementById('chat-messages');
     if (!box) return;
     const div = document.createElement('div');
     div.className = 'chat-msg ' + (kind === 'log' ? 'is-log' : 'is-chat');
     div.innerHTML = kind === 'log'
-      ? `<span class="log-tag">[Log]</span> ${this.escapeHtml(text)}`
+      ? `<span class="log-tag">[Log]</span> ${this.formatLogHtml(text)}`
       : `<span class="chat-author">${this.escapeHtml(sender)}:</span> ${this.escapeHtml(text)}`;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;

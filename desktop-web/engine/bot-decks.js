@@ -1,20 +1,20 @@
 /**
- * HAIKYU!! VOBACA!! BREAK — 16 Curated Bot Decklists (40 cards each, <= 8 Events)
- * Grounded in the official HV-P01 + HV-P02 + HV-D01..D03 + HV-PR card pool.
- * Organized into 4 progressive strength tiers for Free Play & Knockout Tournament:
- *   Tier C (Starter / Vòng loại) -> Tier B (Tứ kết) -> Tier A (Bán kết) -> Tier S (Chung kết Meta)
+ * HAIKYU!! VOBACA!! BREAK — 21 Curated Bot Decklists (40 cards each, <= 8 Events)
+ * Rebalanced for the 4-Pack Meta (HV-P01 + HV-P02 + HV-P03 + HV-P04 + HV-D01..D03 + HV-PR).
+ * Legacy Set 1-2 powerhouses are downgraded to match Set 3-4 power creep; outdated filler decks removed.
+ *   Tier C (5 decks: Starter & Legacy) -> Tier B (6 decks) -> Tier A (6 decks) -> Tier S (4 Set 3-4 Meta Bosses)
  */
 
 export const BOT_TIER_META = {
   C: { label: 'BẬC C · KHỞI ĐỘNG', short: 'C', rank: 1 },
   B: { label: 'BẬC B · NÂNG CAO', short: 'B', rank: 2 },
   A: { label: 'BẬC A · CẬN META', short: 'A', rank: 3 },
-  S: { label: 'BẬC S · VÔ ĐỊCH', short: 'S', rank: 4 },
+  S: { label: 'BẬC S · META MÙA 4', short: 'S', rank: 4 },
 };
 
 export const BOT_DECKS = [
   // =========================================================================
-  // TIER C — STARTER & BUDGET (4 DECKS)
+  // TIER C — STARTER & LEGACY SET 1-2 (5 DECKS)
   // =========================================================================
   {
     id: 'bot_c_karasuno_starter',
@@ -57,28 +57,11 @@ export const BOT_DECKS = [
     },
   },
   {
-    id: 'bot_c_nohebi_guests',
-    name: 'Liên quân Nohebi & Khách mời',
-    school: 'Nohebi',
-    tier: 'C',
-    style: 'Nohebi kết hợp Tsubakihara, Johzenji & Kakugawa',
-    cards: {
-      'HV-P01-071-EN-UC': 4, 'HV-P02-073-EN-UC': 4, 'HV-P02-074-EN-C': 4,
-      'HV-P02-075-EN-C': 4, 'HV-P01-069-EN-C': 4, 'HV-P02-071-EN-C': 4,
-      'HV-P01-061-EN-C': 4, 'HV-P01-060-EN-C': 4, 'HV-P02-099-EN-UC': 4,
-      'HV-P01-092-EN-UC': 4,
-    },
-  },
-
-  // =========================================================================
-  // TIER B — ADVANCED ARCHETYPES (4 DECKS)
-  // =========================================================================
-  {
     id: 'bot_b_date_tech_wall',
-    name: 'Date Tech · Bức Tường Sắt',
+    name: 'Date Tech · Bức Tường Sắt (HV-P02)',
     school: 'Date Tech',
-    tier: 'B',
-    style: 'Chuyên Chặn bóng 3 người & Stuffed khóa công',
+    tier: 'C',
+    style: 'Chuyên Chặn bóng 3 người & Chặn đứng mùa cũ',
     cards: {
       'HV-P02-036-EN-SR': 3, 'HV-P02-037-EN-R': 3, 'HV-P02-038-EN-SR': 3,
       'HV-P02-039-EN-R': 3, 'HV-P02-040-EN-UC': 4, 'HV-P02-041-EN-C': 4,
@@ -87,8 +70,26 @@ export const BOT_DECKS = [
     },
   },
   {
+    id: 'bot_b_karasuno_serve_block',
+    name: 'Karasuno · Giao & Chặn (HV-P01/02)',
+    school: 'Karasuno',
+    tier: 'C',
+    style: 'Tsukishima Chặn đứng 6 kết hợp Yamaguchi giao phá chuyền',
+    cards: {
+      'HV-P01-008-EN-R': 4, 'HV-P02-003-EN-SR': 3, 'HV-P01-009-EN-C': 3,
+      'HV-P01-010-EN-R': 4, 'HV-P02-004-EN-SR': 3, 'HV-P01-011-EN-UC': 4,
+      'HV-P01-014-EN-UC': 3, 'HV-P01-015-EN-C': 4, 'HV-P02-013-EN-UC': 2,
+      'HV-P01-012-EN-C': 2, 'HV-P01-079-EN-C': 4, 'HV-PR-050-EN-P': 2,
+      'HV-P01-075-EN-C': 2,
+    },
+  },
+
+  // =========================================================================
+  // TIER B — ADVANCED ARCHETYPES & DOWNGRADED SET 1-2 (6 DECKS)
+  // =========================================================================
+  {
     id: 'bot_b_fukurodani_bokuto',
-    name: 'Fukurodani · Ý Chí Lẻ Bokuto',
+    name: 'Fukurodani · Ý Chí Lẻ Bokuto (HV-P01)',
     school: 'Fukurodani',
     tier: 'B',
     style: 'Tích Ý chí lẻ kích Bokuto SR +5 Công bùng nổ',
@@ -101,41 +102,10 @@ export const BOT_DECKS = [
     },
   },
   {
-    id: 'bot_b_karasuno_serve_block',
-    name: 'Karasuno · Giao & Chặn (Tsukki-Yama)',
-    school: 'Karasuno',
-    tier: 'B',
-    style: 'Tsukishima Stuffed 6 kết hợp Yamaguchi giao phá chuyền',
-    cards: {
-      'HV-P01-008-EN-R': 4, 'HV-P02-003-EN-SR': 3, 'HV-P01-009-EN-C': 3,
-      'HV-P01-010-EN-R': 4, 'HV-P02-004-EN-SR': 3, 'HV-P01-011-EN-UC': 4,
-      'HV-P01-014-EN-UC': 3, 'HV-P01-015-EN-C': 4, 'HV-P02-013-EN-UC': 2,
-      'HV-P01-012-EN-C': 2, 'HV-P01-079-EN-C': 4, 'HV-PR-050-EN-P': 2,
-      'HV-P01-075-EN-C': 2,
-    },
-  },
-  {
-    id: 'bot_b_all_stars_mixed',
-    name: 'All-Stars · Đa Trường (Hoshiumi & Sakusa)',
-    school: 'Kamomedai',
-    tier: 'B',
-    style: '4+ trường kích hoạt Hoshiumi, Sakusa & Chấp nhận thách đấu',
-    cards: {
-      'HV-P01-066-EN-R': 4, 'HV-P01-067-EN-UC': 4, 'HV-P01-068-EN-R': 4,
-      'HV-P02-069-EN-C': 3, 'HV-P02-070-EN-C': 4, 'HV-P01-069-EN-C': 4,
-      'HV-P01-071-EN-UC': 3, 'HV-P01-061-EN-C': 3, 'HV-P01-060-EN-C': 3,
-      'HV-P01-092-EN-UC': 4, 'HV-P01-093-EN-UC': 4,
-    },
-  },
-
-  // =========================================================================
-  // TIER A — HIGH-TIER CONTENDERS (4 DECKS)
-  // =========================================================================
-  {
     id: 'bot_a_aoba_johsai_control',
-    name: 'Aoba Johsai · Phá Tay Oikawa',
+    name: 'Aoba Johsai · Phá Tay Oikawa (HV-P01/02)',
     school: 'Aoba Johsai',
-    tier: 'A',
+    tier: 'B',
     style: 'Oikawa SR + Kyotani ép bỏ bài, đè nhịp đối thủ',
     cards: {
       'HV-P01-033-EN-SR': 4, 'HV-P01-034-EN-UC': 3, 'HV-P02-056-EN-R': 3,
@@ -147,9 +117,9 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_nekoma_connected',
-    name: 'Nekoma · Kết Nối Bền Bỉ',
+    name: 'Nekoma · Kết Nối Bền Bỉ (HV-P01)',
     school: 'Nekoma',
-    tier: 'A',
+    tier: 'B',
     style: 'Kenma gọi Lev từ Ý chí, Yaku & Staying Connected đỡ 7 điểm',
     cards: {
       'HV-P01-018-EN-SR': 3, 'HV-P01-019-EN-UC': 4, 'HV-P01-021-EN-SR': 3,
@@ -160,9 +130,9 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_inarizaki_drop6',
-    name: 'Inarizaki · 6 Tên Khu Bỏ Bài',
+    name: 'Inarizaki · 6 Tên Khu Bỏ Bài (HV-P02)',
     school: 'Inarizaki',
-    tier: 'A',
+    tier: 'B',
     style: 'Đẩy nhanh 6 tên Khu bỏ bài kích Suna, Aran & Osamu PR',
     cards: {
       'HV-P02-017-EN-UC': 4, 'HV-P02-018-EN-C': 3, 'HV-PR-048-EN-P': 4,
@@ -172,28 +142,41 @@ export const BOT_DECKS = [
     },
   },
   {
-    id: 'bot_a_karasuno_tanaka_burst',
-    name: 'Karasuno · Pháo Kích Tanaka',
-    school: 'Karasuno',
-    tier: 'A',
-    style: 'Tanaka R + Ultra-Sharp Cut Shot + Nishinoya & Daichi phòng thủ cứng',
+    id: 'bot_b_kakugawa_hyakuzawa',
+    name: 'Kakugawa · Gã Khổng Lồ 2m (HV-P04)',
+    school: 'Kakugawa',
+    tier: 'B',
+    style: 'Trả Ý chí Hyakuzawa không kỹ năng để nổ +7 Đập cùng Komaki & Makado',
     cards: {
-      'HV-P02-007-EN-R': 4, 'HV-P02-008-EN-C': 3, 'HV-P01-012-EN-C': 3,
-      'HV-P01-006-EN-SR': 4, 'HV-P01-007-EN-UC': 4, 'HV-P01-011-EN-UC': 4,
-      'HV-P02-005-EN-R': 3, 'HV-P01-014-EN-UC': 3, 'HV-P02-010-EN-C': 2,
-      'HV-P01-003-EN-R': 2, 'HV-P02-082-EN-R': 4, 'HV-P01-077-EN-C': 4,
+      'HV-P04-032-S': 4, 'HV-P04-033-N': 8, 'HV-P04-034-R': 6,
+      'HV-P04-035-R': 4, 'HV-P04-036-N': 4, 'HV-P04-037-N': 3,
+      'HV-P04-038-N': 3, 'HV-P04-090-R': 3, 'HV-P04-091-N': 3,
+      'HV-P04-092-N': 2,
+    },
+  },
+  {
+    id: 'bot_b_johzenji_playground',
+    name: 'Johzenji · Bóng Chuyền Tự Do (HV-P04)',
+    school: 'Johzenji',
+    tier: 'B',
+    style: 'Terushima & Higashiyama xả đỉnh bộ bài kích Đập +8 / Bỏ nhỏ 7, Hana tái chế deck',
+    cards: {
+      'HV-P04-039-S': 4, 'HV-P04-040-N': 4, 'HV-P04-041-R': 4,
+      'HV-P04-042-R': 6, 'HV-P04-043-N': 4, 'HV-P04-044-N': 5,
+      'HV-P04-045-N': 5, 'HV-P04-093-R': 2, 'HV-P04-094-N': 3,
+      'HV-P04-095-N': 3,
     },
   },
 
   // =========================================================================
-  // TIER S — CHAMPIONSHIP META BOSSES (4 DECKS)
+  // TIER A — HIGH-TIER CONTENDERS & FORMER SET 1-2 KINGS (6 DECKS)
   // =========================================================================
   {
     id: 'bot_s_karasuno_freak_quick',
-    name: 'Karasuno · Freak Quick Vô Địch',
+    name: 'Karasuno · Freak Quick (HV-P01)',
     school: 'Karasuno',
-    tier: 'S',
-    style: 'Hinata SR/R + Kageyama SR + Slide Attack & Four Set áp đảo',
+    tier: 'A',
+    style: 'Hinata SR/R + Kageyama SR + Slide Attack & Four Set',
     cards: {
       'HV-P01-002-EN-SR': 4, 'HV-P01-003-EN-R': 4, 'HV-P01-004-EN-UT': 2,
       'HV-P01-006-EN-SR': 4, 'HV-P01-007-EN-UC': 4, 'HV-P01-011-EN-UC': 4,
@@ -203,10 +186,10 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_shiratorizawa_ushijima',
-    name: 'Shiratorizawa · Đại Pháo Ushijima',
+    name: 'Shiratorizawa · Đại Pháo Ushijima (HV-P02)',
     school: 'Shiratorizawa',
-    tier: 'S',
-    style: 'Ushijima SR/R sức công hủy diệt + Tendo Stuffed 8 + Shirabu',
+    tier: 'A',
+    style: 'Ushijima SR/R sức công hủy diệt + Tendo Chặn đứng 8 + Shirabu',
     cards: {
       'HV-P02-046-EN-SR': 4, 'HV-P01-056-EN-R': 4, 'HV-P02-047-EN-UC': 3,
       'HV-P02-050-EN-UC': 4, 'HV-P02-055-EN-C': 4, 'HV-P02-048-EN-R': 3,
@@ -216,9 +199,9 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_inarizaki_twins_meta',
-    name: 'Inarizaki · Song Sinh PERFECTO!',
+    name: 'Inarizaki · Song Sinh PERFECTO! (HV-P02)',
     school: 'Inarizaki',
-    tier: 'S',
+    tier: 'A',
     style: 'Atsumu SR + Osamu SR + PERFECTO! & Reverse!! cấm Event Chặn',
     cards: {
       'HV-P02-016-EN-SR': 4, 'HV-P01-063-EN-C': 4, 'HV-P02-020-EN-SR': 4,
@@ -229,15 +212,101 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_nekoma_iron_cat',
-    name: 'Nekoma · Tường Mèo Tối Thượng',
+    name: 'Nekoma · Tường Mèo Tối Thượng (HV-P01)',
     school: 'Nekoma',
-    tier: 'S',
+    tier: 'A',
     style: 'Kuroo SR + Kenma SR + Lev R/D02 + Yaku & Shibayama phòng ngự toàn diện',
     cards: {
       'HV-P01-018-EN-SR': 4, 'HV-P01-019-EN-UC': 4, 'HV-P01-021-EN-SR': 4,
       'HV-P01-022-EN-R': 3, 'HV-P01-023-EN-R': 4, 'HV-P01-024-EN-C': 3,
       'HV-P01-025-EN-R': 4, 'HV-D02-004-EN-D': 3, 'HV-PR-023-EN-P': 3,
       'HV-P01-082-EN-R': 4, 'HV-D02-011-EN-D': 2, 'HV-PR-030-EN-P': 2,
+    },
+  },
+  {
+    id: 'bot_a_wakutani_little_giant',
+    name: 'Wakutani South · Người Khổng Lồ Tí Hon (HV-P04)',
+    school: 'Wakutani South',
+    tier: 'A',
+    style: 'Takeru Nakashima Đập chạm tay ra ngoài + Ý chí Wakunan đỡ cứng 6 điểm',
+    cards: {
+      'HV-P04-046-S': 4, 'HV-P04-047-N': 4, 'HV-P04-048-R': 4,
+      'HV-P04-049-R': 4, 'HV-P04-050-N': 8, 'HV-P04-051-N': 4,
+      'HV-P04-052-N': 4, 'HV-P04-096-R': 2, 'HV-P04-097-N': 3,
+      'HV-P04-098-N': 3,
+    },
+  },
+  {
+    id: 'bot_a_miyagi_pseudo_youth',
+    name: 'Tập Huấn Miyagi · Pseudo-Youth (HV-P03/04)',
+    school: 'Pseudo-Youth',
+    tier: 'A',
+    style: 'Hinata Nhặt bóng nạp Khu Sự kiện 6–8 lá kích Tsukishima, Goshiki & Hyakuzawa',
+    cards: {
+      'HV-P03-001-I': 4, 'HV-P03-003-S': 3, 'HV-P03-005-S': 2,
+      'HV-P03-007-I': 3, 'HV-P03-009-S': 4, 'HV-P03-010-N': 4,
+      'HV-P03-011-I': 3, 'HV-P03-016-S': 4, 'HV-P03-017-N': 2,
+      'HV-P04-074-S': 3, 'HV-P03-079-N': 2, 'HV-P03-081-R': 3,
+      'HV-P03-082-R': 3,
+    },
+  },
+
+  // =========================================================================
+  // TIER S — SEASON 4 CHAMPIONSHIP META BOSSES (4 DECKS)
+  // =========================================================================
+  {
+    id: 'bot_s_youth_national',
+    name: 'Youth · Tuyển Quốc Gia (HV-P03/04)',
+    school: 'Youth',
+    tier: 'S',
+    style: 'Hoshiumi + BOOM! 10đ, Kageyama & Komori Đập hàng sau 9đ bất tử, Sakusa nạp Sự kiện',
+    cards: {
+      'HV-P03-023-I': 4, 'HV-P03-024-S': 4, 'HV-P04-076-R': 3,
+      'HV-P03-020-I': 4, 'HV-P04-075-R': 4, 'HV-P03-021-I': 3,
+      'HV-P04-077-S': 4, 'HV-P03-027-R': 2, 'HV-P03-028-S': 2,
+      'HV-P03-030-R': 2, 'HV-P03-085-S': 3, 'HV-P03-083-N': 3,
+      'HV-P03-084-N': 2,
+    },
+  },
+  {
+    id: 'bot_s_karasuno_sync_attack',
+    name: 'Karasuno · Tấn Công Đồng Loạt (HV-P04)',
+    school: 'Karasuno',
+    tier: 'S',
+    style: 'Sugawara Tấn công đồng loạt +3, Hai Chuyền hai & Kageyama gọi Hinata từ Khu bỏ bài',
+    cards: {
+      'HV-P04-001-S': 4, 'HV-P04-002-S': 4, 'HV-P04-075-R': 2,
+      'HV-P04-011-I': 4, 'HV-P04-010-H': 2, 'HV-P04-009-I': 4,
+      'HV-P04-013-I': 3, 'HV-P04-005-R': 3, 'HV-P04-006-N': 3,
+      'HV-P04-003-N': 3, 'HV-P04-082-S': 3, 'HV-P04-083-N': 2,
+      'HV-P04-084-R': 3,
+    },
+  },
+  {
+    id: 'bot_s_aoba_johsai_sense',
+    name: 'Aoba Johsai · Tài Năng & Cảm Quan (HV-P04)',
+    school: 'Aoba Johsai',
+    tier: 'S',
+    style: 'Oikawa kéo Iwaizumi từ Ý chí + khóa Chặn 1 người 8+ Đập & Hanamaki Bước một chuẩn',
+    cards: {
+      'HV-P04-016-I': 4, 'HV-P04-018-N': 4, 'HV-P04-015-H': 2,
+      'HV-P04-020-I': 4, 'HV-P04-021-R': 4, 'HV-P04-022-N': 3,
+      'HV-P04-023-S': 3, 'HV-P04-025-S': 4, 'HV-P04-029-R': 4,
+      'HV-P04-085-N': 2, 'HV-P04-087-S': 2, 'HV-P04-088-S': 2,
+      'HV-P04-089-N': 2,
+    },
+  },
+  {
+    id: 'bot_s_inarizaki_spot_on',
+    name: 'Inarizaki · Đúng Vị Trí, Đúng Góc Độ (HV-P03/04)',
+    school: 'Inarizaki',
+    tier: 'S',
+    style: 'Atsumu Giao 6 + Đúng vị trí tìm PERFECTO!, Kita khiên chống giảm & Suna chắn biên',
+    cards: {
+      'HV-P03-039-S': 3, 'HV-P04-068-S': 3, 'HV-P03-040-R': 4,
+      'HV-P03-041-S': 4, 'HV-P04-069-N': 3, 'HV-P03-044-R': 4,
+      'HV-P04-070-I': 4, 'HV-P03-045-S': 4, 'HV-P03-046-N': 3,
+      'HV-P04-099-S': 3, 'HV-P02-087-EN-R': 3, 'HV-P03-091-S': 2,
     },
   },
 ];

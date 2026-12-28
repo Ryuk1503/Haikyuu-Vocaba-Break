@@ -23,8 +23,14 @@ function estimateSkillBonus(engine, state, botPlayer, card, targetZone, statKey)
   let canPay = true;
   for (const cost of def.costs || []) {
     if (cost.type === 'pay_guts') {
-      const avail = engine.getAvailableGuts(state, botPlayer, cost.scope, targetZone).length + extraGuts;
+      const scope = cost.scope === 'areas' ? (cost.areas || []) : cost.scope;
+      const avail = engine.getAvailableGuts(state, botPlayer, scope, targetZone).length + extraGuts;
       if (avail < cost.count) canPay = false;
+    } else if (cost.type === 'pay_guts_each_areas') {
+      for (const z of cost.areas || []) {
+        const extra = z === gutsZone ? extraGuts : 0;
+        if ((state.guts[botPlayer][z]?.length || 0) + extra < (cost.perArea || 1)) canPay = false;
+      }
     } else if (cost.type === 'discard_hand') {
       const remHand = state.hands[botPlayer].filter((c) => c.uniqueId !== card.uniqueId);
       const elig = remHand.filter((c) => (!cost.cardName || c.name === cost.cardName) && (!cost.school || c.school === cost.school) && (!cost.vanillaOnly || (!c.skill && !c.skillVi)));

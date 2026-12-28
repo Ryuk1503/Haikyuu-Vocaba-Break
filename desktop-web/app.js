@@ -291,7 +291,7 @@ class VobacaApp {
     const sel = document.getElementById('bot-opp-select');
     if (!sel) return;
     sel.innerHTML = `
-      <option value="auto">Ngẫu nhiên (16 Deck · Tất cả bậc)</option>
+      <option value="auto">Ngẫu nhiên (${BOT_DECKS.length} Deck · Tất cả bậc)</option>
       <option value="rand_C">Ngẫu nhiên · Bậc C (Khởi động)</option>
       <option value="rand_B">Ngẫu nhiên · Bậc B (Nâng cao)</option>
       <option value="rand_A">Ngẫu nhiên · Bậc A (Cận Meta)</option>

@@ -1174,7 +1174,9 @@ export class VobacaEngine {
       ? [normSelf]
       : scope === 'court'
         ? ['serve', 'receive', 'set', 'attack', 'block']
-        : scope.map((z) => (z?.startsWith('block-') ? 'block' : z));
+        : Array.isArray(scope)
+          ? scope.map((z) => (z?.startsWith('block-') ? 'block' : z))
+          : [];
     const out = [];
     for (const z of zones) {
       for (const c of state.guts[player][z] || []) {

@@ -676,9 +676,26 @@ function parseSimpleEffects(en) {
     effects.push({ type: 'move_self_to_block' });
   }
 
-  // Opponent mills 3 when adding card except by drawing (HV-PR-027)
+  // Opponent mills 3 / opponent draws / opponent discards when adding card except by drawing (HV-PR-027, HV-P01-057, HV-P01-087)
   if (/whenever they add a card to their hand except by drawing, they send the top 3 cards/i.test(en)) {
     effects.push({ type: 'apply_opp_debuffs', debuffs: [{ type: 'mill_on_non_draw_add', count: 3, label: 'Thêm bài ngoài rút: Mill 3' }] });
+  }
+  if (/whenever they add a card to their hand except by drawing, you draw 1 card/i.test(en)) {
+    effects.push({ type: 'apply_opp_debuffs', debuffs: [{ type: 'draw_on_non_draw_add', count: 1, label: 'Thêm bài ngoài rút: Đối thủ rút 1' }] });
+  }
+  if (/whenever they add a card to their hand except by drawing, they discard 1 card/i.test(en)) {
+    effects.push({ type: 'apply_opp_debuffs', debuffs: [{ type: 'discard_on_non_draw_add', count: 1, label: 'Thêm bài ngoài rút: Bỏ 1 lá' }] });
+  }
+
+  // Offense Point cannot be reduced during opponent's next turn (HV-PR-051)
+  if (/During your opponent[’']s next turn, your Offense Point cannot be reduced/i.test(en)) {
+    effects.push({ type: 'protect_my_offense_next_turn' });
+  }
+
+  // Turn enter choose-parameter aura (HV-P01-085 Nobuteru Irihata)
+  const enterChooseAura = en.match(/During this turn, whenever your ([A-Za-z ]+?) characters? enter the court, choose 1 parameter of that character\. That parameter gets \+(\d+)/i);
+  if (enterChooseAura) {
+    effects.push({ type: 'add_turn_aura', school: enterChooseAura[1].trim(), chooseParam: true, amount: Number(enterChooseAura[2]) });
   }
 
   // Recover from Event Area to Hand (supports generic, school-filtered, and quoted card names like Atsumu Miya HV-D03-001)

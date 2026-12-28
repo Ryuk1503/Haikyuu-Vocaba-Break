@@ -92,6 +92,7 @@ class VobacaApp {
     this.tournamentMgr = new TournamentManager();
     this.activeTournament = null;
     this.inTournamentMatch = false;
+    this._metaSyncInFlight = 0;
     this.botSetupTab = 'free';
     this.buildingDeck = {};
     this.editingDeckId = 'new';
@@ -775,7 +776,7 @@ class VobacaApp {
     }
     const res = await this.apiCall('/api/account/me', 'GET');
     if (res.ok && res.account) {
-      this.applyServerAccount(res.account);
+      this.applyServerAccount(res.account, { forceMeta: true });
       if (this.shop?.getDailyCheckInState().canClaim) {
         this.openCheckInModal();
       }
@@ -846,7 +847,7 @@ class VobacaApp {
 
     this.authToken = res.token;
     localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, this.authToken);
-    this.applyServerAccount(res.account);
+    this.applyServerAccount(res.account, { forceMeta: true });
     document.getElementById('auth-modal')?.classList.remove('show');
     this.toast(this.authMode === 'register' ? `Chào mừng ${this.playerName}!` : `Đã đăng nhập @${res.account.username}`);
     if (this.shop?.getDailyCheckInState().canClaim) {
@@ -869,7 +870,7 @@ class VobacaApp {
     this.toast('Đã đăng xuất tài khoản.');
   }
 
-  applyServerAccount(account) {
+  applyServerAccount(account, { forceMeta = false } = {}) {
     if (!account) return;
     this.authAccount = account;
     this.playerName = account.displayName || account.username || 'Player';
@@ -879,24 +880,27 @@ class VobacaApp {
       this.shop.applyServerProfile(account.profile, account.serverDate);
     }
     this.dailyQuests = account.profile?.dailyQuests || null;
-    if (Array.isArray(account.customDecks)) {
-      this.customDecks = account.customDecks;
-      this.saveCustomDecks();
-    }
-    if (Array.isArray(account.deletedPresets)) {
-      this.deletedPresetIds = new Set(account.deletedPresets);
-      this.saveDeletedPresets();
-    }
-    if (typeof account.selectedDeckId === 'string') {
-      this.selectedDeckId = account.selectedDeckId;
-      localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
-    }
-    if (account.tournament !== undefined && this.tournamentMgr) {
-      this.activeTournament = account.tournament;
-      this.tournamentMgr.save(this.activeTournament);
+
+    // Never let an older in-flight API response (shop/match-reward/quest) roll back local deck/tournament edits while syncAccountMetaToServer is still saving!
+    if (forceMeta || this._metaSyncInFlight === 0) {
+      if (Array.isArray(account.customDecks)) {
+        this.customDecks = account.customDecks;
+        this.saveCustomDecks();
+      }
+      if (Array.isArray(account.deletedPresets)) {
+        this.deletedPresetIds = new Set(account.deletedPresets);
+        this.saveDeletedPresets();
+      }
+      if (typeof account.selectedDeckId === 'string') {
+        this.selectedDeckId = account.selectedDeckId;
+        localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
+      }
+      if (account.tournament !== undefined && this.tournamentMgr) {
+        this.activeTournament = account.tournament;
+        this.tournamentMgr.save(this.activeTournament);
+      }
     }
 
-    document.getElementById('menu-admin-chip')?.classList.toggle('hidden', account.role !== 'admin');
     this.populateLobbyDecks();
     this.updateCurrencyUI();
     this.updateCheckInBadge();
@@ -904,14 +908,19 @@ class VobacaApp {
   }
 
   syncAccountMetaToServer() {
-    if (!this.authToken) return;
-    this.apiCall('/api/account/profile', 'POST', {
+    if (!this.authToken) return Promise.resolve(null);
+    this._metaSyncInFlight += 1;
+    return this.apiCall('/api/account/profile', 'POST', {
       displayName: this.playerName,
       customDecks: this.customDecks,
       deletedPresets: [...this.deletedPresetIds],
       selectedDeckId: this.selectedDeckId,
       tournament: this.activeTournament,
-    }).catch(() => {});
+    })
+      .catch(() => null)
+      .finally(() => {
+        this._metaSyncInFlight = Math.max(0, this._metaSyncInFlight - 1);
+      });
   }
 
   async openAdminModal() {
@@ -2924,17 +2933,22 @@ class VobacaApp {
           tourPrize = out.prize;
           const setBonus = mySets * 30;
           const totalCoins = (tourPrize ? tourPrize.coins : 0) + setBonus + (tourPrize ? 0 : 80);
-          this.syncAccountMetaToServer();
-          this.apiCall('/api/account/match-reward', 'POST', {
-            won: isVictory,
-            mySets,
-            playMode: 'bot',
-            tourCoins: tourPrize ? tourPrize.coins : 80,
-            tourChampion: Boolean(tourPrize?.freePromoPack),
-            skillsUsed: this.matchSkillsUsedCount || 0,
-            questStats,
-          }).then((r) => {
-            if (r.ok && r.account) this.applyServerAccount(r.account);
+          const updatedTour = this.activeTournament;
+          this.syncAccountMetaToServer().then(() =>
+            this.apiCall('/api/account/match-reward', 'POST', {
+              won: isVictory,
+              mySets,
+              playMode: 'bot',
+              tourCoins: tourPrize ? tourPrize.coins : 80,
+              tourChampion: Boolean(tourPrize?.freePromoPack),
+              skillsUsed: this.matchSkillsUsedCount || 0,
+              questStats,
+            })
+          ).then((r) => {
+            if (r?.ok && r.account) {
+              if (updatedTour) r.account.tournament = updatedTour;
+              this.applyServerAccount(r.account);
+            }
           });
 
           const totEl = document.getElementById('match-reward-total');

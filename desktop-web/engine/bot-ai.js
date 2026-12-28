@@ -35,13 +35,27 @@ function estimateSkillBonus(engine, state, botPlayer, card, targetZone, statKey)
       const remHand = state.hands[botPlayer].filter((c) => c.uniqueId !== card.uniqueId);
       const elig = remHand.filter((c) => (!cost.cardName || c.name === cost.cardName) && (!cost.school || c.school === cost.school) && (!cost.vanillaOnly || (!c.skill && !c.skillVi)));
       if (elig.length < cost.count) canPay = false;
-    } else if (cost.type === 'send_event_from_hand') {
-      const remHand = state.hands[botPlayer].filter((c) => c.uniqueId !== card.uniqueId && c.type === 'event' && (!cost.school || c.school === cost.school));
-      if (remHand.length < 1) canPay = false;
+    } else if (cost.type === 'send_event_from_hand' || cost.type === 'hand_to_event') {
+      const remHand = state.hands[botPlayer].filter((c) => {
+        if (c.uniqueId === card.uniqueId) return false;
+        if (cost.type === 'send_event_from_hand' && c.type !== 'event') return false;
+        if (cost.cardType && c.type !== cost.cardType) return false;
+        if (cost.school && !engine.matchesSchool(c, cost.school)) return false;
+        if (cost.pos && !engine.matchesPos(c, cost.pos)) return false;
+        return true;
+      });
+      if (remHand.length < (cost.count || 1)) canPay = false;
+    } else if (cost.type === 'drop_own_event') {
+      const elig = (state.events[botPlayer] || []).filter((ev) => !cost.school || engine.matchesSchool(ev, cost.school));
+      if (elig.length < (cost.count || 1)) canPay = false;
+    } else if (cost.type === 'guts_on_top_self') {
+      const list = state.guts[botPlayer][cost.zone || 'receive'] || [];
+      const hasMatch = list.some((c) => !cost.cardName || engine.getCardName(c) === cost.cardName);
+      if (!hasMatch) canPay = false;
     } else if (cost.type === 'hand_to_deck_bottom') {
       if (state.hands[botPlayer].length - 1 < cost.count) canPay = false;
-    } else if (cost.type === 'mill_top') {
-      if (state.decks[botPlayer].length < cost.count) canPay = false;
+    } else if (cost.type === 'mill_top' || cost.type === 'mill_top_deck') {
+      if (state.decks[botPlayer].length < (cost.count || 1)) canPay = false;
     }
   }
   if (!canPay) return { bonus: 0, stuffed: 0, deflection: 0, draw: 0, canUse: false };

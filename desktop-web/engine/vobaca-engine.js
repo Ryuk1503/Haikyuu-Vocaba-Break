@@ -542,6 +542,25 @@ export class VobacaEngine {
       if (aura.stat && aura.amount) {
         card.turnBuffs[aura.stat] = (card.turnBuffs[aura.stat] || 0) + aura.amount;
       }
+      if (aura.chooseParam && aura.amount) {
+        const statOpts = [
+          { id: 'serve', label: 'Giao bóng' },
+          { id: 'block', label: 'Chặn bóng' },
+          { id: 'receive', label: 'Đỡ bóng' },
+          { id: 'toss', label: 'Chuyền bóng' },
+          { id: 'attack', label: 'Đập bóng' },
+        ];
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'choice',
+          player,
+          cardName: this.getDisplayName(card),
+          cardArtwork: card.artwork,
+          text: `Hiệu ứng lượt: chọn 1 chỉ số của “${this.getCardName(card)}” để +${aura.amount}:`,
+          options: statOpts,
+          onResolve: { type: 'choose_param', cardUniqueId: card.uniqueId, target: 'self', amount: aura.amount },
+        });
+      }
       if (aura.protectStats) {
         card.protectedStats = 'all';
       }
@@ -3175,17 +3194,39 @@ export class VobacaEngine {
   }
 
   onNonDrawCardAdded(state, player) {
-    const millDebuffs = (state.activeDebuffs[player] || []).filter((d) => d.type === 'mill_on_non_draw_add');
-    for (const d of millDebuffs) {
-      const n = d.count || 3;
-      let milled = 0;
-      for (let i = 0; i < n; i++) {
-        if (state.decks[player].length === 0) break;
-        state.drops[player].push(state.decks[player].pop());
-        milled++;
-      }
-      if (milled > 0) {
-        this.log(state, `${state.playerNames[player]} bị bỏ ${milled} lá trên cùng bộ bài (${d.label || 'Thêm bài ngoài rút'}).`);
+    const opp = player === 1 ? 2 : 1;
+    const debuffs = state.activeDebuffs[player] || [];
+    for (const d of debuffs) {
+      if (d.type === 'mill_on_non_draw_add') {
+        const n = d.count || 3;
+        let milled = 0;
+        for (let i = 0; i < n; i++) {
+          if (state.decks[player].length === 0) break;
+          state.drops[player].push(state.decks[player].pop());
+          milled++;
+        }
+        if (milled > 0) {
+          this.log(state, `${state.playerNames[player]} bị bỏ ${milled} lá trên cùng bộ bài (${d.label || 'Thêm bài ngoài rút'}).`);
+        }
+      } else if (d.type === 'draw_on_non_draw_add') {
+        const n = d.count || 1;
+        this.drawCards(state, opp, n);
+        this.log(state, `${state.playerNames[opp]} rút ${n} lá (${d.label || 'Thêm bài ngoài rút'}).`);
+      } else if (d.type === 'discard_on_non_draw_add' && state.hands[player].length > 0) {
+        const n = Math.min(d.count || 1, state.hands[player].length);
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'selectCards',
+          player,
+          cardName: d.label || 'Bỏ bài trên tay',
+          cardArtwork: '',
+          text: `Hiệu ứng đối thủ: chọn ${n} lá trên tay để bỏ.`,
+          sourceLabel: 'Bài trên tay',
+          candidates: [...state.hands[player]],
+          min: n,
+          max: n,
+          onResolve: { type: 'pick_cards_effect', op: 'discard_hand' },
+        });
       }
     }
   }

@@ -3729,8 +3729,9 @@ class VobacaApp {
           ['toss', 'CHUYỀN'],
           ['attack', 'ĐẬP'],
         ].map(([k, label]) => {
-          const val = getVal(k);
-          return `<div class="preview-stat${Number(val) === 0 ? ' is-zero' : ''}" data-stat="${k}"><span>${label}</span><span class="stat-value" data-stat="${k}">${val}</span></div>`;
+          const isDash = Boolean(this.engine?.hasDashStat(card, k));
+          const val = isDash ? '-' : getVal(k);
+          return `<div class="preview-stat${isDash || Number(val) === 0 ? ' is-zero' : ''}" data-stat="${k}"><span>${label}</span><span class="stat-value" data-stat="${k}">${val}</span></div>`;
         }).join('');
       }
     }

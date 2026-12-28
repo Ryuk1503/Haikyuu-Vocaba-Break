@@ -273,6 +273,33 @@ export class VobacaEngine {
   }
 
   // Determine which hand cards are currently legal to click/play
+  isPureBallBoy(card) {
+    if (!card || card.type !== 'character') return false;
+    const pos = String(card.position || '').trim();
+    return pos === 'Ball Boy'
+      && (Number(card.serve) || 0) === 0
+      && (Number(card.block) || 0) === 0
+      && (Number(card.receive) || 0) === 0
+      && (Number(card.toss) || 0) === 0
+      && (Number(card.attack) || 0) === 0;
+  }
+
+  isPureLibero(card) {
+    if (!card || card.type !== 'character') return false;
+    const rawPos = Array.isArray(card.positions) && card.positions.length > 0
+      ? card.positions
+      : String(card.position || '').split(/[\s,/]+/).filter(Boolean);
+    return rawPos.length > 0 && rawPos.every((p) => p.toLowerCase() === 'li');
+  }
+
+  hasDashStat(card, zone) {
+    if (!card || card.type !== 'character') return false;
+    if (this.isPureBallBoy(card)) return true;
+    const baseZone = String(zone || '').startsWith('block') ? 'block' : zone;
+    if (this.isPureLibero(card) && (baseZone === 'serve' || baseZone === 'block')) return true;
+    return false;
+  }
+
   getLegalHandActions(state, player) {
     const actions = [];
     if (state.winner || state.pendingPrompt || state.turnPlayer !== player) return actions;
@@ -314,9 +341,10 @@ export class VobacaEngine {
         }
       }
 
-      // 3) Play Character to active zone
+      // 3) Play Character to active zone (characters with "-" on a stat cannot enter that area)
+      if (this.isPureBallBoy(card)) continue;
       if (phase === 'serve' && !state.rally.playedInCurrentPhase) {
-        if ((Number(card.serve) || 0) > 0) {
+        if (!this.hasDashStat(card, 'serve')) {
           actions.push({ kind: 'play_char', zone: 'serve', cardUniqueId: card.uniqueId, card });
         }
       } else if ((phase === 'draw' || phase === 'receive') && !state.rally.playedInCurrentPhase) {
@@ -334,7 +362,7 @@ export class VobacaEngine {
         if (debuffs.some((d) => d.type === 'ban_pos_zone' && d.zone === 'attack' && this.matchesPos(card, d.pos))) continue;
         actions.push({ kind: 'play_char', zone: 'attack', cardUniqueId: card.uniqueId, card });
       } else if (phase === 'block') {
-        if ((Number(card.block) || 0) <= 0) continue;
+        if (this.hasDashStat(card, 'block')) continue;
         const activeBlockers = this.getActiveBlockCharacters(state, player);
         if (activeBlockers.length >= this.getMaxBlockers(state, player)) continue;
         if (debuffs.some((d) => d.type === 'ban_pos_zone' && d.zone === 'block' && this.matchesPos(card, d.pos))) continue;
@@ -2919,7 +2947,7 @@ export class VobacaEngine {
               player,
               cardName: this.getDisplayName(card),
               cardArtwork: card.artwork,
-              text: 'Bước 1/2 — Chọn 1 lá trên tay để đặt vào Ý chí:',
+              text: 'Bước 1/2 - Chọn 1 lá trên tay để đặt vào Ý chí:',
               sourceLabel: 'Bài trên tay',
               candidates: hCands,
               min: 1,
@@ -3333,7 +3361,7 @@ export class VobacaEngine {
             player,
             cardName: meta.cardName || 'Hoán đổi Ý chí',
             cardArtwork: meta.cardArtwork || '',
-            text: 'Bước 2/2 — Chọn 1 lá Ý chí để đổi lên tay:',
+            text: 'Bước 2/2 - Chọn 1 lá Ý chí để đổi lên tay:',
             sourceLabel: 'Ý chí hợp lệ',
             candidates: gList,
             min: 1,

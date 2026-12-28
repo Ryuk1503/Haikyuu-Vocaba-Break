@@ -241,7 +241,7 @@ export const BOT_DECKS = [
     name: 'Tập Huấn Miyagi · Pseudo-Youth (HV-P03/04)',
     school: 'Pseudo-Youth',
     tier: 'A',
-    style: 'Hinata Nhặt bóng nạp Khu Sự kiện 6–8 lá kích Tsukishima, Goshiki & Hyakuzawa',
+    style: 'Hinata Nhặt bóng nạp Khu Sự kiện 6-8 lá kích Tsukishima, Goshiki & Hyakuzawa',
     cards: {
       'HV-P03-001-I': 4, 'HV-P03-003-S': 3, 'HV-P03-005-S': 2,
       'HV-P03-007-I': 3, 'HV-P03-009-S': 4, 'HV-P03-010-N': 4,

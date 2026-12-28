@@ -518,13 +518,29 @@ export function chooseBotAction(engine, state, botPlayer) {
         return { type: 'resolvePrompt', selectedIds: cardsInTab.slice(0, prompt.max).map((c) => c.uniqueId) };
       }
 
+      if (prompt.onResolve?.type === 'choose_param_target') {
+        const cands = prompt.candidates || [];
+        const zoneByPhase = { serve: ['serve'], receive: ['receive'], set: ['set'], attack: ['attack', 'set'], block: ['block-center', 'block-left', 'block-right'] };
+        const prefZones = zoneByPhase[state.phase] || ['attack', 'receive', 'set', 'serve'];
+        let chosen = null;
+        for (const z of prefZones) {
+          const zc = state.zones[botPlayer][z];
+          if (zc && cands.some((c) => c.uniqueId === zc.uniqueId)) {
+            chosen = zc;
+            break;
+          }
+        }
+        if (!chosen) chosen = cands[0];
+        return { type: 'resolvePrompt', selectedIds: chosen ? [chosen.uniqueId] : [] };
+      }
+
       const eligibleSet = Array.isArray(prompt.eligibleIds) ? new Set(prompt.eligibleIds) : null;
       const pool = eligibleSet
         ? (prompt.candidates || []).filter((c) => eligibleSet.has(c.uniqueId))
         : (prompt.candidates || []);
 
       const op = prompt.onResolve?.op || prompt.onResolve?.cost?.type || '';
-      const isHarmfulCost = op === 'discard_hand' || op === 'hand_to_deck_bottom' || op === 'pay_guts' || op === 'drop_own_event';
+      const isHarmfulCost = op === 'discard_hand' || op === 'hand_to_deck_bottom' || op === 'pay_guts' || op === 'drop_own_event' || op === 'swap_hand_guts_step1';
 
       const sorted = [...pool].sort((a, b) => {
         if (op === 'pay_guts') {

@@ -413,9 +413,13 @@ export class GameRoomDO extends DurableObject {
     if (Array.isArray(copy.decks?.[opp])) copy.decks[opp] = { count: copy.decks[opp].length };
     if (Array.isArray(copy.scores?.[1])) copy.scores[1] = copy.scores[1].map(() => ({ hidden: true }));
     if (Array.isArray(copy.scores?.[2])) copy.scores[2] = copy.scores[2].map(() => ({ hidden: true }));
-    if (copy.pendingPrompt && copy.pendingPrompt.player !== viewer && Array.isArray(copy.pendingPrompt.candidates)) {
-      copy.pendingPrompt.candidates = [];
-    }
+    const scrubPrompt = (pr) => {
+      if (!pr || pr.player === viewer) return;
+      if (Array.isArray(pr.candidates)) pr.candidates = [];
+      if (Array.isArray(pr.areaTabs)) pr.areaTabs = [];
+    };
+    scrubPrompt(copy.pendingPrompt);
+    if (Array.isArray(copy.promptQueue)) copy.promptQueue.forEach(scrubPrompt);
     return copy;
   }
   broadcast(payload) {

@@ -2717,19 +2717,43 @@ class VobacaApp {
       const powEl = document.getElementById(`p${visualP}-live-power`);
       const kindEl = document.getElementById(`p${visualP}-live-kind`);
       if (!powEl || !kindEl) return;
+      let kindTxt = '';
+      let isSpecial = false;
       if (s.incoming && s.incoming.fromPlayer === actualP) {
         powEl.textContent = s.incoming.power;
-        kindEl.textContent = s.incoming.type === 'serve' ? 'GIAO' : (s.incoming.type === 'block' ? 'CHẶN' : 'CÔNG');
+        if (s.incoming.type === 'serve') kindTxt = 'GIAO';
+        else if (s.incoming.type === 'block') kindTxt = 'CHẶN';
+        else if (s.incoming.feint) { kindTxt = 'BỎ NHỎ'; isSpecial = true; }
+        else if (s.incoming.noReduce) { kindTxt = 'CÔNG · KHÔNG GIẢM'; isSpecial = true; }
+        else if (s.incoming.blockOut > 0) { kindTxt = `CHẠM RA NGOÀI -${s.incoming.blockOut}`; isSpecial = true; }
+        else kindTxt = 'CÔNG';
       } else if (actualP === p && s.rally?.playedInCurrentPhase) {
-        if (s.phase === 'receive') { powEl.textContent = this.engine.getCurrentReceivePower(s, actualP); kindEl.textContent = 'ĐỠ'; }
-        else if (s.phase === 'block') { powEl.textContent = this.engine.getCurrentBlockPower(s, actualP); kindEl.textContent = 'CHẶN'; }
-        else if (s.phase === 'serve') { powEl.textContent = this.engine.getCurrentOffensePower(s, actualP); kindEl.textContent = 'GIAO'; }
-        else if (s.phase === 'attack' || s.phase === 'set') { powEl.textContent = this.engine.getCurrentOffensePower(s, actualP); kindEl.textContent = 'CÔNG'; }
-        else { powEl.textContent = '-'; kindEl.textContent = ''; }
+        if (s.phase === 'receive') {
+          powEl.textContent = this.engine.getCurrentReceivePower(s, actualP);
+          kindTxt = 'ĐỠ';
+        } else if (s.phase === 'block') {
+          powEl.textContent = this.engine.getCurrentBlockPower(s, actualP);
+          if (s.rally.stuffedValue) { kindTxt = `CHẶN ĐỨNG · ${s.rally.stuffedValue}`; isSpecial = true; }
+          else if (s.rally.deflectionTotal) { kindTxt = `CHẠM TAY -${s.rally.deflectionTotal}`; isSpecial = true; }
+          else kindTxt = 'CHẶN';
+        } else if (s.phase === 'serve') {
+          powEl.textContent = this.engine.getCurrentOffensePower(s, actualP);
+          kindTxt = 'GIAO';
+        } else if (s.phase === 'attack' || s.phase === 'set') {
+          powEl.textContent = this.engine.getCurrentOffensePower(s, actualP);
+          if (s.rally.feintValue !== null) { kindTxt = 'BỎ NHỎ'; isSpecial = true; }
+          else if (s.rally.setterDumpValue !== null) { kindTxt = 'CHUYỀN LỪA'; isSpecial = true; }
+          else if (s.rally.offenseProtected) { kindTxt = 'CÔNG · KHÔNG GIẢM'; isSpecial = true; }
+          else if (s.rally.blockOutValue > 0) { kindTxt = `CHẠM RA NGOÀI -${s.rally.blockOutValue}`; isSpecial = true; }
+          else kindTxt = 'CÔNG';
+        } else {
+          powEl.textContent = '-';
+        }
       } else {
         powEl.textContent = '-';
-        kindEl.textContent = '';
       }
+      kindEl.textContent = kindTxt;
+      kindEl.classList.toggle('is-special', isSpecial);
     };
     setSideStat(1, p1Actual);
     setSideStat(2, p2Actual);
@@ -2738,14 +2762,30 @@ class VobacaApp {
     const modSec = document.getElementById('active-modifiers-section');
     const modBox = document.getElementById('active-modifiers-list');
     const chips = [];
-    if (s.rally?.stuffedValue) chips.push(`Chặn đứng (${s.rally.stuffedValue})`);
-    if (s.rally?.deflectionTotal) chips.push(`Chạm tay (-${s.rally.deflectionTotal})`);
-    if (s.rally?.feintValue) chips.push(`Bỏ nhỏ (${s.rally.feintValue})`);
-    if (s.rally?.setterDumpValue) chips.push(`Chuyền bỏ nhỏ (${s.rally.setterDumpValue})`);
-    if (s.rally?.bonusOffense) chips.push(`Bước 1 chuẩn (+${s.rally.bonusOffense})`);
-    for (const d of s.activeDebuffs?.[p] || []) chips.push(d.label);
+    const pushChip = (label, cls = '') => chips.push({ label, cls });
+    if (s.rally?.stuffedValue) pushChip(`Chặn đứng (${s.rally.stuffedValue})`, 'is-defense');
+    if (s.rally?.deflectionTotal) pushChip(`Chạm tay chặn (-${s.rally.deflectionTotal})`, 'is-defense');
+    if (s.rally?.feintValue !== null && s.rally?.feintValue !== undefined) pushChip(`Bỏ nhỏ (${s.rally.feintValue}) · Không thể Chặn`, 'is-offense');
+    if (s.rally?.setterDumpValue !== null && s.rally?.setterDumpValue !== undefined) pushChip(`Chuyền hai bỏ nhỏ (${s.rally.setterDumpValue})`, 'is-offense');
+    if (s.rally?.blockOutValue > 0) pushChip(`Đập chạm tay ra ngoài (-${s.rally.blockOutValue} Chặn)`, 'is-offense');
+    if (s.rally?.offenseProtected) pushChip('Bảo vệ điểm Công (Không thể giảm)', 'is-protect');
+    if (s.rally?.bonusOffense > 0) pushChip(`Bước một chuẩn (+${s.rally.bonusOffense} Công)`, 'is-offense');
+    if (s.incoming && s.incoming.fromPlayer !== p) {
+      if (s.incoming.feint) pushChip(`Bỏ nhỏ (${s.incoming.power}đ · Không thể Chặn)`, 'is-debuff');
+      if (s.incoming.noReduce) pushChip('Điểm Công đối thủ không thể bị giảm', 'is-protect');
+      if (s.incoming.blockOut > 0) pushChip(`Đập chạm tay ra ngoài (-${s.incoming.blockOut} Chặn)`, 'is-debuff');
+    }
+    for (const aura of s.rally?.turnAuras || []) {
+      if (aura.byBackAttackOnly) pushChip(`Đập hàng sau +${aura.amount || 1} Đập`, 'is-offense');
+      else if (aura.chooseParam) pushChip(`${aura.school || ''} ra sân: Chọn +${aura.amount || 1}`.trim(), 'is-offense');
+      else if (aura.cardName && aura.amount) pushChip(`${aura.cardName} +${aura.amount}`, 'is-offense');
+      else if (aura.zone && aura.amount) pushChip(`Khu ${aura.zone.toUpperCase()} +${aura.amount}`, 'is-defense');
+    }
+    for (const d of s.activeDebuffs?.[p] || []) pushChip(d.label, 'is-debuff');
     if (modSec) modSec.classList.toggle('hidden', chips.length === 0);
-    if (modBox) modBox.innerHTML = chips.map((c) => `<span class="modifier-chip">${this.escapeHtml(c)}</span>`).join('');
+    if (modBox) {
+      modBox.innerHTML = chips.map((c) => `<span class="modifier-chip${c.cls ? ' ' + c.cls : ''}">${this.escapeHtml(c.label)}</span>`).join('');
+    }
 
     // 3) Bottom Prompt & Action Bar ("Prompt ở cuối") + Centered Court Tactical Overlay
     const promptBody = document.getElementById('prompt-body');

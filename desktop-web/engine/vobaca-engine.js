@@ -1433,9 +1433,34 @@ export class VobacaEngine {
       return;
     }
 
+    if (meta.type === 'choose_param_target') {
+      const pickedId = (action.selectedIds || [])[0];
+      const targetCard = this.findCardInZones(state, p, pickedId);
+      if (targetCard) {
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'choice',
+          player: p,
+          cardName: this.getDisplayName(targetCard),
+          cardArtwork: targetCard.artwork,
+          text: `Chọn 1 chỉ số của “${this.getCardName(targetCard)}” để nhận +${meta.amount}:`,
+          options: [
+            { id: 'serve', label: `GIAO +${meta.amount}` },
+            { id: 'block', label: `CHẶN +${meta.amount}` },
+            { id: 'receive', label: `ĐỠ +${meta.amount}` },
+            { id: 'toss', label: `CHUYỀN +${meta.amount}` },
+            { id: 'attack', label: `ĐẬP +${meta.amount}` },
+          ],
+          onResolve: { type: 'choose_param', target: 'self', amount: meta.amount, cardUniqueId: targetCard.uniqueId },
+        });
+      }
+      if (!state.pendingPrompt) this.advancePromptQueue(state);
+      return;
+    }
+
     if (meta.type === 'choose_param') {
       const stat = action.choice || 'attack';
-      const targetCard = this.findBuffTarget(state, p, meta.cardUniqueId, meta.target, meta.school, meta.cardName, stat);
+      const targetCard = this.findBuffTarget(state, p, meta.cardUniqueId, meta.target, meta.school, meta.cardName || meta.name, stat);
       if (targetCard) {
         targetCard.turnBuffs[stat] = (targetCard.turnBuffs[stat] || 0) + meta.amount;
         this.log(state, `“${this.getCardName(targetCard)}” nhận +${meta.amount} điểm ${stat.toUpperCase()}.`);
@@ -1800,22 +1825,64 @@ export class VobacaEngine {
           break;
         }
         case 'choose_param_buff': {
-          this.pushPrompt(state, {
-            id: uid(),
-            kind: 'choice',
-            player,
-            cardName: this.getDisplayName(card),
-            cardArtwork: card.artwork,
-            text: `Chọn 1 chỉ số để nhận +${eff.amount}:`,
-            options: [
-              { id: 'serve', label: `GIAO +${eff.amount}` },
-              { id: 'block', label: `CHẶN +${eff.amount}` },
-              { id: 'receive', label: `ĐỠ +${eff.amount}` },
-              { id: 'toss', label: `CHUYỀN +${eff.amount}` },
-              { id: 'attack', label: `ĐẬP +${eff.amount}` },
-            ],
-            onResolve: { ...eff, type: 'choose_param', cardUniqueId: card.uniqueId },
-          });
+          const statOptions = [
+            { id: 'serve', label: `GIAO +${eff.amount}` },
+            { id: 'block', label: `CHẶN +${eff.amount}` },
+            { id: 'receive', label: `ĐỠ +${eff.amount}` },
+            { id: 'toss', label: `CHUYỀN +${eff.amount}` },
+            { id: 'attack', label: `ĐẬP +${eff.amount}` },
+          ];
+          if (eff.target === 'self') {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'choice',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn 1 chỉ số để nhận +${eff.amount}:`,
+              options: statOptions,
+              onResolve: { ...eff, type: 'choose_param', cardUniqueId: card.uniqueId },
+            });
+            break;
+          }
+          const reqName = eff.cardName || eff.name || null;
+          const courtCands = [];
+          for (const z of ['serve', 'block-left', 'block-center', 'block-right', 'receive', 'set', 'attack']) {
+            const c = state.zones[player][z];
+            if (!c) continue;
+            if (eff.school && !this.matchesSchool(c, eff.school)) continue;
+            if (reqName && this.getCardName(c) !== reqName) continue;
+            if (eff.grade && !this.matchesGrade(c, eff.grade)) continue;
+            courtCands.push(c);
+          }
+          if (courtCands.length === 0) break;
+          if (courtCands.length === 1) {
+            const only = courtCands[0];
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'choice',
+              player,
+              cardName: this.getDisplayName(only),
+              cardArtwork: only.artwork,
+              text: `Chọn 1 chỉ số của “${this.getCardName(only)}” để nhận +${eff.amount}:`,
+              options: statOptions,
+              onResolve: { type: 'choose_param', target: 'self', amount: eff.amount, cardUniqueId: only.uniqueId },
+            });
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn 1 nhân vật trên sân để tăng +${eff.amount} chỉ số:`,
+              sourceLabel: 'Nhân vật trên sân',
+              candidates: courtCands,
+              min: 1,
+              max: 1,
+              onResolve: { ...eff, type: 'choose_param_target' },
+            });
+          }
           break;
         }
         case 'draw':
@@ -2433,14 +2500,56 @@ export class VobacaEngine {
           break;
         }
         case 'mill_opp_event': {
-          for (let i = 0; i < eff.count && state.events[opp].length > 0; i++) {
-            state.drops[opp].push(state.events[opp].pop());
+          const evs = state.events[opp] || [];
+          if (evs.length === 0) break;
+          if (evs.length <= eff.count) {
+            const removed = evs.splice(0, evs.length);
+            state.drops[opp].push(...removed);
+            this.log(state, `Bỏ ${removed.length} lá từ Khu Sự kiện của ${state.playerNames[opp]} vào Khu bỏ bài.`);
+          } else {
+            const hasFollowupLe2 = String(card.cardNo || '').startsWith('HV-P01-066');
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn tối đa ${eff.count} lá trong Khu Sự kiện của đối thủ để đưa vào Khu bỏ bài:`,
+              sourceLabel: 'Khu Sự kiện đối thủ',
+              candidates: [...evs],
+              min: 0,
+              max: eff.count,
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'mill_opp_event',
+                targetPlayer: opp,
+                ...(hasFollowupLe2 ? { bonusCardUniqueId: card.uniqueId, bonusIfOppEventLe: 2 } : {}),
+              },
+            });
           }
           break;
         }
         case 'mill_opp_guts': {
-          for (let i = 0; i < eff.count && (state.guts[opp][eff.zone]?.length || 0) > 0; i++) {
-            state.drops[opp].push(state.guts[opp][eff.zone].pop());
+          const gList = state.guts[opp]?.[eff.zone] || [];
+          if (gList.length === 0) break;
+          if (gList.length <= eff.count) {
+            const removed = gList.splice(0, gList.length);
+            state.drops[opp].push(...removed);
+            this.log(state, `Bỏ ${removed.length} Ý chí từ khu ${eff.zone} của ${state.playerNames[opp]} vào Khu bỏ bài.`);
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn tối đa ${eff.count} Ý chí của đối thủ để đưa vào Khu bỏ bài:`,
+              sourceLabel: 'Ý chí đối thủ',
+              candidates: [...gList],
+              min: 0,
+              max: eff.count,
+              onResolve: { type: 'pick_cards_effect', op: 'mill_opp_guts', targetPlayer: opp, targetZone: eff.zone },
+            });
           }
           break;
         }
@@ -2507,9 +2616,10 @@ export class VobacaEngine {
           break;
         }
         case 'play_from_drop_to_zone': {
-          const idx = state.drops[player].findIndex((c) => c.type === 'character' && (!eff.name || c.name === eff.name));
-          if (idx !== -1) {
-            const ch = state.drops[player].splice(idx, 1)[0];
+          const cands = state.drops[player].filter((c) => c.type === 'character' && (!eff.name || c.name === eff.name));
+          if (cands.length === 0) break;
+          const distinctIds = new Set(cands.map((c) => c.cardId));
+          const placeDropChar = (ch) => {
             ch.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
             ch.statOverrides = {};
             ch.effectiveName = ch.name;
@@ -2517,27 +2627,83 @@ export class VobacaEngine {
             this.placeCharacterOnCourt(state, player, ch, eff.zone || 'attack', true, false);
             if (eff.buffStat && eff.buffAmount) ch.turnBuffs[eff.buffStat] = (ch.turnBuffs[eff.buffStat] || 0) + eff.buffAmount;
             this.log(state, `Đưa “${this.getCardName(ch)}” từ Khu bỏ bài ra sân!`);
+          };
+          if (distinctIds.size <= 1) {
+            const idx = state.drops[player].findIndex((c) => c.uniqueId === cands[0].uniqueId);
+            if (idx !== -1) placeDropChar(state.drops[player].splice(idx, 1)[0]);
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn 1 “${eff.name || 'nhân vật'}” từ Khu bỏ bài để đưa ra sân:`,
+              sourceLabel: 'Khu bỏ bài',
+              candidates: cands,
+              min: 0,
+              max: 1,
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'play_from_drop_to_zone',
+                targetZone: eff.zone || 'attack',
+                buffStat: eff.buffStat || null,
+                buffAmount: eff.buffAmount || 0,
+                enteredByName: eff.enteredByName || null,
+              },
+            });
           }
           break;
         }
         case 'play_from_guts_to_zone': {
           const zones = eff.fromZone === 'any' ? ['serve', 'receive', 'set', 'attack', 'block'] : [eff.fromZone || 'receive'];
-          let found = null;
+          const cands = [];
           for (const gz of zones) {
-            const idx = (state.guts[player][gz] || []).findIndex((c) => c.type === 'character' && (!eff.name || c.name === eff.name));
-            if (idx !== -1) {
-              found = state.guts[player][gz].splice(idx, 1)[0];
-              break;
+            for (const c of state.guts[player][gz] || []) {
+              if (c.type === 'character' && (!eff.name || c.name === eff.name)) cands.push(c);
             }
           }
-          if (found) {
-            found.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
-            found.statOverrides = {};
-            found.effectiveName = found.name;
-            this.placeCharacterOnCourt(state, player, found, eff.toZone || 'attack', true, false);
-            if (eff.buffStat && eff.buffAmount) found.turnBuffs[eff.buffStat] = (found.turnBuffs[eff.buffStat] || 0) + eff.buffAmount;
-            if (eff.setStat && eff.setValue !== undefined) found.statOverrides[eff.setStat] = eff.setValue;
-            this.log(state, `Đưa Ý chí “${this.getCardName(found)}” ra sân!`);
+          if (cands.length === 0) break;
+          const distinctIds = new Set(cands.map((c) => c.cardId));
+          if (distinctIds.size <= 1) {
+            const pickId = cands[0].uniqueId;
+            let found = null;
+            for (const gz of zones) {
+              const idx = (state.guts[player][gz] || []).findIndex((c) => c.uniqueId === pickId);
+              if (idx !== -1) { found = state.guts[player][gz].splice(idx, 1)[0]; break; }
+            }
+            if (found) {
+              found.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
+              found.statOverrides = {};
+              found.effectiveName = found.name;
+              this.placeCharacterOnCourt(state, player, found, eff.toZone || 'attack', true, false);
+              if (eff.buffStat && eff.buffAmount) found.turnBuffs[eff.buffStat] = (found.turnBuffs[eff.buffStat] || 0) + eff.buffAmount;
+              if (eff.setStat && eff.setValue !== undefined) found.statOverrides[eff.setStat] = eff.setValue;
+              this.log(state, `Đưa Ý chí “${this.getCardName(found)}” ra sân!`);
+            }
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: `Chọn 1 Ý chí “${eff.name || 'nhân vật'}” để đưa ra sân:`,
+              sourceLabel: 'Ý chí trên sân',
+              candidates: cands,
+              min: 0,
+              max: 1,
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'play_from_guts_to_zone',
+                fromZones: zones,
+                targetZone: eff.toZone || 'attack',
+                buffStat: eff.buffStat || null,
+                buffAmount: eff.buffAmount || 0,
+                setStat: eff.setStat || null,
+                setValue: eff.setValue,
+              },
+            });
           }
           break;
         }
@@ -2655,67 +2821,148 @@ export class VobacaEngine {
             state.drops[player].push(mc);
             milled.push(mc);
           }
-          const match = milled.find((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.grade || this.matchesGrade(c, eff.grade)));
-          if (match) {
+          const matches = milled.filter((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.grade || this.matchesGrade(c, eff.grade)));
+          if (matches.length === 0) break;
+          const distinctIds = new Set(matches.map((c) => c.cardId));
+          if (distinctIds.size <= 1) {
+            const match = matches[0];
             const dIdx = state.drops[player].findIndex((c) => c.uniqueId === match.uniqueId);
-            if (dIdx !== -1) state.hands[player].push(state.drops[player].splice(dIdx, 1)[0]);
-            this.log(state, `Lấy “${this.getDisplayName(match)}” từ các lá vừa bỏ về tay.`);
+            if (dIdx !== -1 && !this.isDrawPhaseAddBlocked(state, player)) {
+              state.hands[player].push(state.drops[player].splice(dIdx, 1)[0]);
+              this.onNonDrawCardAdded(state, player);
+              this.log(state, `Lấy “${this.getDisplayName(match)}” từ các lá vừa bỏ về tay.`);
+            }
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: 'Chọn tối đa 1 lá vừa đưa vào Khu bỏ bài để thêm lên tay:',
+              sourceLabel: 'Bài vừa lật vào Khu bỏ bài',
+              candidates: matches,
+              min: 0,
+              max: 1,
+              onResolve: { type: 'pick_cards_effect', op: 'recover_drop' },
+            });
           }
           break;
         }
         case 'recover_event_or_drop': {
           const evCands = state.events[player].filter((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
           const drCands = state.drops[player].filter((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
-          const pick = evCands[0] || drCands[0];
-          if (pick) {
-            const fromEv = state.events[player].findIndex((c) => c.uniqueId === pick.uniqueId);
-            if (fromEv !== -1) state.hands[player].push(state.events[player].splice(fromEv, 1)[0]);
-            else {
-              const fromDr = state.drops[player].findIndex((c) => c.uniqueId === pick.uniqueId);
-              if (fromDr !== -1) state.hands[player].push(state.drops[player].splice(fromDr, 1)[0]);
-            }
-            this.log(state, `Lấy “${this.getDisplayName(pick)}” về tay.`);
-            if (eff.discardAfterIfAdded && state.hands[player].length > 0) {
-              this.pushPrompt(state, {
-                id: uid(),
-                kind: 'selectCards',
-                player,
-                cardName: this.getDisplayName(card),
-                cardArtwork: card.artwork,
-                text: `Chọn ${eff.discardAfterIfAdded} lá trên tay để bỏ.`,
-                sourceLabel: 'Bài trên tay',
-                candidates: [...state.hands[player]],
-                min: eff.discardAfterIfAdded,
-                max: eff.discardAfterIfAdded,
-                onResolve: { type: 'pick_cards_effect', op: 'discard_hand' },
-              });
-            }
-          }
+          const allCands = [...evCands, ...drCands];
+          if (allCands.length === 0) break;
+          const areaTabs = [
+            { zone: 'event', label: 'Khu Sự kiện', cards: evCands, eligibleIds: evCands.map((c) => c.uniqueId), hasValid: evCands.length > 0 },
+            { zone: 'drop', label: 'Khu bỏ bài', cards: drCands, eligibleIds: drCands.map((c) => c.uniqueId), hasValid: drCands.length > 0 },
+          ];
+          this.pushPrompt(state, {
+            id: uid(),
+            kind: 'selectCards',
+            player,
+            cardName: this.getDisplayName(card),
+            cardArtwork: card.artwork,
+            text: 'Chọn tối đa 1 lá từ Khu Sự kiện hoặc Khu bỏ bài để thêm lên tay:',
+            sourceLabel: 'Khu Sự kiện / Khu bỏ bài',
+            candidates: allCands,
+            areaTabs,
+            sameArea: false,
+            min: 0,
+            max: 1,
+            onResolve: {
+              type: 'pick_cards_effect',
+              op: 'recover_event_or_drop',
+              discardAfterIfAdded: eff.discardAfterIfAdded || 0,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+            },
+          });
           break;
         }
         case 'swap_hand_with_guts': {
-          const hIdx = state.hands[player].findIndex((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
-          const gList = state.guts[player][eff.gutsArea || 'attack'] || [];
-          const gIdx = gList.findIndex((c) => !eff.school || this.matchesSchool(c, eff.school));
-          if (hIdx !== -1 && gIdx !== -1) {
-            const hCard = state.hands[player][hIdx];
-            const gCard = gList[gIdx];
-            state.hands[player][hIdx] = gCard;
-            gList[gIdx] = hCard;
-            this.log(state, `Hoán đổi “${this.getDisplayName(hCard)}” trên tay với Ý chí “${this.getDisplayName(gCard)}”.`);
+          const gutsArea = eff.gutsArea || 'attack';
+          const hCands = state.hands[player].filter((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
+          const gCands = (state.guts[player][gutsArea] || []).filter((c) => !eff.school || this.matchesSchool(c, eff.school));
+          if (hCands.length === 0 || gCands.length === 0) break;
+          if (new Set(hCands.map((c) => c.cardId)).size <= 1 && new Set(gCands.map((c) => c.cardId)).size <= 1) {
+            const hIdx = state.hands[player].findIndex((c) => c.uniqueId === hCands[0].uniqueId);
+            const gList = state.guts[player][gutsArea];
+            const gIdx = gList.findIndex((c) => c.uniqueId === gCands[0].uniqueId);
+            if (hIdx !== -1 && gIdx !== -1) {
+              const hCard = state.hands[player][hIdx];
+              const gCard = gList[gIdx];
+              state.hands[player][hIdx] = gCard;
+              gList[gIdx] = hCard;
+              this.log(state, `Hoán đổi “${this.getDisplayName(hCard)}” trên tay với Ý chí “${this.getDisplayName(gCard)}”.`);
+            }
+          } else if (new Set(hCands.map((c) => c.cardId)).size <= 1) {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: 'Chọn 1 lá Ý chí để đổi lên tay:',
+              sourceLabel: 'Ý chí hợp lệ',
+              candidates: gCands,
+              min: 1,
+              max: 1,
+              onResolve: { type: 'pick_cards_effect', op: 'swap_hand_guts_step2', handUniqueId: hCands[0].uniqueId, gutsArea },
+            });
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: 'Bước 1/2 — Chọn 1 lá trên tay để đặt vào Ý chí:',
+              sourceLabel: 'Bài trên tay',
+              candidates: hCands,
+              min: 1,
+              max: 1,
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'swap_hand_guts_step1',
+                gutsArea,
+                school: eff.school || null,
+                cardName: this.getDisplayName(card),
+                cardArtwork: card.artwork,
+              },
+            });
           }
           break;
         }
         case 'drop_to_deck_bottom': {
-          const idx = state.drops[player].findIndex((c) =>
+          const cands = state.drops[player].filter((c) =>
             (!eff.school || this.matchesSchool(c, eff.school))
             && (!eff.cardType || c.type === eff.cardType)
             && (!eff.excludeName || this.getCardName(c) !== eff.excludeName),
           );
-          if (idx !== -1) {
-            const c = state.drops[player].splice(idx, 1)[0];
-            state.decks[player].unshift(c);
-            this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài xuống đáy bộ bài.`);
+          if (cands.length === 0) break;
+          if (new Set(cands.map((c) => c.cardId)).size <= 1) {
+            const idx = state.drops[player].findIndex((c) => c.uniqueId === cands[0].uniqueId);
+            if (idx !== -1) {
+              const c = state.drops[player].splice(idx, 1)[0];
+              state.decks[player].unshift(c);
+              this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài xuống đáy bộ bài.`);
+            }
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: 'Chọn 1 lá từ Khu bỏ bài để đặt xuống đáy Bộ bài:',
+              sourceLabel: 'Khu bỏ bài',
+              candidates: cands,
+              min: 1,
+              max: 1,
+              onResolve: { type: 'pick_cards_effect', op: 'drop_to_deck_bottom' },
+            });
           }
           break;
         }
@@ -2734,11 +2981,29 @@ export class VobacaEngine {
           break;
         }
         case 'drop_to_event': {
-          const idx = state.drops[player].findIndex((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
-          if (idx !== -1) {
-            const c = state.drops[player].splice(idx, 1)[0];
-            state.events[player].push(c);
-            this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài vào Khu Sự kiện.`);
+          const cands = state.drops[player].filter((c) => (!eff.school || this.matchesSchool(c, eff.school)) && (!eff.cardType || c.type === eff.cardType));
+          if (cands.length === 0) break;
+          if (new Set(cands.map((c) => c.cardId)).size <= 1) {
+            const idx = state.drops[player].findIndex((c) => c.uniqueId === cands[0].uniqueId);
+            if (idx !== -1) {
+              const c = state.drops[player].splice(idx, 1)[0];
+              state.events[player].push(c);
+              this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài vào Khu Sự kiện.`);
+            }
+          } else {
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              player,
+              cardName: this.getDisplayName(card),
+              cardArtwork: card.artwork,
+              text: 'Chọn 1 lá từ Khu bỏ bài để đặt vào Khu Sự kiện:',
+              sourceLabel: 'Khu bỏ bài',
+              candidates: cands,
+              min: 1,
+              max: 1,
+              onResolve: { type: 'pick_cards_effect', op: 'drop_to_event' },
+            });
           }
           break;
         }
@@ -2950,6 +3215,157 @@ export class VobacaEngine {
           max: n,
           onResolve: { type: 'pick_cards_effect', op: 'discard_hand' },
         });
+      }
+    } else if (meta.op === 'mill_opp_event') {
+      const oppP = meta.targetPlayer || (player === 1 ? 2 : 1);
+      let removedCount = 0;
+      for (const id of pickedIds) {
+        const idx = (state.events[oppP] || []).findIndex((c) => c.uniqueId === id);
+        if (idx !== -1) {
+          state.drops[oppP].push(state.events[oppP].splice(idx, 1)[0]);
+          removedCount++;
+        }
+      }
+      if (removedCount > 0) {
+        this.log(state, `Bỏ ${removedCount} lá từ Khu Sự kiện của ${state.playerNames[oppP]} vào Khu bỏ bài.`);
+      }
+      if (meta.bonusCardUniqueId && meta.bonusIfOppEventLe !== undefined && (state.events[oppP]?.length || 0) <= meta.bonusIfOppEventLe) {
+        const selfCard = this.findCardInZones(state, player, meta.bonusCardUniqueId);
+        if (selfCard) {
+          selfCard.turnBuffs.attack = (selfCard.turnBuffs.attack || 0) + 1;
+          this.log(state, `Khu Sự kiện đối thủ còn ≤ ${meta.bonusIfOppEventLe} lá: “${this.getCardName(selfCard)}” nhận thêm +1 điểm Đập!`);
+        }
+      }
+    } else if (meta.op === 'mill_opp_guts') {
+      const oppP = meta.targetPlayer || (player === 1 ? 2 : 1);
+      const gz = meta.targetZone || 'receive';
+      let removedCount = 0;
+      for (const id of pickedIds) {
+        const idx = (state.guts[oppP]?.[gz] || []).findIndex((c) => c.uniqueId === id);
+        if (idx !== -1) {
+          state.drops[oppP].push(state.guts[oppP][gz].splice(idx, 1)[0]);
+          removedCount++;
+        }
+      }
+      if (removedCount > 0) {
+        this.log(state, `Bỏ ${removedCount} Ý chí của ${state.playerNames[oppP]} vào Khu bỏ bài.`);
+      }
+    } else if (meta.op === 'recover_event_or_drop') {
+      let addedCount = 0;
+      if (!this.isDrawPhaseAddBlocked(state, player)) {
+        for (const id of pickedIds) {
+          const evIdx = state.events[player].findIndex((c) => c.uniqueId === id);
+          if (evIdx !== -1) {
+            const c = state.events[player].splice(evIdx, 1)[0];
+            state.hands[player].push(c);
+            addedCount++;
+            this.onNonDrawCardAdded(state, player);
+            this.log(state, `Lấy “${this.getDisplayName(c)}” từ Khu Sự kiện về tay.`);
+            continue;
+          }
+          const drIdx = state.drops[player].findIndex((c) => c.uniqueId === id);
+          if (drIdx !== -1) {
+            const c = state.drops[player].splice(drIdx, 1)[0];
+            state.hands[player].push(c);
+            addedCount++;
+            this.onNonDrawCardAdded(state, player);
+            this.log(state, `Lấy “${this.getDisplayName(c)}” từ Khu bỏ bài về tay.`);
+          }
+        }
+      }
+      if (addedCount > 0 && meta.discardAfterIfAdded > 0 && state.hands[player].length > 0) {
+        const n = Math.min(meta.discardAfterIfAdded, state.hands[player].length);
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'selectCards',
+          player,
+          cardName: meta.cardName || 'Bỏ bài trên tay',
+          cardArtwork: meta.cardArtwork || '',
+          text: `Chọn ${n} lá trên tay để bỏ.`,
+          sourceLabel: 'Bài trên tay',
+          candidates: [...state.hands[player]],
+          min: n,
+          max: n,
+          onResolve: { type: 'pick_cards_effect', op: 'discard_hand' },
+        });
+      }
+    } else if (meta.op === 'play_from_drop_to_zone') {
+      const id = pickedIds[0];
+      const idx = state.drops[player].findIndex((c) => c.uniqueId === id);
+      if (idx !== -1) {
+        const ch = state.drops[player].splice(idx, 1)[0];
+        ch.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
+        ch.statOverrides = {};
+        ch.effectiveName = ch.name;
+        if (meta.enteredByName) ch.enteredBySkill = meta.enteredByName;
+        this.placeCharacterOnCourt(state, player, ch, meta.targetZone || 'attack', true, false);
+        if (meta.buffStat && meta.buffAmount) ch.turnBuffs[meta.buffStat] = (ch.turnBuffs[meta.buffStat] || 0) + meta.buffAmount;
+        this.log(state, `Đưa “${this.getCardName(ch)}” từ Khu bỏ bài ra sân!`);
+      }
+    } else if (meta.op === 'play_from_guts_to_zone') {
+      const id = pickedIds[0];
+      const zones = meta.fromZones || ['serve', 'receive', 'set', 'attack', 'block'];
+      let found = null;
+      for (const gz of zones) {
+        const idx = (state.guts[player][gz] || []).findIndex((c) => c.uniqueId === id);
+        if (idx !== -1) { found = state.guts[player][gz].splice(idx, 1)[0]; break; }
+      }
+      if (found) {
+        found.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
+        found.statOverrides = {};
+        found.effectiveName = found.name;
+        this.placeCharacterOnCourt(state, player, found, meta.targetZone || 'attack', true, false);
+        if (meta.buffStat && meta.buffAmount) found.turnBuffs[meta.buffStat] = (found.turnBuffs[meta.buffStat] || 0) + meta.buffAmount;
+        if (meta.setStat && meta.setValue !== undefined) found.statOverrides[meta.setStat] = meta.setValue;
+        this.log(state, `Đưa Ý chí “${this.getCardName(found)}” ra sân!`);
+      }
+    } else if (meta.op === 'swap_hand_guts_step1') {
+      const hId = pickedIds[0];
+      const gList = (state.guts[player][meta.gutsArea || 'attack'] || []).filter((c) => !meta.school || this.matchesSchool(c, meta.school));
+      if (hId && gList.length > 0) {
+        if (new Set(gList.map((c) => c.cardId)).size <= 1) {
+          this.commitEffectCardPick(state, player, { op: 'swap_hand_guts_step2', handUniqueId: hId, gutsArea: meta.gutsArea }, [gList[0].uniqueId]);
+        } else {
+          this.pushPrompt(state, {
+            id: uid(),
+            kind: 'selectCards',
+            player,
+            cardName: meta.cardName || 'Hoán đổi Ý chí',
+            cardArtwork: meta.cardArtwork || '',
+            text: 'Bước 2/2 — Chọn 1 lá Ý chí để đổi lên tay:',
+            sourceLabel: 'Ý chí hợp lệ',
+            candidates: gList,
+            min: 1,
+            max: 1,
+            onResolve: { type: 'pick_cards_effect', op: 'swap_hand_guts_step2', handUniqueId: hId, gutsArea: meta.gutsArea },
+          });
+        }
+      }
+    } else if (meta.op === 'swap_hand_guts_step2') {
+      const gId = pickedIds[0];
+      const hIdx = state.hands[player].findIndex((c) => c.uniqueId === meta.handUniqueId);
+      const gList = state.guts[player][meta.gutsArea || 'attack'] || [];
+      const gIdx = gList.findIndex((c) => c.uniqueId === gId);
+      if (hIdx !== -1 && gIdx !== -1) {
+        const hCard = state.hands[player][hIdx];
+        const gCard = gList[gIdx];
+        state.hands[player][hIdx] = gCard;
+        gList[gIdx] = hCard;
+        this.log(state, `Hoán đổi “${this.getDisplayName(hCard)}” trên tay với Ý chí “${this.getDisplayName(gCard)}”.`);
+      }
+    } else if (meta.op === 'drop_to_deck_bottom') {
+      const idx = state.drops[player].findIndex((c) => c.uniqueId === pickedIds[0]);
+      if (idx !== -1) {
+        const c = state.drops[player].splice(idx, 1)[0];
+        state.decks[player].unshift(c);
+        this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài xuống đáy bộ bài.`);
+      }
+    } else if (meta.op === 'drop_to_event') {
+      const idx = state.drops[player].findIndex((c) => c.uniqueId === pickedIds[0]);
+      if (idx !== -1) {
+        const c = state.drops[player].splice(idx, 1)[0];
+        state.events[player].push(c);
+        this.log(state, `Đặt “${this.getDisplayName(c)}” từ Khu bỏ bài vào Khu Sự kiện.`);
       }
     } else if (meta.op === 'hand_to_deck_bottom') {
       for (const id of pickedIds) {

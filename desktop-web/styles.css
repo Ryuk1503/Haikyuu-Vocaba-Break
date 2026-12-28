@@ -1182,6 +1182,10 @@ input, textarea, select, [contenteditable] { user-select: text; }
     background: var(--orange-soft);
     color: var(--orange-hover);
 }
+.modifier-chip.is-offense { background: rgba(255, 106, 0, 0.22); color: #ffb36b; }
+.modifier-chip.is-defense { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+.modifier-chip.is-protect { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+.modifier-chip.is-debuff { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
 
 /* Match Log & Chat on Left */
 .log-chat-panel {
@@ -1528,6 +1532,12 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .mat-side-name { font-family: var(--font-display); font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mat-side-power { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; font-style: italic; color: #FFF; line-height: 1; }
 .mat-side-kind { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); }
+.mat-side-kind.is-special {
+    background: rgba(255, 106, 0, 0.22);
+    color: #ffd166;
+    padding: 2px 8px;
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
 
 .mat-sets-pill {
     display: inline-flex;

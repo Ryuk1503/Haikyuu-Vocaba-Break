@@ -1515,7 +1515,26 @@ class VobacaApp {
   }
 
   async claimTournamentFreePromoPack() {
-    if (!this.shop || !this.activeTournament?.freePromoPending || this.shopBusy) return;
+    if (!this.shop || this.shopBusy) return;
+    // Wait for any in-flight match-reward deposit first so the Promo Pack is guaranteed in Inventory
+    if (this._pendingMatchRewardPromise) {
+      try { await this._pendingMatchRewardPromise; } catch {}
+    }
+    // Primary path: open the Champion Promo Pack directly from Inventory (deposited by /api/account/match-reward)
+    if ((Number(this.inventory?.['HV-PR-EN']) || 0) > 0) {
+      if (this.activeTournament?.freePromoPending) {
+        this.activeTournament.freePromoPending = false;
+        this.tournamentMgr?.save(this.activeTournament);
+        this.syncAccountMetaToServer();
+      }
+      document.getElementById('bot-setup-modal')?.classList.remove('show');
+      document.getElementById('match-result-modal')?.classList.remove('show');
+      this.renderTournamentBracket();
+      await this.openInventoryItem('HV-PR-EN', 1);
+      return;
+    }
+    // Legacy fallback if an older account still has server-side freePromoPending flag
+    if (!this.activeTournament?.freePromoPending) return;
     this.shopBusy = true;
     await this.apiCall('/api/account/profile', 'POST', { tournament: this.activeTournament });
     const apiRes = await this.apiCall('/api/shop/free-promo', 'POST', {});
@@ -3009,7 +3028,7 @@ class VobacaApp {
           const setBonus = mySets * 30;
           const totalCoins = (tourPrize ? tourPrize.coins : 0) + setBonus + (tourPrize ? 0 : 80);
           const updatedTour = this.activeTournament;
-          this.syncAccountMetaToServer().then(() =>
+          this._pendingMatchRewardPromise = this.syncAccountMetaToServer().then(() =>
             this.apiCall('/api/account/match-reward', 'POST', {
               won: isVictory,
               mySets,
@@ -3021,9 +3040,13 @@ class VobacaApp {
             })
           ).then((r) => {
             if (r?.ok && r.account) {
-              if (updatedTour) r.account.tournament = updatedTour;
+              if (updatedTour) {
+                if (r.tourPromoAdded) updatedTour.freePromoPending = false;
+                r.account.tournament = updatedTour;
+              }
               this.applyServerAccount(r.account);
             }
+            return r;
           });
 
           const totEl = document.getElementById('match-reward-total');
@@ -3032,7 +3055,7 @@ class VobacaApp {
           if (totEl) totEl.textContent = `+${totalCoins.toLocaleString('vi-VN')} VB COIN${tourPrize?.freePromoPack ? ' + 1 PROMO PACK!' : ''}`;
           if (tourPrize) {
             if (titleEl) titleEl.textContent = tourPrize.title;
-            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''} · +${eventDrop} Lông Quạ`;
+            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''} · +${eventDrop} Lông Quạ${tourPrize.freePromoPack ? ' · Promo Pack đã cất Túi đồ' : ''}`;
           } else {
             const nextStage = this.tournamentMgr.getStageLabel(this.activeTournament.stage);
             if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''}) · +${eventDrop} Lông Quạ`;
@@ -3065,7 +3088,7 @@ class VobacaApp {
     }
 
     if (freePromoBtn) {
-      const canClaim = Boolean(this.inTournamentMatch && this.activeTournament?.freePromoPending);
+      const canClaim = Boolean(this.inTournamentMatch && (tourPrize?.freePromoPack || this.activeTournament?.freePromoPending));
       freePromoBtn.classList.toggle('hidden', !canClaim);
       freePromoBtn.onclick = () => {
         this.exitToLobby();

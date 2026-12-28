@@ -880,7 +880,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     const body = await request.json().catch(() => ({}));
     const now = Date.now();
     const lastRewardAt = Number(user.stats.lastMatchRewardAt) || 0;
-    if (now - lastRewardAt < 45000) {
+    if (now - lastRewardAt < 20000) {
       return jsonResponse({ ok: false, error: 'Vui lòng chờ trước khi nhận thưởng trận mới.' }, 429);
     }
     const today = getVietnamDateKey(now);
@@ -894,16 +894,18 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     const rawSets = Math.floor(Number(body.mySets) || 0);
     const mySets = won ? Math.max(0, Math.min(3, rawSets)) : Math.max(0, Math.min(2, rawSets));
     const playMode = body.playMode === 'online' ? 'online' : 'bot';
-    const rawTourCoins = Math.max(0, Math.min(600, Math.floor(Number(body.tourCoins) || 0)));
-    const tourCoins = rawTourCoins > 0 && dr.tourCount < 6 ? rawTourCoins : 0;
+    const rawTourCoins = Math.max(0, Math.min(800, Math.floor(Number(body.tourCoins) || 0)));
+    const tourCoins = rawTourCoins > 0 && dr.tourCount < 15 ? rawTourCoins : 0;
 
     let total = 0;
+    let tourPromoAdded = false;
     if (tourCoins > 0) {
       total = tourCoins + mySets * 30;
       dr.tourCount += 1;
-      if (Boolean(body.tourChampion) && won && dr.tourChampCount < 2) {
+      if (Boolean(body.tourChampion) && won && dr.tourChampCount < 5) {
         dr.tourChampCount += 1;
         addInventoryItem(user, 'HV-PR-EN', 1);
+        tourPromoAdded = true;
         if (user.tournament && typeof user.tournament === 'object') {
           user.tournament.freePromoPending = false;
         }
@@ -953,7 +955,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     user.stats.lastMatchRewardAt = now;
     user.stats.dailyRewards = dr;
     await saveUserState(env.DB, user);
-    return jsonResponse({ ok: true, total, eventTokensGained, account: serializeClientAccount(user) });
+    return jsonResponse({ ok: true, total, eventTokensGained, tourPromoAdded, account: serializeClientAccount(user) });
   }
 
   // =========================================================================

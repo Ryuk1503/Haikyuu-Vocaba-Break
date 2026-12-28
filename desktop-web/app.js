@@ -406,7 +406,7 @@ class VobacaApp {
     document.getElementById('menu-checkin-chip')?.addEventListener('click', () => {
       this.openCheckInModal();
     });
-    document.getElementById('menu-inventory-chip')?.addEventListener('click', () => {
+    document.getElementById('btn-menu-inventory')?.addEventListener('click', () => {
       this.openInventoryModal();
     });
     document.getElementById('btn-shop-open-inventory')?.addEventListener('click', () => {
@@ -4057,8 +4057,8 @@ class VobacaApp {
         { id: 'cw_pack_p04', itemId: 'HV-P04', qty: 1, price: 120, limit: 3, bought: 0, remaining: 3, title: 'Pack Set 4 (HV-P04)', tag: 'GÓI THẺ' },
         { id: 'cw_pack_p03', itemId: 'HV-P03', qty: 1, price: 120, limit: 3, bought: 0, remaining: 3, title: 'Pack Set 3 (HV-P03)', tag: 'GÓI THẺ' },
         { id: 'cw_pack_pr', itemId: 'HV-PR-EN', qty: 1, price: 160, limit: 2, bought: 0, remaining: 2, title: 'Promo Pack (HV-PR)', tag: 'HIẾM' },
-        { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, bought: 0, remaining: 3, title: 'Túi 400 VB Coin', tag: 'TÀI NGUYÊN' },
-        { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, bought: 0, remaining: 3, title: 'Túi 200 Bụi', tag: 'TÀI NGUYÊN' },
+        { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, bought: 0, remaining: 3, title: '400 Coin', tag: 'TÀI NGUYÊN' },
+        { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, bought: 0, remaining: 3, title: '200 Bụi', tag: 'TÀI NGUYÊN' },
       ],
     };
 
@@ -4115,10 +4115,10 @@ class VobacaApp {
         const meta = this.getInventoryItemMeta(it.itemId);
         let artHtml = '';
         if (meta?.image) {
-          artHtml = `<img src="${meta.image}" alt="${this.escapeHtml(it.title)}" draggable="false">`;
+          artHtml = `<img src="${meta.image}" class="${meta.isItemIcon ? 'is-item-icon' : ''}" alt="${this.escapeHtml(it.title)}" draggable="false">`;
         } else {
           const specCls = it.itemId === 'SR_CHEST' ? 'is-sr' : (it.itemId === 'DUST_BAG_200' ? 'is-dust' : '');
-          artHtml = `<span class="campaign-shop-special ${specCls}">${this.escapeHtml(meta?.badgeText || 'ITEM')}</span>`;
+          artHtml = `<span class="campaign-shop-special ${specCls}">${this.escapeHtml(meta?.badge || 'ITEM')}</span>`;
         }
         const card = document.createElement('div');
         card.className = `campaign-shop-card${soldOut ? ' is-sold-out' : ''}`;
@@ -4423,9 +4423,9 @@ class VobacaApp {
       };
     }
     const specials = {
-      SR_CHEST: { id: 'SR_CHEST', category: 'item', title: 'RƯƠNG SR+ MỚI', sub: '1 thẻ SR / SRP / UT / SEC (ưu tiên chưa có)', badge: 'SR+', openLabel: 'MỞ RƯƠNG', canBatch: false },
-      COIN_BAG_400: { id: 'COIN_BAG_400', category: 'item', title: 'TÚI 400 VB COIN', sub: 'Sử dụng để nhận +400 VB Coin', badge: 'COIN', openLabel: 'SỬ DỤNG', canBatch: true },
-      DUST_BAG_200: { id: 'DUST_BAG_200', category: 'item', title: 'TÚI 200 BỤI', sub: 'Sử dụng để nhận +200 Bụi', badge: 'BỤI', openLabel: 'SỬ DỤNG', canBatch: true },
+      SR_CHEST: { id: 'SR_CHEST', category: 'item', title: 'Rương Thẻ SR+', sub: '1 thẻ SR / SRP / UT / SEC (ưu tiên chưa có)', image: 'assets/items/item-sr-chest.webp', isItemIcon: true, badge: 'SR+', openLabel: 'MỞ RƯƠNG', canBatch: false },
+      COIN_BAG_400: { id: 'COIN_BAG_400', category: 'item', title: '400 Coin', sub: 'Sử dụng để nhận +400 VB Coin', image: 'assets/items/item-vb-coin.webp', isItemIcon: true, badge: '400 COIN', openLabel: 'SỬ DỤNG', canBatch: true },
+      DUST_BAG_200: { id: 'DUST_BAG_200', category: 'item', title: '200 Bụi', sub: 'Sử dụng để nhận +200 Bụi', image: 'assets/items/item-card-dust.webp', isItemIcon: true, badge: '200 BỤI', openLabel: 'SỬ DỤNG', canBatch: true },
     };
     return specials[itemId] || {
       id: itemId,
@@ -4482,7 +4482,7 @@ class VobacaApp {
       card.className = 'inventory-card';
       const batchCount = Math.min(qty, 10);
       const artHtml = meta.image
-        ? `<img src="${meta.image}" alt="${this.escapeHtml(meta.title)}" draggable="false">`
+        ? `<img src="${meta.image}" class="${meta.isItemIcon ? 'is-item-icon' : ''}" alt="${this.escapeHtml(meta.title)}" draggable="false">`
         : `<div class="inventory-special-icon">${this.escapeHtml(meta.badge || 'ITEM')}</div>`;
       card.innerHTML = `
         <span class="inventory-qty-badge">×${qty}</span>

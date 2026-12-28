@@ -397,8 +397,8 @@ const CAMPAIGN_SHOP_ITEMS = [
   { id: 'cw_pack_p04', itemId: 'HV-P04', qty: 1, price: 120, limit: 3, title: 'Pack Set 4 (HV-P04)', tag: 'GÓI THẺ' },
   { id: 'cw_pack_p03', itemId: 'HV-P03', qty: 1, price: 120, limit: 3, title: 'Pack Set 3 (HV-P03)', tag: 'GÓI THẺ' },
   { id: 'cw_pack_pr', itemId: 'HV-PR-EN', qty: 1, price: 160, limit: 2, title: 'Promo Pack (HV-PR)', tag: 'HIẾM' },
-  { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, title: 'Túi 400 VB Coin', tag: 'TÀI NGUYÊN' },
-  { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, title: 'Túi 200 Bụi', tag: 'TÀI NGUYÊN' },
+  { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, title: '400 Coin', tag: 'TÀI NGUYÊN' },
+  { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, title: '200 Bụi', tag: 'TÀI NGUYÊN' },
 ];
 
 function ensureCampaignEvent(user) {

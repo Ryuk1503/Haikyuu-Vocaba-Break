@@ -127,6 +127,9 @@ class VobacaApp {
     this.lastShownBannerId = null;
     this.skillBannerHoldUntil = 0;
     this.skillBannerTimer = null;
+    this.matchSkillsUsedCount = 0;
+    this.dailyQuests = null;
+    this.activeEventTab = 'checkin';
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.coinFlipTimer = null;
@@ -259,7 +262,13 @@ class VobacaApp {
 
   populateLobbyDecks() {
     const decks = this.getAllDecks();
-    const selectedId = this.getSelectedDeck().id;
+    const playableDecks = decks.filter((d) => this.validatePlayableDeck(d).ok);
+    let selectedId = this.getSelectedDeck().id;
+    if (!playableDecks.some((d) => d.id === selectedId) && playableDecks.length > 0) {
+      selectedId = playableDecks[0].id;
+      this.selectedDeckId = selectedId;
+      localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, selectedId);
+    }
     for (const id of ['deck-select', 'online-deck-select', 'waiting-deck-select', 'tour-deck-select']) {
       const sel = document.getElementById(id);
       if (!sel) continue;
@@ -267,7 +276,10 @@ class VobacaApp {
       for (const d of decks) {
         const opt = document.createElement('option');
         opt.value = d.id;
-        opt.textContent = d.name;
+        const { total } = this.computeDeckStats(d.cards);
+        const playable = this.validatePlayableDeck(d).ok;
+        opt.textContent = playable ? d.name : `${d.name} (Chưa hoàn thiện · ${total}/40)`;
+        if (!playable) opt.disabled = true;
         sel.appendChild(opt);
       }
       sel.value = selectedId;
@@ -397,6 +409,12 @@ class VobacaApp {
     });
     document.getElementById('btn-claim-checkin')?.addEventListener('click', () => {
       this.handleClaimDailyCheckIn();
+    });
+    document.querySelectorAll('.event-banner-tab[data-event-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => this.switchEventTab(btn.dataset.eventTab));
+    });
+    document.getElementById('btn-claim-mystery-pack')?.addEventListener('click', () => {
+      this.handleClaimDailyMysteryPack();
     });
 
     const exitMenuBtn = document.getElementById('btn-menu-exit');
@@ -860,6 +878,7 @@ class VobacaApp {
     if (this.shop && account.profile) {
       this.shop.applyServerProfile(account.profile, account.serverDate);
     }
+    this.dailyQuests = account.profile?.dailyQuests || null;
     if (Array.isArray(account.customDecks)) {
       this.customDecks = account.customDecks;
       this.saveCustomDecks();
@@ -1242,6 +1261,7 @@ class VobacaApp {
         this.prevRenderSnap = null;
         this.lastShownBannerId = null;
         this.skillBannerHoldUntil = 0;
+        this.matchSkillsUsedCount = 0;
         this.lastShownCoinTossId = null;
         this.coinFlipHoldUntil = 0;
         this.lastCelebratedScoreKey = '0-0-0';
@@ -1504,6 +1524,7 @@ class VobacaApp {
     this.prevRenderSnap = null;
     this.lastShownBannerId = null;
     this.skillBannerHoldUntil = 0;
+    this.matchSkillsUsedCount = 0;
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.lastCelebratedScoreKey = '0-0-0';
@@ -2113,6 +2134,38 @@ class VobacaApp {
       this.applyCourtPeekState();
     });
 
+    // Shift + Mouse Wheel: scroll active card preview / skill box without moving cursor off the hovered card
+    document.addEventListener('wheel', (e) => {
+      if (!e.shiftKey) return;
+      const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!rawDelta) return;
+
+      const pickScrollable = (...els) => els.find((el) => el && el.scrollHeight > el.clientHeight + 2) || null;
+      let target = null;
+
+      if (document.getElementById('deck-builder-modal')?.classList.contains('show')) {
+        target = pickScrollable(
+          document.getElementById('db-preview-skill-box'),
+          document.querySelector('#db-preview-panel .preview-body'),
+        );
+      } else if (document.getElementById('shop-zoom-modal')?.classList.contains('show')) {
+        target = pickScrollable(
+          document.getElementById('shop-zoom-skill-box'),
+          document.querySelector('#shop-zoom-modal .preview-body'),
+        );
+      } else if (!document.getElementById('game-screen')?.classList.contains('hidden') && !document.querySelector('.modal.show')) {
+        target = pickScrollable(
+          document.getElementById('preview-skill-box'),
+          document.querySelector('#game-screen .card-preview-panel .preview-body'),
+        );
+      }
+
+      if (target) {
+        e.preventDefault();
+        target.scrollTop += rawDelta;
+      }
+    }, { passive: false });
+
     // Modals & Context Menus
     document.addEventListener('click', () => this.hideContextMenus());
     document.addEventListener('keydown', (e) => {
@@ -2501,6 +2554,9 @@ class VobacaApp {
 
     if (s.lastSkillBanner && s.lastSkillBanner.id !== this.lastShownBannerId) {
       this.lastShownBannerId = s.lastSkillBanner.id;
+      if (s.lastSkillBanner.player === this.perspectivePlayer(1)) {
+        this.matchSkillsUsedCount = (this.matchSkillsUsedCount || 0) + 1;
+      }
       this.showSkillCutInBanner(s.lastSkillBanner);
     }
 
@@ -2859,6 +2915,9 @@ class VobacaApp {
       if (!this.matchRewardGranted) {
         this.matchRewardGranted = true;
         const mySets = Number(s.sets?.[p1Actual]) || 0;
+        const oppSets = Number(s.sets?.[p2Actual]) || 0;
+        const myMatchStats = s.matchStats?.[p1Actual] || {};
+        const questStats = { ...myMatchStats, sweepWin: isVictory && oppSets === 0 };
 
         if (this.inTournamentMatch && this.activeTournament) {
           const out = this.tournamentMgr.recordPlayerResult(this.activeTournament, isVictory);
@@ -2872,6 +2931,8 @@ class VobacaApp {
             playMode: 'bot',
             tourCoins: tourPrize ? tourPrize.coins : 80,
             tourChampion: Boolean(tourPrize?.freePromoPack),
+            skillsUsed: this.matchSkillsUsedCount || 0,
+            questStats,
           }).then((r) => {
             if (r.ok && r.account) this.applyServerAccount(r.account);
           });
@@ -2895,6 +2956,8 @@ class VobacaApp {
             won: isVictory,
             mySets,
             playMode: this.playMode,
+            skillsUsed: this.matchSkillsUsedCount || 0,
+            questStats,
           }).then((r) => {
             if (r.ok && r.account) this.applyServerAccount(r.account);
           });
@@ -3068,21 +3131,30 @@ class VobacaApp {
       this.pickerSelected = new Set();
 
       const isMulligan = prompt.mode === 'mulligan';
+      const isOrderBottom = prompt.mode === 'order_bottom';
       const isInspectOnly = prompt.mode === 'inspect' || prompt.max === 0;
       const eligibleSet = Array.isArray(prompt.eligibleIds) ? new Set(prompt.eligibleIds) : null;
 
-      titleEl.textContent = isMulligan ? 'ĐỔI BÀI KHỞI ĐẦU' : (prompt.sourceLabel || 'CHỌN THẺ').toUpperCase();
+      titleEl.textContent = isMulligan
+        ? 'ĐỔI BÀI KHỞI ĐẦU'
+        : isOrderBottom
+          ? 'XẾP THỨ TỰ ĐÁY BỘ BÀI'
+          : (prompt.sourceLabel || 'CHỌN THẺ').toUpperCase();
       subEl.innerHTML = isMulligan
         ? `<span>CHỌN LÁ MUỐN ĐỔI</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`
         : isInspectOnly
           ? `<span>${this.escapeHtml(prompt.cardName || 'XEM THẺ')}</span> · <span class="sub-accent" id="overlay-pick-counter">CHẾ ĐỘ XEM</span>`
-          : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
+          : isOrderBottom
+            ? `<span>${this.escapeHtml(prompt.cardName || 'XẾP BỘ BÀI')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ XẾP 0 / ${prompt.max}</span>`
+            : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
 
-      if (prompt.text) {
-        const desc = document.createElement('div');
-        desc.className = 'court-dialog-desc';
-        desc.innerHTML = this.formatSkillHtmlWithGlossary(prompt.text);
-        bodyEl.appendChild(desc);
+      let descEl = null;
+      const initialDesc = prompt.text || (prompt.mode === 'peek' && !isInspectOnly ? 'Chọn lá muốn thêm lên tay:' : '');
+      if (initialDesc) {
+        descEl = document.createElement('div');
+        descEl.className = 'court-dialog-desc';
+        descEl.innerHTML = this.formatSkillHtmlWithGlossary(initialDesc);
+        bodyEl.appendChild(descEl);
       }
 
       const grid = document.createElement('div');
@@ -3102,7 +3174,20 @@ class VobacaApp {
       const updatePickerState = () => {
         const n = this.pickerSelected.size;
         const counterEl = document.getElementById('overlay-pick-counter');
-        if (counterEl && !isInspectOnly) counterEl.textContent = `ĐÃ CHỌN ${n} / ${prompt.max}`;
+        if (counterEl && !isInspectOnly) {
+          counterEl.textContent = isOrderBottom ? `ĐÃ XẾP ${n} / ${prompt.max}` : `ĐÃ CHỌN ${n} / ${prompt.max}`;
+        }
+        if (isOrderBottom && descEl) {
+          if (n === 0) {
+            descEl.textContent = 'Chọn lá đặt ở vị trí cuối cùng (đáy bộ bài).';
+          } else if (n === 1 && prompt.max > 1) {
+            descEl.textContent = 'Chọn lá đặt ở vị trí kế cuối (thứ 2 từ dưới lên).';
+          } else if (n < prompt.max) {
+            descEl.textContent = `Chọn lá đặt ở vị trí thứ ${n + 1} từ dưới lên.`;
+          } else {
+            descEl.textContent = 'Đã xếp đủ thứ tự — bấm XÁC NHẬN để đặt xuống đáy bộ bài.';
+          }
+        }
         if (isInspectOnly) {
           confirmBtn.disabled = false;
           confirmBtn.innerHTML = '<span>ĐÓNG &amp; TIẾP TỤC <em class="tactical-hotkey">↵</em></span>';
@@ -3115,15 +3200,173 @@ class VobacaApp {
           skipBtn.classList.toggle('hidden', n === 0);
         } else {
           confirmBtn.disabled = n < prompt.min || n > prompt.max;
-          confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}) <em class="tactical-hotkey">↵</em></span>`;
+          confirmBtn.innerHTML = isOrderBottom
+            ? `<span>XÁC NHẬN THỨ TỰ <em class="tactical-hotkey">↵</em></span>`
+            : `<span>XÁC NHẬN (${n}) <em class="tactical-hotkey">↵</em></span>`;
           skipBtn.classList.toggle('hidden', prompt.min > 0);
         }
       };
 
       const candidates = prompt.candidates || [];
-      if (candidates.length === 0) {
+      const areaTabs = Array.isArray(prompt.areaTabs) ? prompt.areaTabs : null;
+
+      if (areaTabs) {
+        const cardSchools = (c) => {
+          const list = Array.isArray(c.schools) && c.schools.length > 0 ? c.schools : (c.school ? [c.school] : []);
+          return list.filter(Boolean);
+        };
+        let activeIdx = areaTabs.findIndex((t) => t.hasValid);
+        if (activeIdx === -1) activeIdx = areaTabs.findIndex((t) => (t.cards || []).length > 0);
+        if (activeIdx === -1) activeIdx = 0;
+
+        const tabBar = document.createElement('div');
+        tabBar.className = 'court-area-tabs';
+        bodyEl.appendChild(tabBar);
+
+        const countPickedInTab = (tab) => (tab?.cards || []).filter((c) => this.pickerSelected.has(c.uniqueId)).length;
+        const updateTabBadges = () => {
+          tabBar.querySelectorAll('.court-area-tab').forEach((btn, i) => {
+            const t = areaTabs[i];
+            const picked = countPickedInTab(t);
+            const countEl = btn.querySelector('.tab-count');
+            if (prompt.eachArea) {
+              const need = prompt.perArea || 2;
+              if (countEl) countEl.textContent = `${picked}/${need}`;
+              btn.classList.toggle('is-complete', picked === need);
+            } else if (!prompt.sameArea && picked > 0) {
+              if (countEl) countEl.textContent = `${picked}/${(t.cards || []).length}`;
+            } else if (countEl) {
+              countEl.textContent = String((t.cards || []).length);
+            }
+          });
+        };
+
+        const syncConfirmForAreaTabs = () => {
+          updatePickerState();
+          updateTabBadges();
+          if (prompt.eachArea) {
+            const need = prompt.perArea || 2;
+            const allDone = areaTabs.every((t) => countPickedInTab(t) === need);
+            confirmBtn.disabled = !allDone;
+          }
+        };
+
+        const renderAreaTab = (idx, clearSelection = false) => {
+          activeIdx = idx;
+          if (clearSelection) this.pickerSelected.clear();
+          tabBar.querySelectorAll('.court-area-tab').forEach((btn, i) => {
+            btn.classList.toggle('active', i === activeIdx);
+          });
+
+          const tab = areaTabs[activeIdx];
+          const tabCards = tab?.cards || [];
+          const baseEligible = new Set(tab?.eligibleIds || tabCards.map((c) => c.uniqueId));
+          grid.innerHTML = '';
+
+          if (tabCards.length === 0) {
+            grid.innerHTML = '<div class="room-list-empty">Khu vực này hiện không có Ý chí.</div>';
+            syncConfirmForAreaTabs();
+            return;
+          }
+
+          const tileRefs = [];
+          const refreshDynamicEligibility = () => {
+            let sharedSchools = null;
+            const pickedNames = new Set();
+            const pickedInTab = countPickedInTab(tab);
+            const tabFull = prompt.eachArea && pickedInTab >= (prompt.perArea || 2);
+            if (this.pickerSelected.size > 0) {
+              for (const id of this.pickerSelected) {
+                const pickedCard = tabCards.find((x) => x.uniqueId === id);
+                if (!pickedCard) continue;
+                pickedNames.add(pickedCard.name);
+                if (prompt.sameSchool) {
+                  const scs = new Set(cardSchools(pickedCard));
+                  sharedSchools = sharedSchools === null
+                    ? scs
+                    : new Set([...sharedSchools].filter((s) => scs.has(s)));
+                }
+              }
+            }
+            for (const { card: c, tile } of tileRefs) {
+              const selected = this.pickerSelected.has(c.uniqueId);
+              let ok = baseEligible.has(c.uniqueId);
+              if (ok && tabFull && !selected) ok = false;
+              if (ok && sharedSchools && !selected) {
+                ok = cardSchools(c).some((s) => sharedSchools.has(s));
+              }
+              if (ok && prompt.distinctNames && !selected && pickedNames.has(c.name)) {
+                ok = false;
+              }
+              tile.classList.toggle('not-eligible', !ok);
+              tile.classList.toggle('selected', selected);
+              tile.dataset.canPick = ok ? '1' : '0';
+            }
+          };
+
+          for (const c of tabCards) {
+            const tile = document.createElement('div');
+            tile.className = 'court-picker-card';
+            const dispName = this.getDisplayName(c);
+            tile.innerHTML = `
+              <img src="${c.artwork}" alt="${this.escapeHtml(dispName)}">
+              ${baseEligible.has(c.uniqueId) ? `<span class="court-picker-tag">${tagLabel}</span>` : ''}
+              <div class="court-picker-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
+            `;
+            tile.addEventListener('mouseenter', () => this.renderCardScout(c, 'preview'));
+            if (!isInspectOnly) {
+              tile.addEventListener('click', () => {
+                if (tile.dataset.canPick !== '1' && !this.pickerSelected.has(c.uniqueId)) return;
+                if (this.pickerSelected.has(c.uniqueId)) {
+                  this.pickerSelected.delete(c.uniqueId);
+                } else if (this.pickerSelected.size < prompt.max) {
+                  this.pickerSelected.add(c.uniqueId);
+                }
+                refreshDynamicEligibility();
+                syncConfirmForAreaTabs();
+              });
+            }
+            tileRefs.push({ card: c, tile });
+            grid.appendChild(tile);
+          }
+
+          refreshDynamicEligibility();
+          syncConfirmForAreaTabs();
+        };
+
+        areaTabs.forEach((tab, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `court-area-tab zone-${tab.zone}` + (tab.hasValid ? '' : ' is-empty');
+          btn.innerHTML = `<span class="tab-label">${this.escapeHtml(tab.label)}</span><span class="tab-count">${(tab.cards || []).length}</span>`;
+          btn.addEventListener('click', () => {
+            if (idx === activeIdx) return;
+            this.playUiClick?.();
+            renderAreaTab(idx, Boolean(prompt.sameArea));
+          });
+          tabBar.appendChild(btn);
+        });
+
+        renderAreaTab(activeIdx, true);
+      } else if (candidates.length === 0) {
         grid.innerHTML = '<div class="room-list-empty">Khu vực hiện đang trống.</div>';
       } else {
+        const orderTileMap = new Map();
+        const refreshOrderBadges = () => {
+          if (!isOrderBottom) return;
+          const orderedIds = [...this.pickerSelected];
+          for (const [uidKey, tileEl] of orderTileMap.entries()) {
+            const pos = orderedIds.indexOf(uidKey);
+            const tagEl = tileEl.querySelector('.court-picker-tag');
+            if (pos >= 0) {
+              tileEl.classList.add('selected');
+              if (tagEl) tagEl.textContent = pos === 0 ? 'ĐÁY #1' : `ĐÁY #${pos + 1}`;
+            } else {
+              tileEl.classList.remove('selected');
+              if (tagEl) tagEl.textContent = 'XẾP';
+            }
+          }
+        };
         for (const c of candidates) {
           const isEligible = !eligibleSet || eligibleSet.has(c.uniqueId);
           const tile = document.createElement('div');
@@ -3131,9 +3374,10 @@ class VobacaApp {
           const dispName = this.getDisplayName(c);
           tile.innerHTML = `
             <img src="${c.artwork}" alt="${this.escapeHtml(dispName)}">
-            ${isEligible ? `<span class="court-picker-tag">${tagLabel}</span>` : ''}
+            ${isEligible ? `<span class="court-picker-tag">${isOrderBottom ? 'XẾP' : tagLabel}</span>` : ''}
             <div class="court-picker-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
           `;
+          if (isOrderBottom) orderTileMap.set(c.uniqueId, tile);
           tile.addEventListener('mouseenter', () => this.renderCardScout(c, 'preview'));
           if (isEligible && !isInspectOnly) {
             tile.addEventListener('click', () => {
@@ -3143,7 +3387,13 @@ class VobacaApp {
               } else if (this.pickerSelected.size < prompt.max) {
                 this.pickerSelected.add(c.uniqueId);
                 tile.classList.add('selected');
+                // For order_bottom: when only 1 card remains unselected, auto-assign it as the last slot
+                if (isOrderBottom && this.pickerSelected.size === prompt.max - 1) {
+                  const lastCard = candidates.find((x) => !this.pickerSelected.has(x.uniqueId));
+                  if (lastCard) this.pickerSelected.add(lastCard.uniqueId);
+                }
               }
+              refreshOrderBadges();
               updatePickerState();
             });
           }
@@ -3336,6 +3586,9 @@ class VobacaApp {
       const displaySkill = card.skillVi || card.skill || '';
       skillEl.innerHTML = displaySkill ? this.formatSkillHtmlWithGlossary(displaySkill) : '';
       skillEl.classList.toggle('hidden', !displaySkill);
+      skillEl.scrollTop = 0;
+      const bodyEl = skillEl.closest('.preview-body');
+      if (bodyEl) bodyEl.scrollTop = 0;
     }
 
     if (prefix === 'db-preview') {
@@ -3627,13 +3880,175 @@ class VobacaApp {
     const dot = document.getElementById('checkin-notify-dot');
     if (!dot || !this.shop) return;
     const st = this.shop.getDailyCheckInState();
-    dot.classList.toggle('hidden', !st.canClaim);
+    const dq = this.dailyQuests;
+    const hasQuestClaim = Boolean(dq && (dq.packReady || (dq.items || []).some((it) => it.done && !it.claimed)));
+    dot.classList.toggle('hidden', !st.canClaim && !hasQuestClaim);
   }
 
-  openCheckInModal() {
+  switchEventTab(tab = 'checkin') {
+    this.activeEventTab = tab === 'quests' ? 'quests' : 'checkin';
+    document.querySelectorAll('.event-banner-tab[data-event-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.eventTab === this.activeEventTab);
+    });
+    document.getElementById('event-panel-checkin')?.classList.toggle('hidden', this.activeEventTab !== 'checkin');
+    document.getElementById('event-panel-quests')?.classList.toggle('hidden', this.activeEventTab !== 'quests');
+    if (this.activeEventTab === 'quests') this.renderDailyQuestsPanel();
+    else this.renderCheckInModal();
+  }
+
+  openCheckInModal(defaultTab = null) {
     if (!this.shop) return;
+    if (defaultTab) this.activeEventTab = defaultTab;
     this.renderCheckInModal();
+    this.renderDailyQuestsPanel();
+    this.switchEventTab(this.activeEventTab);
     document.getElementById('checkin-modal')?.classList.add('show');
+  }
+
+  renderDailyQuestsPanel() {
+    const listEl = document.getElementById('daily-quest-list');
+    const progBanner = document.getElementById('event-banner-quests-prog');
+    const packBtn = document.getElementById('btn-claim-mystery-pack');
+    const packImg = document.getElementById('mystery-pack-img');
+    const curtain = document.getElementById('mystery-pack-curtain');
+    const qMark = document.getElementById('mystery-pack-q');
+    const ctaEl = document.getElementById('mystery-pack-cta');
+    if (!listEl) return;
+
+    const dq = this.dailyQuests || {
+      mysteryPackId: 'HV-P01-EN',
+      completedCount: 0,
+      packReady: false,
+      packClaimed: false,
+      items: [
+        { id: 'q_easy', tier: 'easy', tierLabel: 'DỄ', title: 'Chơi 1 trận bất kỳ', target: 1, progress: 0, coins: 50, dust: 0, done: false, claimed: false },
+        { id: 'q_med_events', tier: 'medium', tierLabel: 'VỪA', title: 'Dùng 3 lá Sự kiện', target: 3, progress: 0, coins: 100, dust: 0, done: false, claimed: false },
+        { id: 'q_hard_atk8', tier: 'hard', tierLabel: 'KHÓ', title: 'Tung cú Đập đạt 8+ điểm', target: 1, progress: 0, coins: 0, dust: 120, done: false, claimed: false },
+      ],
+    };
+
+    if (progBanner) progBanner.textContent = `${dq.completedCount || 0} / 3 HOÀN THÀNH`;
+
+    listEl.innerHTML = '';
+    for (const it of dq.items || []) {
+      const pct = it.target > 0 ? Math.min(100, Math.round((it.progress / it.target) * 100)) : 0;
+      const isReady = it.done && !it.claimed;
+      const row = document.createElement('div');
+      row.className = `daily-quest-row${isReady ? ' is-ready' : ''}${it.claimed ? ' is-claimed' : ''}`;
+      const tierClass = it.tier === 'hard' ? 'is-hard' : (it.tier === 'medium' ? 'is-medium' : 'is-easy');
+      const tierLabel = it.tierLabel || (it.tier === 'hard' ? 'KHÓ' : (it.tier === 'medium' ? 'VỪA' : 'DỄ'));
+      const rewardVal = it.coins > 0 ? `+${it.coins}` : `+${it.dust}`;
+      const rewardUnit = it.coins > 0 ? 'VB COIN' : 'BỤI';
+      const rewardCls = it.coins > 0 ? 'is-coin' : 'is-dust';
+
+      let rightActionHtml = '';
+      if (it.claimed) {
+        rightActionHtml = '<span class="checkin-state-badge is-claimed-pill">ĐÃ NHẬN</span>';
+      } else if (isReady) {
+        rightActionHtml = '<button type="button" class="btn btn-primary daily-quest-claim-btn">NHẬN</button>';
+      } else {
+        rightActionHtml = `
+          <div class="daily-quest-prize ${rewardCls}">
+            <strong>${rewardVal}</strong>
+            <span>${rewardUnit}</span>
+          </div>
+        `;
+      }
+
+      row.innerHTML = `
+        <div class="daily-quest-info">
+          <div class="daily-quest-head">
+            <span class="daily-quest-tier ${tierClass}">${tierLabel}</span>
+            <span class="daily-quest-title">${this.escapeHtml(it.title)}</span>
+          </div>
+          <div class="daily-quest-bar-wrap">
+            <div class="daily-quest-bar-track"><div class="daily-quest-bar-fill" style="width:${pct}%"></div></div>
+            <span class="daily-quest-bar-num">${it.progress} / ${it.target}</span>
+          </div>
+        </div>
+        <div class="daily-quest-right">${rightActionHtml}</div>
+      `;
+      if (isReady) {
+        row.querySelector('.daily-quest-claim-btn')?.addEventListener('click', () => this.handleClaimDailyQuest(it.id));
+      }
+      listEl.appendChild(row);
+    }
+
+    // Light up connector branches for each completed quest
+    const connEl = document.getElementById('daily-quest-connector');
+    if (connEl) {
+      const items = dq.items || [];
+      connEl.classList.toggle('is-all-lit', (dq.completedCount || 0) >= 3);
+      connEl.querySelectorAll('.dq-conn-branch').forEach((line) => {
+        const idx = Number(line.dataset.branch);
+        line.classList.toggle('is-lit', Boolean(items[idx]?.done));
+      });
+    }
+
+    // Mystery Pack 0/3 -> 1/3 -> 2/3 -> 3/3 reveal!
+    const packMeta = SHOP_CATALOG.find((p) => p.id === dq.mysteryPackId) || SHOP_CATALOG[0];
+    if (packImg && packMeta) {
+      packImg.src = packMeta.packImage || this.shop?.getProductCoverArtwork(packMeta) || 'assets/packs/pack-HV-P01.webp';
+    }
+    const doneCnt = Math.max(0, Math.min(3, Number(dq.completedCount) || 0));
+    const curtainPct = doneCnt >= 3 ? 0 : Math.round(((3 - doneCnt) / 3) * 100);
+    if (curtain) {
+      curtain.style.height = `${curtainPct}%`;
+      curtain.classList.toggle('is-full-hidden', doneCnt === 0);
+      curtain.classList.toggle('is-revealed', doneCnt >= 3);
+    }
+    if (qMark) qMark.classList.toggle('hidden', doneCnt >= 3);
+    if (packBtn) {
+      packBtn.disabled = !dq.packReady;
+      packBtn.classList.toggle('is-ready', Boolean(dq.packReady));
+      packBtn.classList.toggle('is-claimed', Boolean(dq.packClaimed));
+    }
+    if (ctaEl) {
+      if (dq.packClaimed) {
+        ctaEl.textContent = 'ĐÃ MỞ HÔM NAY';
+        ctaEl.classList.remove('hidden');
+      } else if (dq.packReady) {
+        ctaEl.textContent = 'NHẤN ĐỂ MỞ';
+        ctaEl.classList.remove('hidden');
+      } else {
+        ctaEl.classList.add('hidden');
+      }
+    }
+    this.updateCheckInBadge();
+  }
+
+  async handleClaimDailyQuest(questId) {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/daily-quest/claim', 'POST', { questId });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể nhận thưởng nhiệm vụ.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCraftDust();
+    this.renderDailyQuestsPanel();
+    const r = res.reward || {};
+    const msg = r.coins > 0 ? `+${r.coins} VB Coin` : `+${r.dust} Bụi`;
+    this.toast(`Hoàn thành nhiệm vụ: ${msg}!`);
+  }
+
+  async handleClaimDailyMysteryPack() {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/daily-quest/claim-pack', 'POST', {});
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Chưa thể mở Pack Bí Ẩn.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCardFlip(3);
+    this.renderDailyQuestsPanel();
+    if (res.packResult) {
+      const hydrated = this.shop.hydrateServerPackResult(res.packResult, 0, false);
+      if (hydrated) {
+        document.getElementById('checkin-modal')?.classList.remove('show');
+        this.clearPackFlipTimers();
+        document.getElementById('shop-modal')?.classList.add('show');
+        this.beginPackSession(hydrated);
+      }
+    }
   }
 
   renderCheckInModal() {
@@ -3650,11 +4065,13 @@ class VobacaApp {
       const isToday = st.canClaim && item.day === st.nextDay;
       const card = document.createElement('div');
       card.className = `checkin-card is-${item.kind}${item.day === 7 ? ' is-day7' : ''}${isClaimed ? ' is-claimed' : ''}${isToday ? ' is-today' : ''}`;
-      const badgeText = isClaimed ? 'ĐÃ NHẬN' : (isToday ? 'HÔM NAY' : `NGÀY ${item.day}`);
+      const badgeHtml = isClaimed
+        ? '<span class="checkin-state-badge">ĐÃ NHẬN</span>'
+        : (isToday ? '<span class="checkin-state-badge">HÔM NAY</span>' : '');
       card.innerHTML = `
         <div class="checkin-day-tag">
           <span>NGÀY ${item.day}</span>
-          <span class="checkin-state-badge">${badgeText}</span>
+          ${badgeHtml}
         </div>
         <div class="checkin-reward-main">
           <div class="checkin-reward-value">${item.primary}</div>
@@ -3666,6 +4083,13 @@ class VobacaApp {
       }
       grid.appendChild(card);
     }
+
+    // Slot 8 (bottom-right, directly below Day 4): Hinata pointing left straight at Day 7!
+    const mascotCell = document.createElement('div');
+    mascotCell.className = 'checkin-mascot-cell';
+    mascotCell.setAttribute('aria-hidden', 'true');
+    mascotCell.innerHTML = '<img src="assets/event-character.webp" alt="Shoyo Hinata" draggable="false">';
+    grid.appendChild(mascotCell);
 
     if (statusEl) {
       statusEl.textContent = st.completed
@@ -3680,6 +4104,8 @@ class VobacaApp {
         ? 'ĐÃ HOÀN THÀNH'
         : (st.canClaim ? `NHẬN NGÀY ${st.nextDay}` : 'ĐÃ NHẬN HÔM NAY');
     }
+    const bannerProgEl = document.getElementById('event-banner-checkin-prog');
+    if (bannerProgEl) bannerProgEl.textContent = `${st.claimedCount} / 7 NGÀY`;
     this.updateCheckInBadge();
   }
 
@@ -3773,6 +4199,8 @@ class VobacaApp {
 
     for (const prod of SHOP_CATALOG) {
       const packImg = prod.packImage || this.shop.getProductCoverArtwork(prod);
+      const prog = this.shop.getCollectionProgress(prod.id);
+      const pct = prog.totalUnique > 0 ? Math.round((prog.ownedUnique / prog.totalUnique) * 100) : 0;
       const card = document.createElement('div');
       card.className = 'shop-product-card';
       card.innerHTML = `
@@ -3780,6 +4208,15 @@ class VobacaApp {
           <img src="${packImg}" alt="${this.escapeHtml(prod.title)}" draggable="false">
         </div>
         <div class="shop-product-title">${this.escapeHtml(prod.title)}</div>
+        <div class="shop-pack-progress${pct >= 100 ? ' is-complete' : ''}">
+          <div class="shop-pack-progress-meta">
+            <span>${prog.ownedUnique} / ${prog.totalUnique}</span>
+            <strong>${pct}%</strong>
+          </div>
+          <div class="shop-pack-progress-track">
+            <div class="shop-pack-progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
         <div class="shop-product-actions">
           <button type="button" class="btn btn-secondary shop-buy-pack" ${coins < prod.packPrice ? 'disabled' : ''}>
             1 PACK · ${prod.packPrice.toLocaleString('vi-VN')}
@@ -4412,7 +4849,12 @@ class VobacaApp {
     const loadSel = document.getElementById('db-load-select');
     loadSel.innerHTML = '<option value="new">+ Tạo deck trống mới</option>';
     for (const d of this.getAllDecks()) {
-      const opt = document.createElement('option'); opt.value = d.id; opt.textContent = d.name; loadSel.appendChild(opt);
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      const { total } = this.computeDeckStats(d.cards);
+      const playable = this.validatePlayableDeck(d).ok;
+      opt.textContent = playable ? d.name : `${d.name} (Nháp · ${total}/40)`;
+      loadSel.appendChild(opt);
     }
     const hasExisting = current.id !== 'new';
     loadSel.value = hasExisting ? current.id : 'new';
@@ -4669,32 +5111,34 @@ class VobacaApp {
   }
 
   saveCurrentBuildingDeck() {
-    const { total, events } = this.computeDeckStats(this.buildingDeck);
-    if (total !== 40) return this.toast(`Deck phải đủ 40 lá (hiện tại: ${total})`, true);
-    if (events > 8) return this.toast('Tối đa 8 lá Sự kiện!', true);
-    if (this.shop) {
-      for (const [cardId, qty] of Object.entries(this.buildingDeck)) {
-        if (qty > this.shop.getOwnedCount(cardId)) {
-          const c = this.cardMap.get(cardId);
-          return this.toast(`Thiếu thẻ “${this.getDisplayName(c) || cardId}” trong bộ sưu tập!`, true);
-        }
-      }
-    }
+    const { total } = this.computeDeckStats(this.buildingDeck);
     const name = document.getElementById('db-deck-name').value.trim() || `Deck ${this.customDecks.length + 1}`;
+    let savedDeck;
     if (this.editingDeckId === 'new') {
       const id = 'custom_' + uid();
-      this.customDecks.push({ id, name, preset: false, cards: { ...this.buildingDeck } });
-      this.selectedDeckId = id;
+      savedDeck = { id, name, preset: false, cards: { ...this.buildingDeck } };
+      this.customDecks.push(savedDeck);
     } else {
       const idx = this.customDecks.findIndex((d) => d.id === this.editingDeckId);
-      if (idx >= 0) { this.customDecks[idx] = { ...this.customDecks[idx], name, cards: { ...this.buildingDeck } }; this.selectedDeckId = this.editingDeckId; }
+      if (idx >= 0) {
+        savedDeck = { ...this.customDecks[idx], name, cards: { ...this.buildingDeck } };
+        this.customDecks[idx] = savedDeck;
+      }
+    }
+    const playable = savedDeck && this.validatePlayableDeck(savedDeck).ok;
+    if (playable) {
+      this.selectedDeckId = savedDeck.id;
+      localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
     }
     this.saveCustomDecks();
-    localStorage.setItem(STORAGE_KEYS.SELECTED_DECK, this.selectedDeckId);
     this.syncAccountMetaToServer();
     this.populateLobbyDecks();
     document.getElementById('deck-builder-modal').classList.remove('show');
-    this.toast(`Đã lưu deck “${name}”!`);
+    if (playable) {
+      this.toast(`Đã lưu deck “${name}”!`);
+    } else {
+      this.toast(`Đã lưu bản nháp “${name}” (${total}/40 lá — chưa thể chọn thi đấu).`);
+    }
   }
 
   deleteEditingDeck() {

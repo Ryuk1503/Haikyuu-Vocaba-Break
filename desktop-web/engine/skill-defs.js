@@ -698,7 +698,14 @@ function parseSimpleEffects(en) {
   const gutsRec = en.match(/add (\d+|up to 1) (?:([A-Za-z ]+?) )?(?:cards with different names from the Guts|Guts)/i);
   if (gutsRec) {
     const cnt = /up to 1/i.test(gutsRec[1]) ? 1 : Number(gutsRec[1]);
-    effects.push({ type: 'recover_guts', count: cnt, school: gutsRec[2]?.trim() || null });
+    effects.push({
+      type: 'recover_guts',
+      count: cnt,
+      school: gutsRec[2]?.trim() || null,
+      sameArea: /from (?:your Guts of )?one of your areas/i.test(en),
+      sameSchool: /same affiliation/i.test(en),
+      distinctNames: /different (?:card )?names/i.test(en),
+    });
   }
 
   // Play from Drop into Attack / Block

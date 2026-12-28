@@ -107,6 +107,10 @@ export class VobacaEngine {
       },
       activeDebuffs: { 1: [], 2: [] }, // active on player 1 or 2 during their current turn
       pendingDebuffs: { 1: [], 2: [] }, // queued to apply on player's next turn
+      matchStats: {
+        1: { eventsPlayed: 0, charSkills: 0, gutsPaidCount: 0, atk6Plus: 0, atk8Plus: 0, blocksWon: 0, totalTriggers: 0 },
+        2: { eventsPlayed: 0, charSkills: 0, gutsPaidCount: 0, atk6Plus: 0, atk8Plus: 0, blocksWon: 0, totalTriggers: 0 },
+      },
       pendingPrompt: null,
       promptQueue: [],
       lastCoinToss: null,
@@ -718,6 +722,10 @@ export class VobacaEngine {
         blockOut: state.rally.blockOutValue || 0,
         noReduce: Boolean(state.rally.offenseProtected),
       };
+      if (state.matchStats?.[player]) {
+        if (power >= 6) state.matchStats[player].atk6Plus += 1;
+        if (power >= 8) state.matchStats[player].atk8Plus += 1;
+      }
       this.log(state, `${state.playerNames[player]} Đập bóng (${power}đ).`);
       this.endTurnToOpponent(state, opp, state.rally.feintValue !== null ? 'draw' : 'start');
       return;
@@ -728,12 +736,14 @@ export class VobacaEngine {
       const needed = state.incoming?.power || 0;
       const minBlockDef = (state.activeDebuffs[player] || []).find((d) => d.type === 'min_block_defense')?.value || 0;
 
-      // Deflection transitions to Draw/Receive with reduced offense!
+      // Deflection transitions to Draw/Receive with reduced offense (unless offense is protected by noReduce)!
       if (state.rally.deflectionTotal > 0 && blk < needed) {
-        const reduced = Math.max(0, needed - state.rally.deflectionTotal);
+        const reduced = state.incoming.noReduce ? needed : Math.max(0, needed - state.rally.deflectionTotal);
         state.incoming = { ...state.incoming, power: reduced };
         this.cleanupSideBlockers(state, player);
-        this.log(state, `${state.playerNames[player]} Chạm tay chặn (còn ${reduced}đ).`);
+        this.log(state, state.incoming.noReduce
+          ? `${state.playerNames[player]} Chạm tay chặn (điểm Tấn công được bảo vệ, giữ nguyên ${reduced}đ).`
+          : `${state.playerNames[player]} Chạm tay chặn (còn ${reduced}đ).`);
         this.enterDrawPhase(state, player);
         return;
       }
@@ -743,6 +753,7 @@ export class VobacaEngine {
       this.cleanupSideBlockers(state, player);
       const returnPow = state.rally.stuffedValue !== null ? state.rally.stuffedValue : 0;
       state.incoming = { type: 'block', power: returnPow, fromPlayer: player };
+      if (state.matchStats?.[player]) state.matchStats[player].blocksWon += 1;
       this.log(state, `${state.playerNames[player]} Chặn thành công (${blk}đ -> bật lại ${returnPow}đ).`);
       this.endTurnToOpponent(state, opp, 'draw');
     }
@@ -1420,6 +1431,16 @@ export class VobacaEngine {
           costIndex++;
           continue;
         }
+        const zoneLabels = { serve: 'Giao bóng', block: 'Chặn bóng', receive: 'Đỡ bóng', set: 'Chuyền bóng', attack: 'Đập bóng' };
+        const multiZones = scope === 'court'
+          ? ['serve', 'block', 'receive', 'set', 'attack']
+          : (Array.isArray(scope) && scope.length > 1 ? scope.map((z) => (z?.startsWith('block-') ? 'block' : z)) : null);
+        const areaTabs = multiZones
+          ? multiZones.map((z) => {
+            const list = state.guts[player][z] || [];
+            return { zone: z, label: zoneLabels[z] || z, cards: list, eligibleIds: list.map((c) => c.uniqueId), hasValid: list.length > 0 };
+          })
+          : null;
         this.pushPrompt(state, {
           id: uid(),
           kind: 'selectCards',
@@ -1427,8 +1448,9 @@ export class VobacaEngine {
           cardName: this.getDisplayName(card),
           cardArtwork: card.artwork,
           text: `Chọn ${cost.count} lá Ý chí để trả cho “${this.getDisplayName(card)}”.`,
-          sourceLabel: 'Ý chí hợp lệ',
+          sourceLabel: areaTabs ? 'Ý chí theo khu vực' : 'Ý chí hợp lệ',
           candidates: avail.map((x) => x.card),
+          ...(areaTabs ? { areaTabs, sameArea: false } : {}),
           min: cost.count,
           max: cost.count,
           onResolve: { type: 'pay_cost_select', cost, costIndex, cardUniqueId: card.uniqueId, cardId: card.cardId, zone, paidCards, bannerEmitted, customDef },
@@ -1436,18 +1458,40 @@ export class VobacaEngine {
         return;
       }
       if (cost.type === 'pay_guts_each_areas') {
-        for (const z of cost.areas || []) {
-          const list = state.guts[player][z] || [];
-          const need = cost.perArea || 2;
-          for (let i = 0; i < need && list.length > 0; i++) {
-            const c = list.pop();
-            state.drops[player].push(c);
-            paidCards = [...(paidCards || []), c];
-          }
+        const areas = cost.areas || [];
+        const need = cost.perArea || 2;
+        const allExact = areas.every((z) => (state.guts[player][z]?.length || 0) === need);
+        if (allExact) {
+          const ids = areas.flatMap((z) => (state.guts[player][z] || []).map((c) => c.uniqueId));
+          const objs = this.commitCostSelection(state, player, cost, ids, zone);
+          paidCards = [...(paidCards || []), ...objs];
+          costIndex++;
+          continue;
         }
-        this.log(state, `${state.playerNames[player]} trả ${(cost.areas?.length || 0) * (cost.perArea || 2)} Ý chí từ các khu vực.`);
-        costIndex++;
-        continue;
+        const zoneLabels = { serve: 'Giao bóng', block: 'Chặn bóng', receive: 'Đỡ bóng', set: 'Chuyền bóng', attack: 'Đập bóng' };
+        const areaTabs = areas.map((z) => {
+          const list = state.guts[player][z] || [];
+          return { zone: z, label: zoneLabels[z] || z, cards: list, eligibleIds: list.map((c) => c.uniqueId), hasValid: list.length >= need };
+        });
+        const totalNeed = areas.length * need;
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'selectCards',
+          player,
+          cardName: this.getDisplayName(card),
+          cardArtwork: card.artwork,
+          text: `Chọn ${need} lá Ý chí ở MỖI khu vực để trả cho “${this.getDisplayName(card)}”.`,
+          sourceLabel: 'Trả Ý chí từng khu vực',
+          candidates: areaTabs.flatMap((t) => t.cards),
+          areaTabs,
+          sameArea: false,
+          eachArea: true,
+          perArea: need,
+          min: totalNeed,
+          max: totalNeed,
+          onResolve: { type: 'pay_cost_select', cost, costIndex, cardUniqueId: card.uniqueId, cardId: card.cardId, zone, paidCards, bannerEmitted, customDef },
+        });
+        return;
       }
       if (cost.type === 'drop_own_event') {
         const cands = state.events[player].filter((ev) => {
@@ -1554,7 +1598,7 @@ export class VobacaEngine {
       } else if (cost.type === 'send_block_to_drop') {
         const hit = this.getBlockCharacters(state, player).find((b) => !cost.school || this.matchesSchool(b.card, cost.school));
         if (hit) {
-          state.zones[player][hit.zone] = null;
+          this.promoteTopGuts(state, player, hit.zone);
           state.drops[player].push(hit.card);
           this.log(state, `Đưa “${this.getCardName(hit.card)}” từ Khu Chặn bóng vào Khu bỏ bài.`);
         }
@@ -1589,7 +1633,23 @@ export class VobacaEngine {
           }
         }
       }
+      if (state.matchStats?.[player] && moved.length > 0) state.matchStats[player].gutsPaidCount += 1;
       this.log(state, `${state.playerNames[player]} trả ${selectedIds.length} Ý chí.`);
+    } else if (cost.type === 'pay_guts_each_areas') {
+      const areas = cost.areas || [];
+      for (const id of selectedIds) {
+        for (const z of areas) {
+          const idx = (state.guts[player][z] || []).findIndex((c) => c.uniqueId === id);
+          if (idx !== -1) {
+            const c = state.guts[player][z].splice(idx, 1)[0];
+            state.drops[player].push(c);
+            moved.push(c);
+            break;
+          }
+        }
+      }
+      if (state.matchStats?.[player] && moved.length > 0) state.matchStats[player].gutsPaidCount += 1;
+      this.log(state, `${state.playerNames[player]} trả ${moved.length} Ý chí từ các khu vực.`);
     } else if (cost.type === 'drop_own_event') {
       for (const id of selectedIds) {
         const idx = state.events[player].findIndex((c) => c.uniqueId === id);
@@ -1636,6 +1696,11 @@ export class VobacaEngine {
 
   emitSkillBanner(state, player, card) {
     if (!card) return;
+    if (state.matchStats?.[player]) {
+      state.matchStats[player].totalTriggers += 1;
+      if (card.type === 'event') state.matchStats[player].eventsPlayed += 1;
+      else state.matchStats[player].charSkills += 1;
+    }
     state.lastSkillBanner = {
       id: uid(),
       player,
@@ -2087,29 +2152,44 @@ export class VobacaEngine {
           break;
         }
         case 'recover_guts_same_area_diff_names': {
-          let chosenArea = null;
-          let chosenCards = [];
-          for (const z of ['receive', 'set', 'attack', 'serve', 'block']) {
-            const elig = (state.guts[player][z] || []).filter((c) => !eff.school || this.matchesSchool(c, eff.school));
-            const byName = new Map();
-            for (const c of elig) if (!byName.has(c.name)) byName.set(c.name, c);
-            if (byName.size >= (eff.count || 2)) {
-              chosenArea = z;
-              chosenCards = [...byName.values()].slice(0, eff.count || 2);
-              break;
-            }
-          }
-          if (chosenArea && chosenCards.length >= (eff.count || 2)) {
-            for (const c of chosenCards) {
-              const idx = state.guts[player][chosenArea].findIndex((x) => x.uniqueId === c.uniqueId);
-              if (idx !== -1) state.hands[player].push(state.guts[player][chosenArea].splice(idx, 1)[0]);
-            }
-            this.log(state, `Thu hồi ${chosenCards.length} Ý chí ${eff.school || ''} khác tên lên tay.`);
-            if (eff.dropToDeckBottomSchool) {
-              const dIdx = state.drops[player].findIndex((c) => c.type === 'character' && this.matchesSchool(c, eff.dropToDeckBottomSchool));
-              if (dIdx !== -1) state.decks[player].unshift(state.drops[player].splice(dIdx, 1)[0]);
-            }
-          }
+          const cnt = eff.count || 2;
+          const areaDefs = [
+            { zone: 'serve', label: 'Giao bóng' },
+            { zone: 'block', label: 'Chặn bóng' },
+            { zone: 'receive', label: 'Đỡ bóng' },
+            { zone: 'set', label: 'Chuyền bóng' },
+            { zone: 'attack', label: 'Đập bóng' },
+          ];
+          const areaTabs = areaDefs.map(({ zone: z, label }) => {
+            const list = (state.guts[player][z] || []).filter((c) => !eff.school || this.matchesSchool(c, eff.school));
+            const uniqueNames = new Set(list.map((c) => this.getCardName(c)));
+            const hasValid = uniqueNames.size >= cnt;
+            return { zone: z, label, cards: list, eligibleIds: hasValid ? list.map((c) => c.uniqueId) : [], hasValid };
+          });
+          const hasAnyValid = areaTabs.some((t) => t.hasValid);
+          this.pushPrompt(state, {
+            id: uid(),
+            kind: 'selectCards',
+            mode: hasAnyValid ? 'pick' : 'inspect',
+            player,
+            cardName: card.name,
+            cardArtwork: card.artwork,
+            text: hasAnyValid
+              ? `Chọn ${cnt} lá Ý chí ${eff.school || ''} khác tên trong cùng 1 khu vực thêm lên tay:`.replace(/\s+/g, ' ')
+              : 'Không có khu vực nào đủ Ý chí thỏa điều kiện.',
+            sourceLabel: 'Ý chí theo khu vực',
+            candidates: areaTabs.flatMap((t) => t.cards),
+            areaTabs,
+            sameArea: true,
+            distinctNames: true,
+            min: hasAnyValid ? cnt : 0,
+            max: hasAnyValid ? cnt : 0,
+            onResolve: {
+              type: 'pick_cards_effect',
+              op: 'recover_guts',
+              dropToDeckBottomSchool: eff.dropToDeckBottomSchool || null,
+            },
+          });
           break;
         }
         case 'mark_event_draw_on_drop': {
@@ -2215,6 +2295,65 @@ export class VobacaEngine {
           break;
         }
         case 'recover_guts': {
+          if (eff.sameArea) {
+            const areaDefs = [
+              { zone: 'serve', label: 'Giao bóng' },
+              { zone: 'block', label: 'Chặn bóng' },
+              { zone: 'receive', label: 'Đỡ bóng' },
+              { zone: 'set', label: 'Chuyền bóng' },
+              { zone: 'attack', label: 'Đập bóng' },
+            ];
+            const cardSchools = (c) => {
+              const list = Array.isArray(c.schools) && c.schools.length > 0 ? c.schools : (c.school ? [c.school] : []);
+              return list.filter(Boolean);
+            };
+            const areaTabs = areaDefs.map(({ zone: z, label }) => {
+              const list = (state.guts[player][z] || []).filter((c) => !eff.school || this.matchesSchool(c, eff.school));
+              let eligibleIds = list.map((c) => c.uniqueId);
+              let hasValid = list.length >= eff.count;
+              if (eff.sameSchool) {
+                const counts = new Map();
+                for (const c of list) {
+                  for (const sc of cardSchools(c)) counts.set(sc, (counts.get(sc) || 0) + 1);
+                }
+                const validSchools = new Set([...counts.entries()].filter(([, n]) => n >= eff.count).map(([sc]) => sc));
+                eligibleIds = list.filter((c) => cardSchools(c).some((sc) => validSchools.has(sc))).map((c) => c.uniqueId);
+                hasValid = validSchools.size > 0;
+              } else if (eff.distinctNames) {
+                const uniqueNames = new Set(list.map((c) => this.getCardName(c)));
+                hasValid = uniqueNames.size >= eff.count;
+                eligibleIds = hasValid ? list.map((c) => c.uniqueId) : [];
+              }
+              return { zone: z, label, cards: list, eligibleIds, hasValid };
+            });
+            const hasAnyValid = areaTabs.some((t) => t.hasValid);
+            const allCards = areaTabs.flatMap((t) => t.cards);
+            this.pushPrompt(state, {
+              id: uid(),
+              kind: 'selectCards',
+              mode: hasAnyValid ? 'pick' : 'inspect',
+              player,
+              cardName: card.name,
+              cardArtwork: card.artwork,
+              text: hasAnyValid
+                ? (eff.sameSchool
+                  ? `Chọn ${eff.count} lá Ý chí cùng trường trong cùng 1 khu vực thêm lên tay:`
+                  : eff.distinctNames
+                    ? `Chọn ${eff.count} lá Ý chí ${eff.school || ''} khác tên trong cùng 1 khu vực thêm lên tay:`.replace(/\s+/g, ' ')
+                    : `Chọn ${eff.count} lá Ý chí trong cùng 1 khu vực thêm lên tay:`)
+                : 'Không có khu vực nào đủ Ý chí thỏa điều kiện.',
+              sourceLabel: 'Ý chí theo khu vực',
+              candidates: allCards,
+              areaTabs,
+              sameArea: true,
+              sameSchool: Boolean(eff.sameSchool),
+              distinctNames: Boolean(eff.distinctNames),
+              min: hasAnyValid ? eff.count : 0,
+              max: hasAnyValid ? eff.count : 0,
+              onResolve: { type: 'pick_cards_effect', op: 'recover_guts' },
+            });
+            break;
+          }
           const avail = this.getAvailableGuts(state, player, 'court', zone)
             .map((x) => x.card)
             .filter((c) => !eff.school || c.school === eff.school);
@@ -2619,6 +2758,7 @@ export class VobacaEngine {
       }
     } else if (meta.op === 'peek_top_add') {
       let addedCount = 0;
+      const remaining = [];
       for (const c of meta.pool || []) {
         if (pickedIds.includes(c.uniqueId) && !this.isDrawPhaseAddBlocked(state, player)) {
           state.hands[player].push(c);
@@ -2626,7 +2766,7 @@ export class VobacaEngine {
           this.onNonDrawCardAdded(state, player);
           this.log(state, `${state.playerNames[player]} thêm “${this.getDisplayName(c)}” lên tay.`);
         } else {
-          state.decks[player].unshift(c);
+          remaining.push(c);
         }
       }
       if (addedCount > 0 && meta.returnSelfIfAdded && meta.selfCardUniqueId && !this.isDrawPhaseAddBlocked(state, player)) {
@@ -2638,6 +2778,22 @@ export class VobacaEngine {
           this.log(state, `Trả “${this.getDisplayName(selfEv)}” trở về tay!`);
         }
       }
+      this.queueOrderBottomOrPut(state, player, remaining, meta.cardName, meta.cardArtwork);
+    } else if (meta.op === 'order_bottom') {
+      const pool = meta.pool || [];
+      const ordered = [];
+      for (const id of pickedIds) {
+        const hit = pool.find((c) => c.uniqueId === id);
+        if (hit && !ordered.includes(hit)) ordered.push(hit);
+      }
+      for (const c of pool) {
+        if (!ordered.includes(c)) ordered.push(c);
+      }
+      // ordered[0] = bottom-most card (index 0 of deck), ordered[1] = 2nd from bottom, etc.
+      for (let i = ordered.length - 1; i >= 0; i--) {
+        state.decks[player].unshift(ordered[i]);
+      }
+      this.log(state, `${state.playerNames[player]} xếp ${ordered.length} lá xuống đáy bộ bài.`);
     } else if (meta.op === 'peek_chained_step1') {
       const remaining = [];
       let addedFirst = false;
@@ -2669,7 +2825,7 @@ export class VobacaEngine {
           onResolve: { type: 'pick_cards_effect', op: 'peek_top_add', pool: remaining },
         });
       } else {
-        for (const c of remaining) state.decks[player].unshift(c);
+        this.queueOrderBottomOrPut(state, player, remaining, meta.cardName, meta.cardArtwork);
       }
     } else if (meta.op === 'recover_drop') {
       let addedCount = 0;
@@ -2732,16 +2888,26 @@ export class VobacaEngine {
         }
       }
     } else if (meta.op === 'recover_guts') {
+      let addedCount = 0;
       if (!this.isDrawPhaseAddBlocked(state, player)) {
         for (const id of pickedIds) {
           for (const z of ['serve', 'receive', 'set', 'attack', 'block']) {
             const idx = (state.guts[player][z] || []).findIndex((c) => c.uniqueId === id);
             if (idx !== -1) {
               state.hands[player].push(state.guts[player][z].splice(idx, 1)[0]);
+              addedCount++;
               this.onNonDrawCardAdded(state, player);
               break;
             }
           }
+        }
+      }
+      if (addedCount > 0 && meta.dropToDeckBottomSchool) {
+        const dIdx = state.drops[player].findIndex((c) => c.type === 'character' && this.matchesSchool(c, meta.dropToDeckBottomSchool));
+        if (dIdx !== -1) {
+          const moved = state.drops[player].splice(dIdx, 1)[0];
+          state.decks[player].unshift(moved);
+          this.log(state, `Đặt “${this.getDisplayName(moved)}” từ Khu bỏ bài xuống đáy bộ bài.`);
         }
       }
     }
@@ -2876,10 +3042,30 @@ export class VobacaEngine {
     return court.find(matches) || court.find((c) => (!school || c.school === school) && (!cardName || this.getCardName(c) === cardName)) || court[0] || null;
   }
 
+  promoteTopGuts(state, player, zoneKey) {
+    if (zoneKey === 'block-left' || zoneKey === 'block-right') {
+      state.zones[player][zoneKey] = null;
+      return;
+    }
+    const gutsKey = zoneKey === 'block-center' ? 'block' : zoneKey;
+    const pile = state.guts[player]?.[gutsKey];
+    if (Array.isArray(pile) && pile.length > 0) {
+      const top = pile.pop();
+      top.turnBuffs = { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 };
+      top.statOverrides = {};
+      top.effectiveName = top.name;
+      top.protectedStats = null;
+      top.enteredByBackAttack = false;
+      state.zones[player][zoneKey] = top;
+    } else {
+      state.zones[player][zoneKey] = null;
+    }
+  }
+
   removeCardFromCourt(state, player, uniqueId) {
     for (const z of Object.keys(state.zones[player])) {
       if (state.zones[player][z]?.uniqueId === uniqueId) {
-        state.zones[player][z] = null;
+        this.promoteTopGuts(state, player, z);
         return;
       }
     }
@@ -2890,6 +3076,28 @@ export class VobacaEngine {
         return;
       }
     }
+  }
+
+  queueOrderBottomOrPut(state, player, remaining, cardName = '', cardArtwork = '') {
+    if (!remaining || remaining.length === 0) return;
+    if (remaining.length === 1) {
+      state.decks[player].unshift(remaining[0]);
+      return;
+    }
+    this.pushPrompt(state, {
+      id: uid(),
+      kind: 'selectCards',
+      mode: 'order_bottom',
+      player,
+      cardName: cardName || 'Xếp đáy bộ bài',
+      cardArtwork: cardArtwork || '',
+      text: 'Chọn lá đặt ở vị trí cuối cùng (đáy bộ bài).',
+      sourceLabel: 'Xếp xuống đáy bộ bài',
+      candidates: remaining,
+      min: remaining.length,
+      max: remaining.length,
+      onResolve: { type: 'pick_cards_effect', op: 'order_bottom', pool: remaining },
+    });
   }
 
   isDrawPhaseAddBlocked(state, player) {

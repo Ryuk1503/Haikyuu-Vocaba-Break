@@ -158,7 +158,7 @@
   "HV-P03-039": {
     "name": "Atsumu Miya",
     "skillEn": "When you play an Inarizaki Event card from your hand during the Serve Phase, if this character is in your Serve Area, you may send 2 Inarizaki cards that can be played as [Serve] from your Event Area to your Drop Area. This character gets +1 Serve Point.",
-    "skillVi": "Khi bạn dùng thẻ Sự kiện Inarizaki từ trên tay trong Pha Giao bóng, nếu nhân vật này đang ở Khu Giao bóng, bạn có thể bỏ 2 lá Sự kiện Inarizaki dùng được ở Pha Giao bóng từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. Nhân vật này nhận +1 điểm Giao."
+    "skillVi": "Khi bạn dùng thẻ Sự kiện Inarizaki từ trên tay trong Pha Giao bóng, nếu nhân vật này đang ở Khu Giao bóng, bạn có thể bỏ 2 lá Sự kiện Inarizaki có thể dùng ở pha [Giao] từ Khu Sự kiện vào Khu bỏ bài để dùng kỹ năng này. Nhân vật này nhận +1 điểm Giao."
   },
   "HV-P03-040": {
     "name": "Atsumu Miya"
@@ -256,7 +256,7 @@
   "HV-P03-063": {
     "name": "Takanobu Aone",
     "skillEn": "[Enter][Serve Area]\nSend the top card of your deck to your Drop Area. If that card is a Date Tech character card, this character gets +3 Serve Point, and during your opponent's next turn, nullify skills of your opponent's [Attack] Event cards.",
-    "skillVi": "[Ra sân][Khu Giao bóng]\nĐưa lá trên cùng bộ bài vào Khu bỏ bài. Nếu đó là thẻ nhân vật Date Tech, nhân vật này nhận +3 điểm Giao, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng thẻ Sự kiện Pha Đập bóng của đối thủ."
+    "skillVi": "[Ra sân][Khu Giao bóng]\nĐưa lá trên cùng bộ bài vào Khu bỏ bài. Nếu đó là thẻ nhân vật Date Tech, nhân vật này nhận +3 điểm Giao, và trong lượt tiếp theo của đối thủ, vô hiệu hóa kỹ năng của các lá Sự kiện có thể dùng ở pha [Đập] của đối thủ."
   },
   "HV-P03-064": {
     "name": "Kenji Futakuchi",

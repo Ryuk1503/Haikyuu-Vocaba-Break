@@ -135,7 +135,14 @@ if (!intState.pendingPrompt || intState.pendingPrompt.mode !== 'inspect' || intS
   throw new Error('Peek top 3 with 0 matches did not open inspect dialog with all 3 cards!');
 }
 engine.applyAction(intState, { type: 'resolvePrompt', selectedIds: [] });
-if (intState.pendingPrompt !== null) throw new Error('Inspect dialog did not close cleanly!');
+if (!intState.pendingPrompt || intState.pendingPrompt.mode !== 'order_bottom' || intState.pendingPrompt.candidates.length !== 3) {
+  throw new Error('Peek top 3 with 0 matches did not open order_bottom prompt for remaining 3 cards!');
+}
+engine.applyAction(intState, { type: 'resolvePrompt', selectedIds: ['dk2', 'dk3', 'dk1'] });
+if (intState.pendingPrompt !== null) throw new Error('Order-bottom dialog did not close cleanly!');
+if (intState.decks[1][0]?.uniqueId !== 'dk2' || intState.decks[1][1]?.uniqueId !== 'dk3' || intState.decks[1][2]?.uniqueId !== 'dk1') {
+  throw new Error('Order-bottom did not place cards in exact chosen bottom order!');
+}
 
 // Test 4: Disabled unmet branch on 2-branch card + Keyword activation ([Stuffed (N)])
 const branchCard = cards.find((c) => skillMap.get(c.cardId)?.effects?.some((e) => e.type === 'choose_branch'));

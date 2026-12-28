@@ -985,7 +985,7 @@ const HVP04_DEFS = {
     effects: [
       { type: 'draw', count: 1 },
       { type: 'buff_stat', target: 'zone_char', zone: 'set', stat: 'toss', amount: 1 },
-      { type: 'peek_top_add', count: 3, names: ['BAM!'] },
+      { type: 'peek_top_add', count: 3, names: ['PERFECTO!'] },
     ],
     optional: false,
   },

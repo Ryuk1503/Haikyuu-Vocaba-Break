@@ -152,7 +152,7 @@
   "HV-P04-031": {
     "name": "Kaneo Yuda",
     "skillEn": "[Draw Phase][Hand]\n[Turn 1](Discard this card from your hand): If your opponent has 5 or more Event cards playable in [Block], [Draw], or [Receive] in their Event Area, add up to 1 Aoba Johsai card from your Event Area to your hand.",
-    "skillVi": "[Pha Rút bài][Trên tay]\n[1/Lượt] (Bỏ lá này từ trên tay vào Khu bỏ bài): Nếu Khu Sự kiện của đối thủ có tổng 5+ lá dùng được ở Pha Chặn bóng, Pha Rút bài hoặc Pha Đỡ bóng, thêm tối đa 1 lá Aoba Johsai từ Khu Sự kiện của bạn lên tay."
+    "skillVi": "[Pha Rút bài][Trên tay]\n[1/Lượt] (Bỏ lá này từ trên tay vào Khu bỏ bài): Nếu Khu Sự kiện của đối thủ có tổng 5+ lá có thể dùng ở pha [Chặn], [Rút bài] hoặc [Đỡ], thêm tối đa 1 lá Aoba Johsai từ Khu Sự kiện của bạn lên tay."
   },
   "HV-P04-032": {
     "name": "Yudai Hyakuzawa",
@@ -506,8 +506,8 @@
   "HV-P04-099": {
     "name": "THIS SPOT, THIS TIMING, THIS ANGLE",
     "nameVi": "Đúng vị trí, đúng thời điểm, đúng góc độ",
-    "skillEn": "[Set]\n[Turn 1] Playable if your Set character is “Atsumu Miya”. Draw 1 card, and that character gets +1 Set Point. Furthermore, look at the top 3 cards of your deck, reveal up to 1 “BAM!” among them and add it to your hand. Place the rest at the bottom of your deck in any order.",
-    "skillVi": "[Chuyền]\n[1/Lượt] Dùng được khi nhân vật Chuyền bóng của bạn là “Atsumu Miya”. Rút 1 lá và nhân vật đó nhận +1 điểm Chuyền. Ngoài ra, xem 3 lá trên cùng bộ bài, thêm tối đa 1 lá “BAM!” lên tay. Đặt các lá còn lại xuống đáy bộ bài theo thứ tự tùy chọn."
+    "skillEn": "[Set]\n[Turn 1] Playable if your Set character is “Atsumu Miya”. Draw 1 card, and that character gets +1 Set Point. Furthermore, look at the top 3 cards of your deck, reveal up to 1 “HOÀN HẢO! (PERFECTO!)” among them and add it to your hand. Place the rest at the bottom of your deck in any order.",
+    "skillVi": "[Chuyền]\n[1/Lượt] Dùng được khi nhân vật Chuyền bóng của bạn là “Atsumu Miya”. Rút 1 lá và nhân vật đó nhận +1 điểm Chuyền. Ngoài ra, xem 3 lá trên cùng bộ bài, thêm tối đa 1 lá “HOÀN HẢO! (PERFECTO!)” lên tay. Đặt các lá còn lại xuống đáy bộ bài theo thứ tự tùy chọn."
   },
   "HV-P04-100": {
     "name": "WIN IT... FOR US TOO!!!",

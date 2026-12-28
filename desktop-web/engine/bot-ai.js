@@ -230,6 +230,53 @@ export function chooseBotAction(engine, state, botPlayer) {
       if (prompt.max === 0 || prompt.mode === 'inspect') {
         return { type: 'resolvePrompt', selectedIds: [] };
       }
+      if (prompt.mode === 'order_bottom') {
+        return { type: 'resolvePrompt', selectedIds: (prompt.candidates || []).map((c) => c.uniqueId) };
+      }
+
+      if (Array.isArray(prompt.areaTabs) && prompt.eachArea) {
+        const need = prompt.perArea || 2;
+        const picked = [];
+        for (const t of prompt.areaTabs) {
+          picked.push(...(t.cards || []).slice(0, need).map((c) => c.uniqueId));
+        }
+        return { type: 'resolvePrompt', selectedIds: picked };
+      }
+
+      if (Array.isArray(prompt.areaTabs) && prompt.sameArea) {
+        const validTab = prompt.areaTabs.find((t) => t.hasValid);
+        if (!validTab) return { type: 'resolvePrompt', selectedIds: [] };
+        const cardsInTab = validTab.cards || [];
+        if (prompt.sameSchool) {
+          const bySchool = new Map();
+          for (const c of cardsInTab) {
+            const scs = Array.isArray(c.schools) && c.schools.length ? c.schools : (c.school ? [c.school] : []);
+            for (const sc of scs) {
+              if (!bySchool.has(sc)) bySchool.set(sc, []);
+              bySchool.get(sc).push(c);
+            }
+          }
+          for (const [, list] of bySchool) {
+            if (list.length >= prompt.max) {
+              return { type: 'resolvePrompt', selectedIds: list.slice(0, prompt.max).map((c) => c.uniqueId) };
+            }
+          }
+          return { type: 'resolvePrompt', selectedIds: [] };
+        }
+        if (prompt.distinctNames) {
+          const picked = [];
+          const usedNames = new Set();
+          for (const c of cardsInTab) {
+            if (!usedNames.has(c.name)) {
+              usedNames.add(c.name);
+              picked.push(c.uniqueId);
+              if (picked.length >= prompt.max) break;
+            }
+          }
+          return { type: 'resolvePrompt', selectedIds: picked.length >= prompt.min ? picked : [] };
+        }
+        return { type: 'resolvePrompt', selectedIds: cardsInTab.slice(0, prompt.max).map((c) => c.uniqueId) };
+      }
 
       const eligibleSet = Array.isArray(prompt.eligibleIds) ? new Set(prompt.eligibleIds) : null;
       const pool = eligibleSet

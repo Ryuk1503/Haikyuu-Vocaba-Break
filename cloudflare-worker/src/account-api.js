@@ -245,6 +245,102 @@ function hydrateUserRow(row) {
   };
 }
 
+const DAILY_MYSTERY_PACK_POOL = ['HV-P01-EN', 'HV-P02-EN', 'HV-P03', 'HV-P04', 'HV-PR-EN'];
+
+const DAILY_QUEST_EASY = {
+  id: 'q_easy', tier: 'easy', tierLabel: 'DỄ',
+  title: 'Chơi 1 trận bất kỳ', desc: 'Hoàn thành 1 trận Bot, Đấu giải hoặc Online',
+  target: 1, coins: 50, dust: 0, statKey: 'matches',
+};
+
+const DAILY_QUEST_MEDIUM_POOL = [
+  { id: 'q_med_events', tier: 'medium', tierLabel: 'VỪA', title: 'Dùng 3 lá Sự kiện', desc: 'Chơi tổng 3 lá Sự kiện trong trận', target: 3, coins: 100, dust: 0, statKey: 'eventsPlayed' },
+  { id: 'q_med_skills', tier: 'medium', tierLabel: 'VỪA', title: 'Kích kỹ năng nhân vật 5 lần', desc: 'Kích hoạt kỹ năng nhân vật 5 lần', target: 5, coins: 100, dust: 0, statKey: 'charSkills' },
+  { id: 'q_med_guts', tier: 'medium', tierLabel: 'VỪA', title: 'Trả Ý chí kích kỹ năng 3 lần', desc: 'Sử dụng kỹ năng trả Ý chí 3 lần', target: 3, coins: 100, dust: 0, statKey: 'gutsPaidCount' },
+  { id: 'q_med_atk6', tier: 'medium', tierLabel: 'VỪA', title: 'Đập bóng đạt 6+ điểm (3 lần)', desc: 'Tung cú Đập bóng đạt từ 6 điểm trở lên', target: 3, coins: 100, dust: 0, statKey: 'atk6Plus' },
+];
+
+const DAILY_QUEST_HARD_POOL = [
+  { id: 'q_hard_atk8', tier: 'hard', tierLabel: 'KHÓ', title: 'Tung cú Đập đạt 8+ điểm', desc: 'Đạt từ 8 điểm Đập trong 1 pha tấn công', target: 1, coins: 0, dust: 120, statKey: 'atk8Plus' },
+  { id: 'q_hard_block', tier: 'hard', tierLabel: 'KHÓ', title: 'Chặn bóng thành công 2 lần', desc: 'Chặn đứng cú tấn công của đối thủ 2 lần', target: 2, coins: 0, dust: 120, statKey: 'blocksWon' },
+  { id: 'q_hard_sweep', tier: 'hard', tierLabel: 'KHÓ', title: 'Thắng trắng 1 trận', desc: 'Thắng 1 trận mà không để thua set nào', target: 1, coins: 0, dust: 120, statKey: 'sweepWin' },
+  { id: 'q_hard_burst', tier: 'hard', tierLabel: 'KHÓ', title: 'Kích 8 kỹ năng/Sự kiện trong 1 trận', desc: 'Kích hoạt ít nhất 8 lần trong cùng 1 trận đấu', target: 1, coins: 0, dust: 120, statKey: 'burst8' },
+];
+
+function fnv1aHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function getDailyMysteryPackId(dateKey) {
+  return DAILY_MYSTERY_PACK_POOL[fnv1aHash(`vobaca-mystery-${dateKey}`) % DAILY_MYSTERY_PACK_POOL.length];
+}
+
+function getDailyQuestDefs(dateKey) {
+  const med = DAILY_QUEST_MEDIUM_POOL[fnv1aHash(`vobaca-q-med-${dateKey}`) % DAILY_QUEST_MEDIUM_POOL.length];
+  const hard = DAILY_QUEST_HARD_POOL[fnv1aHash(`vobaca-q-hard-${dateKey}`) % DAILY_QUEST_HARD_POOL.length];
+  return [DAILY_QUEST_EASY, med, hard];
+}
+
+function ensureDailyQuests(user, today = getVietnamDateKey()) {
+  if (!user.dailyCheckIn || typeof user.dailyCheckIn !== 'object') {
+    user.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
+  }
+  const defs = getDailyQuestDefs(today);
+  const existing = user.dailyCheckIn.quests;
+  const sameIds = existing && existing.date === today && defs.every((d) => d.id in (existing.progress || {}));
+  if (!sameIds) {
+    const progress = {};
+    const claimed = {};
+    for (const d of defs) {
+      progress[d.id] = 0;
+      claimed[d.id] = false;
+    }
+    user.dailyCheckIn.quests = {
+      date: today,
+      progress,
+      claimed,
+      packClaimed: false,
+    };
+  }
+  return user.dailyCheckIn.quests;
+}
+
+function serializeDailyQuests(user) {
+  const today = getVietnamDateKey();
+  const defs = getDailyQuestDefs(today);
+  const q = ensureDailyQuests(user, today);
+  const items = defs.map((def) => {
+    const progress = Math.min(def.target, Math.max(0, Number(q.progress?.[def.id]) || 0));
+    return {
+      id: def.id,
+      tier: def.tier,
+      tierLabel: def.tierLabel,
+      title: def.title,
+      desc: def.desc,
+      target: def.target,
+      progress,
+      coins: def.coins,
+      dust: def.dust,
+      done: progress >= def.target,
+      claimed: Boolean(q.claimed?.[def.id]),
+    };
+  });
+  const completedCount = items.filter((it) => it.done).length;
+  return {
+    date: today,
+    mysteryPackId: getDailyMysteryPackId(today),
+    completedCount,
+    packReady: completedCount >= defs.length && !q.packClaimed,
+    packClaimed: Boolean(q.packClaimed),
+    items,
+  };
+}
+
 function serializeClientAccount(user) {
   return {
     id: user.id,
@@ -260,6 +356,7 @@ function serializeClientAccount(user) {
       pity: user.pity,
       stats: user.stats,
       dailyCheckIn: user.dailyCheckIn,
+      dailyQuests: serializeDailyQuests(user),
     },
     customDecks: user.customDecks,
     deletedPresets: user.deletedPresets,
@@ -491,6 +588,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     if (reward.dust > 0) user.dust += reward.dust;
 
     user.dailyCheckIn = {
+      ...ci,
       streak: nextDay,
       lastClaimDate: today,
       cycleCount: nextDay >= 7 ? 1 : 0,
@@ -685,12 +783,92 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       const base = playMode === 'online' ? (won ? 250 : 100) : (won ? 150 : 60);
       total = base + mySets * 30;
     }
+    // Update rotating Daily Quests progress automatically on match completion
+    const defs = getDailyQuestDefs(today);
+    const dq = ensureDailyQuests(user, today);
+    const qs = (body.questStats && typeof body.questStats === 'object') ? body.questStats : {};
+    const clampInt = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+    const totalTrigs = clampInt(qs.totalTriggers ?? body.skillsUsed, 30);
+    const increments = {
+      matches: 1,
+      eventsPlayed: clampInt(qs.eventsPlayed, 15),
+      charSkills: clampInt(qs.charSkills, 20),
+      gutsPaidCount: clampInt(qs.gutsPaidCount, 15),
+      atk6Plus: clampInt(qs.atk6Plus, 15),
+      atk8Plus: clampInt(qs.atk8Plus, 10),
+      blocksWon: clampInt(qs.blocksWon, 10),
+      sweepWin: (won && Boolean(qs.sweepWin)) ? 1 : 0,
+      burst8: totalTrigs >= 8 ? 1 : 0,
+    };
+    for (const def of defs) {
+      const add = increments[def.statKey] || 0;
+      if (add > 0) {
+        dq.progress[def.id] = Math.min(def.target, (Number(dq.progress?.[def.id]) || 0) + add);
+      }
+    }
+
     dr.count += 1;
     user.coins += total;
     user.stats.lastMatchRewardAt = now;
     user.stats.dailyRewards = dr;
     await saveUserState(env.DB, user);
     return jsonResponse({ ok: true, total, account: serializeClientAccount(user) });
+  }
+
+  // =========================================================================
+  // DAILY QUESTS: CLAIM INDIVIDUAL QUEST & CLAIM DAILY SERVER MYSTERY PACK
+  // =========================================================================
+  if (path === '/api/account/daily-quest/claim' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const today = getVietnamDateKey();
+    const defs = getDailyQuestDefs(today);
+    const def = defs.find((d) => d.id === body.questId);
+    if (!def) return jsonResponse({ ok: false, error: 'Không tìm thấy nhiệm vụ.' }, 400);
+    const dq = ensureDailyQuests(user, today);
+    const prog = Math.min(def.target, Math.max(0, Number(dq.progress?.[def.id]) || 0));
+    if (prog < def.target) {
+      return jsonResponse({ ok: false, error: 'Bạn chưa hoàn thành nhiệm vụ này.' }, 400);
+    }
+    if (dq.claimed?.[def.id]) {
+      return jsonResponse({ ok: false, error: 'Bạn đã nhận thưởng nhiệm vụ này hôm nay rồi.' }, 400);
+    }
+    dq.claimed[def.id] = true;
+    if (def.coins > 0) user.coins += def.coins;
+    if (def.dust > 0) user.dust += def.dust;
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      questId: def.id,
+      reward: { coins: def.coins, dust: def.dust },
+      account: serializeClientAccount(user),
+    });
+  }
+
+  if (path === '/api/account/daily-quest/claim-pack' && method === 'POST') {
+    const today = getVietnamDateKey();
+    const defs = getDailyQuestDefs(today);
+    const dq = ensureDailyQuests(user, today);
+    const allDone = defs.every((def) => (Number(dq.progress?.[def.id]) || 0) >= def.target);
+    if (!allDone) {
+      return jsonResponse({ ok: false, error: 'Hãy hoàn thành đủ 3/3 nhiệm vụ hôm nay để mở Pack Bí Ẩn!' }, 400);
+    }
+    if (dq.packClaimed) {
+      return jsonResponse({ ok: false, error: 'Bạn đã mở Pack Bí Ẩn của hôm nay rồi!' }, 400);
+    }
+    const packId = getDailyMysteryPackId(today);
+    const product = PRODUCTS[packId] || PRODUCTS['HV-P01-EN'];
+    const rawCards = product.kind === 'promo'
+      ? rollSinglePromoPack(product.id, product.packSize)
+      : rollSingleBoosterPack(product.id, user.pity);
+    const packResult = commitRollToUser(user, product.id, rawCards, 1, false);
+    dq.packClaimed = true;
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      packId: product.id,
+      packResult,
+      account: serializeClientAccount(user),
+    });
   }
 
   // =========================================================================

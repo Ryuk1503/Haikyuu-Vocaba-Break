@@ -28,10 +28,7 @@
             </button>
             <button type="button" class="menu-status-chip menu-checkin-chip" id="menu-checkin-chip">
                 <span class="checkin-dot hidden" id="checkin-notify-dot"></span>
-                <span>ĐIỂM DANH</span>
-            </button>
-            <button type="button" class="menu-status-chip menu-admin-chip hidden" id="menu-admin-chip">
-                <span>ADMIN</span>
+                <span>SỰ KIỆN</span>
             </button>
             <div class="menu-status-chip">
                 <span class="menu-chip-muted">VB COIN</span>
@@ -608,19 +605,57 @@
         </div>
     </div>
 
-    <!-- 7-DAY DAILY CHECK-IN MODAL (Fixed unified 820x540 Menu Window) -->
+    <!-- EVENTS HUB MODAL (Fixed unified 820x540 Menu Window) -->
     <div class="modal" id="checkin-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">ĐIỂM DANH 7 NGÀY</span>
+                <span class="panel-ribbon-title">SỰ KIỆN</span>
                 <button type="button" class="panel-close-btn" id="btn-close-checkin">Đóng</button>
             </div>
-            <div class="panel-ribbon-body menu-modal-body-fill checkin-body">
-                <div class="checkin-grid" id="checkin-grid"></div>
-                <div class="checkin-footer">
-                    <span class="checkin-status" id="checkin-status-text">0 / 7 ngày</span>
-                    <button type="button" class="btn btn-primary" id="btn-claim-checkin">NHẬN NGÀY 1</button>
-                </div>
+            <div class="panel-ribbon-body menu-modal-body-fill events-hub-body">
+                <aside class="events-banner-rail">
+                    <button type="button" class="event-banner-tab active" id="event-tab-checkin" data-event-tab="checkin">
+                        <span class="event-banner-tag">SỰ KIỆN TÂN THỦ</span>
+                        <span class="event-banner-name">ĐIỂM DANH 7 NGÀY</span>
+                        <span class="event-banner-sub" id="event-banner-checkin-prog">0 / 7 NGÀY</span>
+                    </button>
+                    <button type="button" class="event-banner-tab" id="event-tab-quests" data-event-tab="quests">
+                        <span class="event-banner-tag is-daily">HẰNG NGÀY</span>
+                        <span class="event-banner-name">NHIỆM VỤ HẰNG NGÀY</span>
+                        <span class="event-banner-sub" id="event-banner-quests-prog">0 / 3 HOÀN THÀNH</span>
+                    </button>
+                </aside>
+                <section class="events-stage" id="event-panel-checkin">
+                    <div class="checkin-grid" id="checkin-grid"></div>
+                    <div class="checkin-footer">
+                        <span class="checkin-status" id="checkin-status-text">0 / 7 ngày</span>
+                        <button type="button" class="btn btn-primary" id="btn-claim-checkin">NHẬN NGÀY 1</button>
+                    </div>
+                </section>
+                <section class="events-stage hidden" id="event-panel-quests">
+                    <div class="daily-quests-layout">
+                        <div class="daily-quest-list" id="daily-quest-list"></div>
+                        <div class="daily-quest-connector" id="daily-quest-connector" aria-hidden="true">
+                            <svg viewBox="0 0 28 300" preserveAspectRatio="none">
+                                <line class="dq-conn-spine" x1="14" y1="48" x2="14" y2="252" />
+                                <line class="dq-conn-branch" data-branch="0" x1="0" y1="48" x2="14" y2="48" />
+                                <line class="dq-conn-branch" data-branch="1" x1="0" y1="150" x2="14" y2="150" />
+                                <line class="dq-conn-branch" data-branch="2" x1="0" y1="252" x2="14" y2="252" />
+                                <line class="dq-conn-out" x1="14" y1="150" x2="28" y2="150" />
+                            </svg>
+                        </div>
+                        <div class="mystery-pack-column">
+                            <div class="mystery-pack-label">PACK BÍ ẨN</div>
+                            <button type="button" class="mystery-pack-card" id="btn-claim-mystery-pack" disabled>
+                                <img id="mystery-pack-img" src="assets/packs/pack-HV-P01.webp" alt="Pack bí ẩn" draggable="false">
+                                <div class="mystery-pack-curtain" id="mystery-pack-curtain">
+                                    <span class="mystery-pack-q" id="mystery-pack-q">?</span>
+                                </div>
+                                <div class="mystery-pack-cta hidden" id="mystery-pack-cta">NHẤN ĐỂ MỞ</div>
+                            </button>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
     </div>

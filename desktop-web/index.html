@@ -634,7 +634,7 @@
                         <span class="event-banner-name">ĐIỂM DANH 7 NGÀY</span>
                         <span class="event-banner-sub" id="event-banner-checkin-prog">0 / 7 NGÀY</span>
                     </button>
-                    <button type="button" class="event-banner-tab" id="event-tab-quests" data-event-tab="quests">
+                    <button type="button" class="event-banner-tab is-daily-banner" id="event-tab-quests" data-event-tab="quests">
                         <span class="event-banner-tag is-daily">HẰNG NGÀY</span>
                         <span class="event-banner-name">NHIỆM VỤ HẰNG NGÀY</span>
                         <span class="event-banner-sub" id="event-banner-quests-prog">0 / 3 HOÀN THÀNH</span>
@@ -652,7 +652,7 @@
                         <button type="button" class="btn btn-primary" id="btn-claim-checkin">NHẬN NGÀY 1</button>
                     </div>
                 </section>
-                <section class="events-stage hidden" id="event-panel-quests">
+                <section class="events-stage is-daily-stage hidden" id="event-panel-quests">
                     <div class="daily-quests-layout">
                         <div class="daily-quest-list" id="daily-quest-list"></div>
                         <div class="daily-quest-connector" id="daily-quest-connector" aria-hidden="true">
@@ -695,16 +695,18 @@
                         </div>
                         <div class="campaign-folder-body">
                             <div class="campaign-subview" id="campaign-subview-quests">
-                                <div class="campaign-info-strip">
-                                    <span>Đấu trận tự động rơi <strong>+15 ~ +45 Lông Quạ</strong> · Hoàn thành mốc để nhận thêm!</span>
-                                </div>
                                 <div class="campaign-quest-list" id="campaign-quest-list"></div>
+                                <div class="campaign-reset-bar">
+                                    <span class="campaign-reset-meta" id="campaign-quest-reset-meta">Lượt Reroll: 2 / 2</span>
+                                    <button type="button" class="btn btn-secondary btn-sm campaign-reset-btn" id="btn-campaign-reset-quests" disabled>REROLL NHIỆM VỤ</button>
+                                </div>
                             </div>
                             <div class="campaign-subview hidden" id="campaign-subview-shop">
-                                <div class="campaign-info-strip">
-                                    <span>Vật phẩm đổi từ Cửa hàng Sự kiện sẽ được cất thẳng vào <strong>Túi đồ</strong>.</span>
-                                </div>
                                 <div class="campaign-shop-grid" id="campaign-shop-grid"></div>
+                                <div class="campaign-reset-bar">
+                                    <span class="campaign-reset-meta" id="campaign-shop-reset-meta">Lượt Reset Shop: 2 / 2</span>
+                                    <button type="button" class="btn btn-secondary btn-sm campaign-reset-btn" id="btn-campaign-reset-shop" disabled>RESET CỬA HÀNG</button>
+                                </div>
                             </div>
                         </div>
                     </div>

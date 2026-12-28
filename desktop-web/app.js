@@ -443,6 +443,12 @@ class VobacaApp {
     document.querySelectorAll('.cf-tab[data-campaign-subtab]').forEach((btn) => {
       btn.addEventListener('click', () => this.switchCampaignSubTab(btn.dataset.campaignSubtab));
     });
+    document.getElementById('btn-campaign-reset-quests')?.addEventListener('click', () => {
+      this.handleResetCampaignQuests();
+    });
+    document.getElementById('btn-campaign-reset-shop')?.addEventListener('click', () => {
+      this.handleResetCampaignShop();
+    });
     document.getElementById('btn-claim-mystery-pack')?.addEventListener('click', () => {
       this.handleClaimDailyMysteryPack();
     });
@@ -2803,20 +2809,17 @@ class VobacaApp {
     const p1Actual = this.perspectivePlayer(1);
     const p2Actual = this.perspectivePlayer(2);
 
-    // 1) Center Playmat Live Power Strip (CPU 2 SERVE | 0 SETS 0 | - YOU)
+    // 1) Center Playmat Live Power Strip (CPU 2 GIAO | 0 SETS 0 | - YOU)
+    // Giữ thanh giữa gọn 1 dòng; mọi badge hiệu ứng đặc biệt hiển thị ở #active-modifiers-section cột trái.
     const setSideStat = (visualP, actualP) => {
       const powEl = document.getElementById(`p${visualP}-live-power`);
       const kindEl = document.getElementById(`p${visualP}-live-kind`);
       if (!powEl || !kindEl) return;
       let kindTxt = '';
-      let isSpecial = false;
       if (s.incoming && s.incoming.fromPlayer === actualP) {
         powEl.textContent = s.incoming.power;
         if (s.incoming.type === 'serve') kindTxt = 'GIAO';
         else if (s.incoming.type === 'block') kindTxt = 'CHẶN';
-        else if (s.incoming.feint) { kindTxt = 'BỎ NHỎ'; isSpecial = true; }
-        else if (s.incoming.noReduce) { kindTxt = 'CÔNG · KHÔNG GIẢM'; isSpecial = true; }
-        else if (s.incoming.blockOut > 0) { kindTxt = `CHẠM RA NGOÀI -${s.incoming.blockOut}`; isSpecial = true; }
         else kindTxt = 'CÔNG';
       } else if (actualP === p && s.rally?.playedInCurrentPhase) {
         if (s.phase === 'receive') {
@@ -2824,19 +2827,13 @@ class VobacaApp {
           kindTxt = 'ĐỠ';
         } else if (s.phase === 'block') {
           powEl.textContent = this.engine.getCurrentBlockPower(s, actualP);
-          if (s.rally.stuffedValue) { kindTxt = `CHẶN ĐỨNG · ${s.rally.stuffedValue}`; isSpecial = true; }
-          else if (s.rally.deflectionTotal) { kindTxt = `CHẠM TAY -${s.rally.deflectionTotal}`; isSpecial = true; }
-          else kindTxt = 'CHẶN';
+          kindTxt = 'CHẶN';
         } else if (s.phase === 'serve') {
           powEl.textContent = this.engine.getCurrentOffensePower(s, actualP);
           kindTxt = 'GIAO';
         } else if (s.phase === 'attack' || s.phase === 'set') {
           powEl.textContent = this.engine.getCurrentOffensePower(s, actualP);
-          if (s.rally.feintValue !== null) { kindTxt = 'BỎ NHỎ'; isSpecial = true; }
-          else if (s.rally.setterDumpValue !== null) { kindTxt = 'CHUYỀN LỪA'; isSpecial = true; }
-          else if (s.rally.offenseProtected) { kindTxt = 'CÔNG · KHÔNG GIẢM'; isSpecial = true; }
-          else if (s.rally.blockOutValue > 0) { kindTxt = `CHẠM RA NGOÀI -${s.rally.blockOutValue}`; isSpecial = true; }
-          else kindTxt = 'CÔNG';
+          kindTxt = 'CÔNG';
         } else {
           powEl.textContent = '-';
         }
@@ -2844,7 +2841,7 @@ class VobacaApp {
         powEl.textContent = '-';
       }
       kindEl.textContent = kindTxt;
-      kindEl.classList.toggle('is-special', isSpecial);
+      kindEl.classList.remove('is-special');
     };
     setSideStat(1, p1Actual);
     setSideStat(2, p2Actual);
@@ -4202,7 +4199,57 @@ class VobacaApp {
       }
     }
     this.switchCampaignSubTab(this.activeCampaignSubTab);
+
+    // Reroll Quests & Reset Shop buttons (2 resets each per account)
+    const maxR = Number(camp.maxResets) || 2;
+    const qLeft = camp.questResetsLeft ?? maxR;
+    const sLeft = camp.shopResetsLeft ?? maxR;
+    const canRQ = Boolean(camp.canResetQuests);
+    const canRS = Boolean(camp.canResetShop);
+
+    const qMeta = document.getElementById('campaign-quest-reset-meta');
+    const qBtn = document.getElementById('btn-campaign-reset-quests');
+    if (qMeta) qMeta.textContent = `Lượt Reroll: ${qLeft} / ${maxR}`;
+    if (qBtn) {
+      qBtn.disabled = !canRQ;
+      qBtn.classList.toggle('is-ready', canRQ);
+      qBtn.textContent = qLeft <= 0 ? 'ĐÃ HẾT LƯỢT REROLL' : 'REROLL NHIỆM VỤ';
+    }
+
+    const sMeta = document.getElementById('campaign-shop-reset-meta');
+    const sBtn = document.getElementById('btn-campaign-reset-shop');
+    if (sMeta) sMeta.textContent = `Lượt Reset Shop: ${sLeft} / ${maxR}`;
+    if (sBtn) {
+      sBtn.disabled = !canRS;
+      sBtn.classList.toggle('is-ready', canRS);
+      sBtn.textContent = sLeft <= 0 ? 'ĐÃ HẾT LƯỢT RESET' : 'RESET CỬA HÀNG';
+    }
+
     this.updateCheckInBadge();
+  }
+
+  async handleResetCampaignQuests() {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/event/reset-quests', 'POST', {});
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Chưa thể Reroll nhiệm vụ.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCardFlip(2);
+    this.renderCampaignEventPanel();
+    this.toast(`Đã Reroll toàn bộ nhiệm vụ sự kiện (còn ${res.questResetsLeft ?? 0} lượt)!`);
+  }
+
+  async handleResetCampaignShop() {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/event/reset-shop', 'POST', {});
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Chưa thể Reset cửa hàng sự kiện.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCardFlip(2);
+    this.renderCampaignEventPanel();
+    this.toast(`Đã làm mới Cửa hàng Sự kiện (còn ${res.shopResetsLeft ?? 0} lượt)!`);
   }
 
   async handleClaimCampaignQuest(questId) {

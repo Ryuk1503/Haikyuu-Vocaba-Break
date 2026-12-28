@@ -1653,11 +1653,11 @@ input, textarea, select, [contenteditable] { user-select: text; }
     padding: 0 10px;
     gap: 8px;
 }
-.mat-side-stat { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.mat-side-stat { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; }
 .mat-side-stat.right { justify-content: flex-end; }
-.mat-side-name { font-family: var(--font-display); font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mat-side-power { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; font-style: italic; color: #FFF; line-height: 1; }
-.mat-side-kind { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); }
+.mat-side-name { font-family: var(--font-display); font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); max-width: 118px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mat-side-power { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; font-style: italic; color: #FFF; line-height: 1; white-space: nowrap; flex-shrink: 0; }
+.mat-side-kind { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); white-space: nowrap; flex-shrink: 0; }
 .mat-side-kind.is-special {
     background: rgba(255, 106, 0, 0.22);
     color: #ffd166;
@@ -4251,6 +4251,21 @@ input, textarea, select, [contenteditable] { user-select: text; }
     background: #38BDF8;
     color: #090A0D;
 }
+.event-banner-tab.is-daily-banner {
+    background:
+        linear-gradient(135deg, rgba(9, 11, 16, 0.90) 0%, rgba(9, 11, 16, 0.72) 65%, rgba(56, 189, 248, 0.16) 100%),
+        url('assets/event-daily-quests-bg.webp') center 26% / cover no-repeat;
+}
+.event-banner-tab.is-daily-banner .event-banner-name,
+.event-banner-tab.is-daily-banner .event-banner-sub {
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.event-banner-tab.is-daily-banner.active {
+    background:
+        linear-gradient(135deg, rgba(16, 18, 24, 0.82) 0%, rgba(12, 14, 20, 0.64) 60%, rgba(56, 189, 248, 0.26) 100%),
+        url('assets/event-daily-quests-bg.webp') center 26% / cover no-repeat;
+    border-color: var(--orange);
+}
 .event-banner-tag.is-campaign {
     background: linear-gradient(90deg, #F47A1F 0%, #FACC15 100%);
     color: #090A0D;
@@ -4434,19 +4449,31 @@ input, textarea, select, [contenteditable] { user-select: text; }
     flex-direction: column;
     gap: 10px;
 }
-.campaign-info-strip {
+.campaign-reset-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 10px;
-    background: rgba(8, 10, 15, 0.74);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 0.78rem;
-    color: var(--ink-secondary);
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
 }
-.campaign-info-strip strong {
-    color: #FDE68A;
+.campaign-reset-meta {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--ink-secondary);
+}
+.campaign-reset-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+.campaign-reset-btn.is-ready {
+    background: var(--orange);
+    color: #090A0D;
+    border-color: var(--orange);
+    box-shadow: 0 0 14px rgba(244, 122, 31, 0.45);
 }
 
 .campaign-quest-list {
@@ -4614,6 +4641,13 @@ input, textarea, select, [contenteditable] { user-select: text; }
     gap: 5px;
     font-size: 0.8rem;
 }
+.events-stage.is-daily-stage {
+    background:
+        linear-gradient(180deg, rgba(13, 15, 22, 0.84) 0%, rgba(12, 14, 20, 0.74) 55%, rgba(10, 12, 18, 0.84) 100%),
+        url('assets/event-daily-quests-bg.webp') center center / cover no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 12px 14px;
+}
 .daily-quests-layout {
     flex: 1;
     min-height: 0;
@@ -4653,8 +4687,9 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 .daily-quest-row {
     flex: 1;
-    background: #0B0C10;
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(11, 12, 16, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(2px);
     padding: 16px 18px;
     display: flex;
     align-items: center;
@@ -4664,7 +4699,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 .daily-quest-row.is-ready {
     border-color: var(--orange);
-    background: linear-gradient(135deg, rgba(244, 122, 31, 0.16) 0%, #0B0C10 72%);
+    background: linear-gradient(135deg, rgba(244, 122, 31, 0.22) 0%, rgba(11, 12, 16, 0.86) 72%);
 }
 .daily-quest-row.is-claimed {
     opacity: 0.48;

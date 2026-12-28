@@ -413,6 +413,8 @@ function ensureCampaignEvent(user) {
       progress: {},
       claimed: {},
       bought: {},
+      questResetsUsed: 0,
+      shopResetsUsed: 0,
     };
   }
   const c = user.dailyCheckIn.campaign;
@@ -420,8 +422,12 @@ function ensureCampaignEvent(user) {
   if (!c.progress || typeof c.progress !== 'object') c.progress = {};
   if (!c.claimed || typeof c.claimed !== 'object') c.claimed = {};
   if (!c.bought || typeof c.bought !== 'object') c.bought = {};
+  c.questResetsUsed = Math.max(0, Math.min(2, Math.floor(Number(c.questResetsUsed) || 0)));
+  c.shopResetsUsed = Math.max(0, Math.min(2, Math.floor(Number(c.shopResetsUsed) || 0)));
   return c;
 }
+
+const CAMPAIGN_MAX_RESETS = 2;
 
 function serializeCampaignEvent(user) {
   const c = ensureCampaignEvent(user);
@@ -456,6 +462,10 @@ function serializeCampaignEvent(user) {
   });
   const completedCount = quests.filter((q) => q.done).length;
   const claimableCount = quests.filter((q) => q.done && !q.claimed).length;
+  const allQuestsClaimed = quests.length > 0 && quests.every((q) => q.claimed);
+  const allShopSoldOut = shop.length > 0 && shop.every((it) => it.remaining <= 0);
+  const questResetsLeft = Math.max(0, CAMPAIGN_MAX_RESETS - c.questResetsUsed);
+  const shopResetsLeft = Math.max(0, CAMPAIGN_MAX_RESETS - c.shopResetsUsed);
   return {
     id: CAMPAIGN_EVENT_ID,
     name: 'ĐÔI CÁNH QUẠ',
@@ -464,6 +474,13 @@ function serializeCampaignEvent(user) {
     completedCount,
     totalQuests: quests.length,
     claimableCount,
+    allQuestsClaimed,
+    allShopSoldOut,
+    questResetsLeft,
+    shopResetsLeft,
+    maxResets: CAMPAIGN_MAX_RESETS,
+    canResetQuests: allQuestsClaimed && questResetsLeft > 0,
+    canResetShop: allShopSoldOut && shopResetsLeft > 0,
     quests,
     shop,
   };
@@ -1058,6 +1075,45 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       shopItemId: item.id,
       price: item.price,
       addedToInventory: { itemId: item.itemId, count: item.qty, title: item.title },
+      account: serializeClientAccount(user),
+    });
+  }
+
+  if (path === '/api/account/event/reset-quests' && method === 'POST') {
+    const camp = ensureCampaignEvent(user);
+    const allClaimed = CAMPAIGN_QUESTS.every((q) => Boolean(camp.claimed?.[q.id]));
+    if (!allClaimed) {
+      return jsonResponse({ ok: false, error: 'Hãy hoàn thành và nhận đủ 6/6 nhiệm vụ trước khi Reroll.' }, 400);
+    }
+    if (camp.questResetsUsed >= CAMPAIGN_MAX_RESETS) {
+      return jsonResponse({ ok: false, error: 'Bạn đã dùng hết 2 lượt Reroll nhiệm vụ.' }, 400);
+    }
+    camp.questResetsUsed += 1;
+    camp.progress = {};
+    camp.claimed = {};
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      questResetsLeft: Math.max(0, CAMPAIGN_MAX_RESETS - camp.questResetsUsed),
+      account: serializeClientAccount(user),
+    });
+  }
+
+  if (path === '/api/account/event/reset-shop' && method === 'POST') {
+    const camp = ensureCampaignEvent(user);
+    const allSoldOut = CAMPAIGN_SHOP_ITEMS.every((it) => Math.max(0, Math.floor(Number(camp.bought?.[it.id]) || 0)) >= it.limit);
+    if (!allSoldOut) {
+      return jsonResponse({ ok: false, error: 'Hãy đổi hết toàn bộ vật phẩm trong Cửa hàng Sự kiện trước khi Reset.' }, 400);
+    }
+    if (camp.shopResetsUsed >= CAMPAIGN_MAX_RESETS) {
+      return jsonResponse({ ok: false, error: 'Bạn đã dùng hết 2 lượt Reset cửa hàng sự kiện.' }, 400);
+    }
+    camp.shopResetsUsed += 1;
+    camp.bought = {};
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      shopResetsLeft: Math.max(0, CAMPAIGN_MAX_RESETS - camp.shopResetsUsed),
       account: serializeClientAccount(user),
     });
   }

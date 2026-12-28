@@ -30,6 +30,10 @@
                 <span class="checkin-dot hidden" id="checkin-notify-dot"></span>
                 <span>SỰ KIỆN</span>
             </button>
+            <button type="button" class="menu-status-chip menu-inventory-chip" id="menu-inventory-chip">
+                <span>TÚI ĐỒ</span>
+                <strong class="inv-count-pill hidden" id="menu-inventory-count">0</strong>
+            </button>
             <div class="menu-status-chip">
                 <span class="menu-chip-muted">VB COIN</span>
                 <strong class="currency-coin" id="menu-coins-badge">1.500</strong>
@@ -56,7 +60,7 @@
             <div class="menu-left-column">
                 <div class="menu-brand-block">
                     <img src="assets/vobaca-en/official/logo.svg" alt="HAIKYU!! VOBACA!! BREAK" class="menu-official-logo">
-                    <span class="menu-brand-sub">AUTO SKILL · VIỆT HÓA · ONLINE</span>
+                    <span class="menu-brand-sub">A FANMADE PROJECT BY RYUK</span>
                 </div>
 
                 <!-- Primary 5-button stack -->
@@ -610,6 +614,13 @@
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title">SỰ KIỆN</span>
+                <div class="event-currency-pill hidden" id="event-campaign-currency-pill" title="Tiền tệ riêng sự kiện Đôi Cánh Quạ">
+                    <svg class="event-feather-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.5 3.5c-5.8.6-10.7 3.7-13.9 8.7l-2.6 4.1 1.4 1.4 3.4-2.1c4.5-1.1 8.4-4.1 10.6-8.4l-5.7 5.7-.9-.9 6.6-6.6c.5-.6.9-1.2 1.1-1.9z" fill="currentColor"/>
+                    </svg>
+                    <span>LÔNG QUẠ</span>
+                    <strong id="event-campaign-tokens">0</strong>
+                </div>
                 <button type="button" class="panel-close-btn" id="btn-close-checkin">Đóng</button>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill events-hub-body">
@@ -623,6 +634,11 @@
                         <span class="event-banner-tag is-daily">HẰNG NGÀY</span>
                         <span class="event-banner-name">NHIỆM VỤ HẰNG NGÀY</span>
                         <span class="event-banner-sub" id="event-banner-quests-prog">0 / 3 HOÀN THÀNH</span>
+                    </button>
+                    <button type="button" class="event-banner-tab is-campaign-banner" id="event-tab-campaign" data-event-tab="campaign">
+                        <span class="event-banner-tag is-campaign">SỰ KIỆN ĐẶC BIỆT</span>
+                        <span class="event-banner-name">ĐÔI CÁNH QUẠ</span>
+                        <span class="event-banner-sub" id="event-banner-campaign-prog">0 / 6 HOÀN THÀNH</span>
                     </button>
                 </aside>
                 <section class="events-stage" id="event-panel-checkin">
@@ -653,6 +669,39 @@
                                 </div>
                                 <div class="mystery-pack-cta hidden" id="mystery-pack-cta">NHẤN ĐỂ MỞ</div>
                             </button>
+                        </div>
+                    </div>
+                </section>
+                <section class="events-stage hidden" id="event-panel-campaign">
+                    <div class="campaign-folder is-tab-left" id="campaign-folder">
+                        <div class="campaign-folder-tabs">
+                            <button type="button" class="cf-tab cf-tab-left active" id="cf-tab-quests" data-campaign-subtab="quests">
+                                <span class="cf-tab-label">NHIỆM VỤ SỰ KIỆN</span>
+                                <span class="cf-tab-dot hidden" id="cf-quests-dot"></span>
+                            </button>
+                            <button type="button" class="cf-tab cf-tab-right" id="cf-tab-shop" data-campaign-subtab="shop">
+                                <span class="cf-tab-label">CỬA HÀNG SỰ KIỆN</span>
+                            </button>
+                            <svg class="cf-tabs-stroke" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+                                <path class="cf-stroke-dim cf-dim-left-active" d="M 475,1 L 999,1 L 999,39" />
+                                <path class="cf-stroke-active cf-act-left-active" d="M 1,40 L 1,1 L 475,1 L 525,39 L 999,39" />
+                                <path class="cf-stroke-dim cf-dim-right-active" d="M 1,39 L 1,1 L 525,1" />
+                                <path class="cf-stroke-active cf-act-right-active" d="M 1,39 L 475,39 L 525,1 L 999,1 L 999,40" />
+                            </svg>
+                        </div>
+                        <div class="campaign-folder-body">
+                            <div class="campaign-subview" id="campaign-subview-quests">
+                                <div class="campaign-info-strip">
+                                    <span>Đấu trận tự động rơi <strong>+15 ~ +45 Lông Quạ</strong> · Hoàn thành mốc để nhận thêm!</span>
+                                </div>
+                                <div class="campaign-quest-list" id="campaign-quest-list"></div>
+                            </div>
+                            <div class="campaign-subview hidden" id="campaign-subview-shop">
+                                <div class="campaign-info-strip">
+                                    <span>Vật phẩm đổi từ Cửa hàng Sự kiện sẽ được cất thẳng vào <strong>Túi đồ</strong>.</span>
+                                </div>
+                                <div class="campaign-shop-grid" id="campaign-shop-grid"></div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -929,16 +978,20 @@
     </div>
 
     <!-- ============================================ -->
-    <!-- TCG SHOP & PACK / BOX OPENING MODAL (MINIMAL) -->
+    <!-- TCG SHOP & PACK / BOX OPENING (FULL SCREEN)  -->
     <!-- ============================================ -->
-    <div class="modal" id="shop-modal">
+    <div class="modal modal-fullscreen" id="shop-modal">
         <div class="modal-content shop-modal-window" id="shop-modal-window">
             <div class="panel-ribbon-head shop-modal-head">
                 <span class="panel-ribbon-title" id="shop-modal-title">CỬA HÀNG</span>
                 <div class="shop-currency-bar">
+                    <button type="button" class="shop-stat-pill shop-inv-shortcut" id="btn-shop-open-inventory">
+                        <span>TÚI ĐỒ</span>
+                        <strong class="currency-coin" id="shop-inv-count">0</strong>
+                    </button>
                     <div class="shop-stat-pill"><span>VB COIN</span><strong class="currency-coin" id="shop-coins-count">1.500</strong></div>
                     <div class="shop-stat-pill"><span>BỤI</span><strong class="currency-dust" id="shop-dust-count">200</strong></div>
-                    <button type="button" class="panel-close-btn" id="btn-close-shop">Đóng</button>
+                    <button type="button" class="panel-close-btn" id="btn-close-shop">Quay lại</button>
                 </div>
             </div>
 
@@ -1018,6 +1071,34 @@
                             <div class="preview-skill-box hidden" id="shop-zoom-skill-box"></div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- DEDICATED FULL-SCREEN INVENTORY SCREEN       -->
+    <!-- ============================================ -->
+    <div class="modal modal-fullscreen" id="inventory-modal">
+        <div class="modal-content inventory-screen-window" id="inventory-screen-window">
+            <div class="panel-ribbon-head shop-modal-head">
+                <span class="panel-ribbon-title">TÚI ĐỒ</span>
+                <div class="inv-filter-tabs" id="inv-filter-tabs">
+                    <button type="button" class="seg-btn active" data-inv-filter="all">TẤT CẢ</button>
+                    <button type="button" class="seg-btn" data-inv-filter="pack">GÓI THẺ</button>
+                    <button type="button" class="seg-btn" data-inv-filter="item">VẬT PHẨM</button>
+                </div>
+                <div class="shop-currency-bar">
+                    <div class="shop-stat-pill"><span>VB COIN</span><strong class="currency-coin" id="inv-coins-count">1.500</strong></div>
+                    <div class="shop-stat-pill"><span>BỤI</span><strong class="currency-dust" id="inv-dust-count">200</strong></div>
+                    <button type="button" class="panel-close-btn" id="btn-close-inventory">Quay lại</button>
+                </div>
+            </div>
+            <div class="inventory-screen-body">
+                <div class="inventory-grid" id="inventory-grid"></div>
+                <div class="inventory-empty hidden" id="inventory-empty">
+                    <div class="inventory-empty-title">TÚI ĐỒ TRỐNG</div>
+                    <div class="inventory-empty-sub">Các gói thẻ nhận từ Sự kiện, Điểm danh, Đấu giải và vật phẩm chưa mở sẽ được cất tại đây.</div>
                 </div>
             </div>
         </div>

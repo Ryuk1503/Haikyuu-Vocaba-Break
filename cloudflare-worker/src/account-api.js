@@ -341,6 +341,134 @@ function serializeDailyQuests(user) {
   };
 }
 
+function ensureInventory(user) {
+  if (!user.dailyCheckIn || typeof user.dailyCheckIn !== 'object') {
+    user.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
+  }
+  if (!user.dailyCheckIn.inventory || typeof user.dailyCheckIn.inventory !== 'object' || Array.isArray(user.dailyCheckIn.inventory)) {
+    user.dailyCheckIn.inventory = {};
+  }
+  const clean = {};
+  for (const [k, v] of Object.entries(user.dailyCheckIn.inventory)) {
+    const n = Math.floor(Number(v) || 0);
+    if (n > 0) clean[k] = n;
+  }
+  user.dailyCheckIn.inventory = clean;
+  return clean;
+}
+
+function addInventoryItem(user, itemId, qty = 1) {
+  const n = Math.max(0, Math.floor(Number(qty) || 0));
+  if (!itemId || n <= 0) return;
+  const inv = ensureInventory(user);
+  inv[itemId] = (inv[itemId] || 0) + n;
+}
+
+function consumeInventoryItem(user, itemId, qty = 1) {
+  const n = Math.max(1, Math.floor(Number(qty) || 1));
+  const inv = ensureInventory(user);
+  if ((inv[itemId] || 0) < n) return false;
+  inv[itemId] -= n;
+  if (inv[itemId] <= 0) delete inv[itemId];
+  return true;
+}
+
+const SPECIAL_INVENTORY_ITEMS = {
+  SR_CHEST: { id: 'SR_CHEST', kind: 'sr_chest', maxBatch: 1 },
+  COIN_BAG_400: { id: 'COIN_BAG_400', kind: 'currency', coins: 400, dust: 0, maxBatch: 10 },
+  DUST_BAG_200: { id: 'DUST_BAG_200', kind: 'currency', coins: 0, dust: 200, maxBatch: 10 },
+};
+
+// =========================================================================
+// SEASONAL CAMPAIGN EVENT: "ĐÔI CÁNH QUẠ" (DEDICATED CURRENCY + 2 TABS)
+// =========================================================================
+const CAMPAIGN_EVENT_ID = 'crow_wings_s1';
+const CAMPAIGN_QUESTS = [
+  { id: 'cw_matches_3', title: 'Đấu 3 trận bất kỳ', desc: 'Hoàn thành 3 trận Bot, Đấu giải hoặc Online', target: 3, rewardTokens: 80, statKey: 'matches' },
+  { id: 'cw_wins_3', title: 'Chiến thắng 3 trận đấu', desc: 'Giành chiến thắng 3 trận bất kỳ', target: 3, rewardTokens: 120, statKey: 'wins' },
+  { id: 'cw_events_10', title: 'Chơi 10 lá Sự kiện', desc: 'Sử dụng tổng 10 lá Sự kiện trong trận', target: 10, rewardTokens: 120, statKey: 'eventsPlayed' },
+  { id: 'cw_skills_15', title: 'Kích kỹ năng nhân vật 15 lần', desc: 'Kích hoạt kỹ năng nhân vật tổng 15 lần', target: 15, rewardTokens: 150, statKey: 'charSkills' },
+  { id: 'cw_atk6_8', title: 'Đập bóng đạt 6+ điểm (8 lần)', desc: 'Tung cú Đập bóng từ 6 điểm trở lên 8 lần', target: 8, rewardTokens: 180, statKey: 'atk6Plus' },
+  { id: 'cw_block_5', title: 'Chặn bóng thành công 5 lần', desc: 'Chặn đứng cú tấn công của đối thủ 5 lần', target: 5, rewardTokens: 220, statKey: 'blocksWon' },
+];
+
+const CAMPAIGN_SHOP_ITEMS = [
+  { id: 'cw_sr_chest', itemId: 'SR_CHEST', qty: 1, price: 350, limit: 1, title: 'Rương Thẻ SR+', tag: 'GIỚI HẠN' },
+  { id: 'cw_pack_p04', itemId: 'HV-P04', qty: 1, price: 120, limit: 3, title: 'Pack Set 4 (HV-P04)', tag: 'GÓI THẺ' },
+  { id: 'cw_pack_p03', itemId: 'HV-P03', qty: 1, price: 120, limit: 3, title: 'Pack Set 3 (HV-P03)', tag: 'GÓI THẺ' },
+  { id: 'cw_pack_pr', itemId: 'HV-PR-EN', qty: 1, price: 160, limit: 2, title: 'Promo Pack (HV-PR)', tag: 'HIẾM' },
+  { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, title: 'Túi 400 VB Coin', tag: 'TÀI NGUYÊN' },
+  { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, title: 'Túi 200 Bụi', tag: 'TÀI NGUYÊN' },
+];
+
+function ensureCampaignEvent(user) {
+  if (!user.dailyCheckIn || typeof user.dailyCheckIn !== 'object') {
+    user.dailyCheckIn = { streak: 0, lastClaimDate: null, cycleCount: 0 };
+  }
+  const cur = user.dailyCheckIn.campaign;
+  if (!cur || typeof cur !== 'object' || cur.id !== CAMPAIGN_EVENT_ID) {
+    user.dailyCheckIn.campaign = {
+      id: CAMPAIGN_EVENT_ID,
+      tokens: 0,
+      progress: {},
+      claimed: {},
+      bought: {},
+    };
+  }
+  const c = user.dailyCheckIn.campaign;
+  c.tokens = Math.max(0, Math.floor(Number(c.tokens) || 0));
+  if (!c.progress || typeof c.progress !== 'object') c.progress = {};
+  if (!c.claimed || typeof c.claimed !== 'object') c.claimed = {};
+  if (!c.bought || typeof c.bought !== 'object') c.bought = {};
+  return c;
+}
+
+function serializeCampaignEvent(user) {
+  const c = ensureCampaignEvent(user);
+  const quests = CAMPAIGN_QUESTS.map((def) => {
+    const progress = Math.min(def.target, Math.max(0, Number(c.progress?.[def.id]) || 0));
+    const done = progress >= def.target;
+    const claimed = Boolean(c.claimed?.[def.id]);
+    return {
+      id: def.id,
+      title: def.title,
+      desc: def.desc,
+      target: def.target,
+      progress,
+      rewardTokens: def.rewardTokens,
+      done,
+      claimed,
+    };
+  });
+  const shop = CAMPAIGN_SHOP_ITEMS.map((item) => {
+    const bought = Math.max(0, Math.floor(Number(c.bought?.[item.id]) || 0));
+    return {
+      id: item.id,
+      itemId: item.itemId,
+      qty: item.qty,
+      price: item.price,
+      limit: item.limit,
+      bought,
+      remaining: Math.max(0, item.limit - bought),
+      title: item.title,
+      tag: item.tag,
+    };
+  });
+  const completedCount = quests.filter((q) => q.done).length;
+  const claimableCount = quests.filter((q) => q.done && !q.claimed).length;
+  return {
+    id: CAMPAIGN_EVENT_ID,
+    name: 'ĐÔI CÁNH QUẠ',
+    currencyName: 'LÔNG QUẠ',
+    tokens: c.tokens,
+    completedCount,
+    totalQuests: quests.length,
+    claimableCount,
+    quests,
+    shop,
+  };
+}
+
 function serializeClientAccount(user) {
   return {
     id: user.id,
@@ -357,6 +485,8 @@ function serializeClientAccount(user) {
       stats: user.stats,
       dailyCheckIn: user.dailyCheckIn,
       dailyQuests: serializeDailyQuests(user),
+      campaignEvent: serializeCampaignEvent(user),
+      inventory: { ...ensureInventory(user) },
     },
     customDecks: user.customDecks,
     deletedPresets: user.deletedPresets,
@@ -594,10 +724,10 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       cycleCount: nextDay >= 7 ? 1 : 0,
     };
 
-    let promoPack = null;
+    let addedToInventory = null;
     if (reward.promoPack) {
-      const rawCards = rollSinglePromoPack('HV-PR-EN', 3);
-      promoPack = commitRollToUser(user, 'HV-PR-EN', rawCards, 1, false);
+      addInventoryItem(user, 'HV-PR-EN', 1);
+      addedToInventory = { itemId: 'HV-PR-EN', count: 1 };
     }
 
     await saveUserState(env.DB, user);
@@ -605,7 +735,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       ok: true,
       day: nextDay,
       reward,
-      promoPack,
+      addedToInventory,
       account: serializeClientAccount(user),
     });
   }
@@ -773,10 +903,9 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       dr.tourCount += 1;
       if (Boolean(body.tourChampion) && won && dr.tourChampCount < 2) {
         dr.tourChampCount += 1;
+        addInventoryItem(user, 'HV-PR-EN', 1);
         if (user.tournament && typeof user.tournament === 'object') {
-          user.tournament.freePromoPending = true;
-        } else {
-          user.tournament = { freePromoPending: true };
+          user.tournament.freePromoPending = false;
         }
       }
     } else {
@@ -791,6 +920,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     const totalTrigs = clampInt(qs.totalTriggers ?? body.skillsUsed, 30);
     const increments = {
       matches: 1,
+      wins: won ? 1 : 0,
       eventsPlayed: clampInt(qs.eventsPlayed, 15),
       charSkills: clampInt(qs.charSkills, 20),
       gutsPaidCount: clampInt(qs.gutsPaidCount, 15),
@@ -807,12 +937,23 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       }
     }
 
+    // Update Seasonal Campaign Event ("ĐÔI CÁNH QUẠ"): match token drop + milestone progress
+    const camp = ensureCampaignEvent(user);
+    const eventTokensGained = playMode === 'online' ? (won ? 45 : 20) : (won ? 30 : 15);
+    camp.tokens += eventTokensGained;
+    for (const def of CAMPAIGN_QUESTS) {
+      const add = increments[def.statKey] || 0;
+      if (add > 0) {
+        camp.progress[def.id] = Math.min(def.target, (Number(camp.progress?.[def.id]) || 0) + add);
+      }
+    }
+
     dr.count += 1;
     user.coins += total;
     user.stats.lastMatchRewardAt = now;
     user.stats.dailyRewards = dr;
     await saveUserState(env.DB, user);
-    return jsonResponse({ ok: true, total, account: serializeClientAccount(user) });
+    return jsonResponse({ ok: true, total, eventTokensGained, account: serializeClientAccount(user) });
   }
 
   // =========================================================================
@@ -857,18 +998,142 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     }
     const packId = getDailyMysteryPackId(today);
     const product = PRODUCTS[packId] || PRODUCTS['HV-P01-EN'];
-    const rawCards = product.kind === 'promo'
-      ? rollSinglePromoPack(product.id, product.packSize)
-      : rollSingleBoosterPack(product.id, user.pity);
-    const packResult = commitRollToUser(user, product.id, rawCards, 1, false);
+    addInventoryItem(user, product.id, 1);
     dq.packClaimed = true;
     await saveUserState(env.DB, user);
     return jsonResponse({
       ok: true,
       packId: product.id,
-      packResult,
+      addedToInventory: { itemId: product.id, count: 1 },
       account: serializeClientAccount(user),
     });
+  }
+
+  // =========================================================================
+  // SEASONAL CAMPAIGN EVENT: CLAIM QUEST & BUY FROM EVENT SHOP
+  // =========================================================================
+  if (path === '/api/account/event/claim-quest' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const def = CAMPAIGN_QUESTS.find((q) => q.id === body.questId);
+    if (!def) return jsonResponse({ ok: false, error: 'Không tìm thấy nhiệm vụ sự kiện.' }, 400);
+    const camp = ensureCampaignEvent(user);
+    const prog = Math.min(def.target, Math.max(0, Number(camp.progress?.[def.id]) || 0));
+    if (prog < def.target) {
+      return jsonResponse({ ok: false, error: 'Bạn chưa hoàn thành nhiệm vụ này.' }, 400);
+    }
+    if (camp.claimed?.[def.id]) {
+      return jsonResponse({ ok: false, error: 'Bạn đã nhận thưởng nhiệm vụ này rồi.' }, 400);
+    }
+    camp.claimed[def.id] = true;
+    camp.tokens += def.rewardTokens;
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      questId: def.id,
+      tokensGained: def.rewardTokens,
+      account: serializeClientAccount(user),
+    });
+  }
+
+  if (path === '/api/account/event/buy' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const item = CAMPAIGN_SHOP_ITEMS.find((it) => it.id === body.shopItemId);
+    if (!item) return jsonResponse({ ok: false, error: 'Không tìm thấy vật phẩm sự kiện.' }, 400);
+    const camp = ensureCampaignEvent(user);
+    const bought = Math.max(0, Math.floor(Number(camp.bought?.[item.id]) || 0));
+    if (bought >= item.limit) {
+      return jsonResponse({ ok: false, error: 'Vật phẩm này đã hết lượt đổi.' }, 400);
+    }
+    if (camp.tokens < item.price) {
+      return jsonResponse({ ok: false, error: `Cần ${item.price} Lông Quạ (bạn đang có ${camp.tokens}).` }, 400);
+    }
+    camp.tokens -= item.price;
+    camp.bought[item.id] = bought + 1;
+    addInventoryItem(user, item.itemId, item.qty);
+    await saveUserState(env.DB, user);
+    return jsonResponse({
+      ok: true,
+      shopItemId: item.id,
+      price: item.price,
+      addedToInventory: { itemId: item.itemId, count: item.qty, title: item.title },
+      account: serializeClientAccount(user),
+    });
+  }
+
+  // =========================================================================
+  // INVENTORY: OPEN PACKS OR USE STORED ITEMS (EXTENSIBLE FOR FUTURE ITEMS)
+  // =========================================================================
+  if (path === '/api/account/inventory/open' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const itemId = String(body.itemId || '').trim();
+    const reqCount = Math.max(1, Math.min(10, Math.floor(Number(body.count) || 1)));
+    const inv = ensureInventory(user);
+    const owned = inv[itemId] || 0;
+    if (owned < reqCount) {
+      return jsonResponse({ ok: false, error: 'Không đủ vật phẩm trong Túi đồ.' }, 400);
+    }
+
+    const product = PRODUCTS[itemId];
+    if (product) {
+      consumeInventoryItem(user, itemId, reqCount);
+      const rawCards = [];
+      if (product.kind === 'promo') {
+        for (let i = 0; i < reqCount; i++) rawCards.push(...rollSinglePromoPack(product.id, product.packSize));
+      } else {
+        for (let i = 0; i < reqCount; i++) rawCards.push(...rollSingleBoosterPack(product.id, user.pity));
+      }
+      const packResult = commitRollToUser(user, product.id, rawCards, reqCount, reqCount > 1);
+      await saveUserState(env.DB, user);
+      return jsonResponse({
+        ok: true,
+        itemId,
+        count: reqCount,
+        packResult,
+        account: serializeClientAccount(user),
+      });
+    }
+
+    const spec = SPECIAL_INVENTORY_ITEMS[itemId];
+    if (spec?.kind === 'sr_chest') {
+      consumeInventoryItem(user, itemId, 1);
+      const allHigh = [];
+      for (const c of CARD_MAP.values()) {
+        if (SR_PLUS_SET.has(c.rarity)) allHigh.push(c);
+      }
+      const unowned = allHigh.filter((c) => (Number(user.collection[c.cardId]) || 0) === 0);
+      const picked = pickRandom(unowned.length > 0 ? unowned : allHigh);
+      if (!picked) return jsonResponse({ ok: false, error: 'Không thể mở rương.' }, 500);
+      const prev = Math.max(0, Number(user.collection[picked.cardId]) || 0);
+      user.collection[picked.cardId] = prev + 1;
+      const packResult = {
+        productId: picked.setCode || 'HV-P04',
+        isBox: false,
+        packCount: 1,
+        packSize: 1,
+        pulls: [{ cardId: picked.cardId, isNew: prev === 0, ownedAfter: prev + 1 }],
+      };
+      await saveUserState(env.DB, user);
+      return jsonResponse({ ok: true, itemId, count: 1, packResult, account: serializeClientAccount(user) });
+    }
+
+    if (spec?.kind === 'currency') {
+      const useCnt = Math.min(reqCount, spec.maxBatch || 10);
+      consumeInventoryItem(user, itemId, useCnt);
+      const coins = (spec.coins || 0) * useCnt;
+      const dust = (spec.dust || 0) * useCnt;
+      user.coins += coins;
+      user.dust += dust;
+      await saveUserState(env.DB, user);
+      return jsonResponse({
+        ok: true,
+        itemId,
+        count: useCnt,
+        reward: { coins, dust },
+        account: serializeClientAccount(user),
+      });
+    }
+
+    return jsonResponse({ ok: false, error: 'Vật phẩm chưa được hỗ trợ.' }, 400);
   }
 
   // =========================================================================

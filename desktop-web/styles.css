@@ -3146,14 +3146,185 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 
 /* ==========================================================================
-   TCG SHOP & MINIMAL PACK / 10-PACK BOX OPENING (REAL PACK ART, FLAT HUD)
+   FULL-SCREEN DEDICATED SCREENS (SHOP & INVENTORY)
    ========================================================================== */
-.shop-modal-window {
+.modal.modal-fullscreen {
+    padding: 0;
+    background: #090A0D;
+}
+.shop-modal-window,
+.inventory-screen-window {
     position: relative;
-    width: min(920px, 94vw);
-    height: min(600px, 90vh);
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(244, 122, 31, 0.08), transparent 55%), #090A0D;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+}
+.inventory-screen-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(9, 10, 13, 0.94) 0%, rgba(9, 10, 13, 0.78) 52%, rgba(9, 10, 13, 0.86) 100%),
+        url('assets/event-karasuno-bg.webp') center bottom / cover no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 0;
+}
+.inventory-screen-window > * {
+    position: relative;
+    z-index: 1;
+}
+.menu-inventory-chip { cursor: pointer; }
+.inv-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    background: var(--orange);
+    color: #0D0E12;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+.shop-inv-shortcut {
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.shop-inv-shortcut:hover {
+    border-color: var(--orange);
+    background: rgba(244, 122, 31, 0.12);
+}
+.inv-filter-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.inventory-screen-body {
+    flex: 1;
+    min-height: 0;
+    padding: 28px 36px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+.inventory-card {
+    position: relative;
+    background: #0F1117;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 16px;
+    gap: 12px;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.inventory-card:hover {
+    border-color: rgba(244, 122, 31, 0.65);
+    transform: translateY(-2px);
+}
+.inventory-qty-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 2px 9px;
+    background: var(--orange);
+    color: #0B0C10;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 800;
+    font-style: italic;
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.inventory-art-stage {
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.inventory-art-stage img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+}
+.inventory-special-icon {
+    width: 128px;
+    height: 128px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-style: italic;
+    color: #ffd166;
+    background: radial-gradient(circle, rgba(244, 122, 31, 0.28), rgba(244, 122, 31, 0.06));
+    border: 1px solid rgba(244, 122, 31, 0.45);
+}
+.inventory-item-name {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+    text-align: center;
+    line-height: 1.15;
+}
+.inventory-item-sub {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    text-align: center;
+    margin-top: -6px;
+}
+.inventory-card-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+.inventory-card-actions .btn {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+}
+.inventory-empty {
+    margin: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 20px;
+}
+.inventory-empty-title {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.45);
+}
+.inventory-empty-sub {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    max-width: 420px;
 }
 .shop-screen-shake {
     animation: shopHitShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -3954,6 +4125,354 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .event-banner-tag.is-daily {
     background: #38BDF8;
     color: #090A0D;
+}
+.event-banner-tag.is-campaign {
+    background: linear-gradient(90deg, #F47A1F 0%, #FACC15 100%);
+    color: #090A0D;
+}
+.event-banner-tab.is-campaign-banner {
+    background:
+        linear-gradient(135deg, rgba(13, 15, 21, 0.88) 0%, rgba(244, 122, 31, 0.16) 100%),
+        url('assets/event-karasuno-bg.webp') center bottom / cover no-repeat;
+}
+.event-banner-tab.is-campaign-banner.active {
+    background:
+        linear-gradient(135deg, rgba(244, 122, 31, 0.30) 0%, rgba(16, 18, 24, 0.84) 75%),
+        url('assets/event-karasuno-bg.webp') center bottom / cover no-repeat;
+    border-color: var(--orange);
+}
+
+/* Dedicated Event Currency Pill (visible ONLY inside the Crow Wings event panel) */
+.event-currency-pill {
+    margin-left: auto;
+    margin-right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    background: linear-gradient(135deg, rgba(244, 122, 31, 0.18) 0%, rgba(14, 16, 24, 0.94) 100%);
+    border: 1px solid rgba(244, 122, 31, 0.62);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.event-currency-pill.hidden {
+    display: none;
+}
+.event-feather-icon {
+    width: 15px;
+    height: 15px;
+    color: #FDE68A;
+    flex-shrink: 0;
+}
+.event-currency-pill span {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #FDE68A;
+}
+.event-currency-pill strong {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 900;
+    font-style: italic;
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   SEASONAL CAMPAIGN EVENT: SLANTED FOLDER 2-TAB PANEL ("ĐÔI CÁNH QUẠ")
+   ========================================================================== */
+.campaign-folder {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.campaign-folder-tabs {
+    position: relative;
+    height: 40px;
+    flex-shrink: 0;
+    z-index: 3;
+    user-select: none;
+}
+.cf-tab {
+    position: absolute;
+    inset: 0;
+    border: none;
+    padding: 0;
+    background: #06070B;
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.07em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+.cf-tab-left {
+    padding-right: 50%;
+}
+.cf-tab-right {
+    padding-left: 50%;
+}
+.cf-tab:hover {
+    color: #FFFFFF;
+    background: #0D1018;
+}
+.cf-tab.active {
+    background: linear-gradient(180deg, #1A1F2E 0%, #131620 100%);
+    color: var(--orange);
+    text-shadow: 0 0 14px rgba(244, 122, 31, 0.35);
+    z-index: 2;
+    bottom: -1px;
+}
+.cf-tab-dot {
+    width: 7px;
+    height: 7px;
+    background: #F47A1F;
+    box-shadow: 0 0 8px rgba(244, 122, 31, 0.85);
+    transform: rotate(45deg);
+    flex-shrink: 0;
+}
+/* Sketch 1: Left tab active (\ diagonal from 47.5% top to 52.5% bottom) */
+.campaign-folder.is-tab-left .cf-tab-left {
+    clip-path: polygon(0 0, 47.5% 0, 52.5% 100%, 0 100%);
+}
+.campaign-folder.is-tab-left .cf-tab-right {
+    clip-path: polygon(47.5% 0, 100% 0, 100% 100%, 52.5% 100%);
+}
+/* Sketch 2: Right tab active (/ diagonal from 47.5% bottom to 52.5% top) */
+.campaign-folder.is-tab-right .cf-tab-left {
+    clip-path: polygon(0 0, 52.5% 0, 47.5% 100%, 0 100%);
+}
+.campaign-folder.is-tab-right .cf-tab-right {
+    clip-path: polygon(52.5% 0, 100% 0, 100% 100%, 47.5% 100%);
+}
+.cf-tabs-stroke {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+    overflow: visible;
+}
+.cf-tabs-stroke path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+.cf-stroke-dim {
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 1.25;
+}
+.cf-stroke-active {
+    stroke: var(--orange);
+    stroke-width: 1.8;
+}
+.campaign-folder.is-tab-left .cf-dim-right-active,
+.campaign-folder.is-tab-left .cf-act-right-active,
+.campaign-folder.is-tab-right .cf-dim-left-active,
+.campaign-folder.is-tab-right .cf-act-left-active {
+    display: none;
+}
+
+.campaign-folder-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, #131620 0%, rgba(15, 18, 27, 0.88) 46%, rgba(12, 14, 20, 0.72) 100%),
+        url('assets/event-karasuno-bg.webp') center bottom / cover no-repeat;
+    box-shadow:
+        inset 1.5px 0 0 rgba(244, 122, 31, 0.92),
+        inset -1.5px 0 0 rgba(244, 122, 31, 0.92),
+        inset 0 -1.5px 0 rgba(244, 122, 31, 0.92);
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.campaign-subview {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.campaign-info-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: rgba(8, 10, 15, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+}
+.campaign-info-strip strong {
+    color: #FDE68A;
+}
+
+.campaign-quest-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+}
+.campaign-quest-row {
+    background: rgba(9, 11, 16, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    backdrop-filter: blur(2px);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.campaign-quest-row.is-ready {
+    border-color: var(--orange);
+    background: linear-gradient(135deg, rgba(244, 122, 31, 0.22) 0%, rgba(11, 13, 19, 0.86) 72%);
+}
+.campaign-quest-row.is-claimed {
+    opacity: 0.52;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+.campaign-quest-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.campaign-quest-title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    font-style: italic;
+    color: #FFFFFF;
+}
+.campaign-quest-right {
+    width: 104px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.campaign-token-reward {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 900;
+    font-style: italic;
+    color: #FDE68A;
+}
+
+.campaign-shop-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding-right: 4px;
+}
+.campaign-shop-card {
+    background: rgba(9, 11, 16, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    backdrop-filter: blur(2px);
+    transition: border-color 0.16s ease, transform 0.14s ease;
+}
+.campaign-shop-card:hover:not(.is-sold-out) {
+    border-color: rgba(244, 122, 31, 0.72);
+    transform: translateY(-1px);
+}
+.campaign-shop-card.is-sold-out {
+    opacity: 0.48;
+}
+.campaign-shop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.campaign-shop-tag {
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    padding: 1px 6px;
+    background: rgba(244, 122, 31, 0.22);
+    color: #FFA348;
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.campaign-shop-limit {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--ink-secondary);
+}
+.campaign-shop-art {
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 55%, rgba(244, 122, 31, 0.14), rgba(6, 7, 11, 0.65) 75%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+.campaign-shop-art img {
+    height: 92%;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+}
+.campaign-shop-special {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    color: #FACC15;
+}
+.campaign-shop-special.is-sr { color: #F47A1F; text-shadow: 0 0 14px rgba(244, 122, 31, 0.6); }
+.campaign-shop-special.is-dust { color: #38BDF8; }
+.campaign-shop-name {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 800;
+    font-style: italic;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.campaign-shop-buy-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 6px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 0.8rem;
 }
 .daily-quests-layout {
     flex: 1;

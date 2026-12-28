@@ -10,7 +10,7 @@
 ### Frontend (`desktop-web/`) — dùng chung cho Web (GitHub Pages) và Desktop (Tauri `.exe`)
 | File | Vai trò chính |
 | :--- | :--- |
-| `desktop-web/index.html` | Toàn bộ khung DOM: Main Menu, Match Court, Modals (Auth, Bot Setup + Tournament, Deck Builder, Shop + Pack Opening, Events Hub: 7-Day Check-In + Daily Quests, Online Room, Settings, Update Check). |
+| `desktop-web/index.html` | Toàn bộ khung DOM: Main Menu, Match Court, Full-screen Screens (Cửa hàng + Mở Pack, Túi đồ), Modals (Auth, Bot Setup + Tournament, Deck Builder, Events Hub: 7-Day Check-In + Daily Quests + Sự kiện Đặc biệt Đôi Cánh Quạ 2 tab chéo, Online Room, Settings, Update Check). |
 | `desktop-web/styles.css` | Giao diện anime tối/cam (`#ff6a00`). **Quy ước UI**: không dùng `border-left` trang trí kiểu gạch dọc. |
 | `desktop-web/app.js` | Controller trung tâm (`VobacaDesktopApp`): auth/session, sync account D1, lobby, deck builder/import, shop/craft/dismantle, events/daily quests, tournament UI, match rendering, prompt UI, online WebSocket client. |
 | `desktop-web/assets/vobaca-en/cards.json` | **Nguồn dữ liệu thẻ duy nhất của client** (639 lá: `HV-D01..D03`, `HV-P01..P04`, `HV-PR`). Mỗi lá có `cardId`, `cardNo`, `name`, `school`, `grade`, `pos`, `serve/block/receive/toss/attack`, `skill`, `skillVi`, `artwork` (WebP). |
@@ -32,7 +32,7 @@
 | File | Vai trò chính |
 | :--- | :--- |
 | `index.js` | Entrypoint Worker: CORS, routing `/api/*` sang `account-api.js`, WebSocket phòng đấu Online (`/ws/:roomId`, Durable Object `GameRoom`). |
-| `account-api.js` | Toàn bộ API server-authoritative: `/api/auth/*`, `/api/account/me`, `/api/account/profile`, `/api/account/checkin`, `/api/account/match-reward`, `/api/account/daily-quest/*`, `/api/shop/*`, `/api/admin/*`. D1 DB `haikyuu-vobaca-db`. |
+| `account-api.js` | Toàn bộ API server-authoritative: `/api/auth/*`, `/api/account/me`, `/api/account/profile`, `/api/account/checkin`, `/api/account/match-reward`, `/api/account/daily-quest/*`, `/api/account/event/*`, `/api/account/inventory/open`, `/api/shop/*`, `/api/admin/*`. D1 DB `haikyuu-vobaca-db`. |
 | `card-catalog.js` | Danh mục 639 thẻ phía server (dùng để roll pack, tính bụi chế tạo/tách, chống hack F12). **Phải đồng bộ 100% `cardId` với `cards.json`.** |
 
 ### Desktop Wrapper (`src-tauri/`) & Test (`scripts/`)

@@ -98,6 +98,8 @@ class VobacaApp {
     this.editingDeckId = 'new';
     this.dbPreviewCard = null;
     this.activePackSession = null;
+    this.inventory = {};
+    this.invFilter = 'all';
     this.packFlipTimers = [];
     this.packTearDrag = null;
     this.packSweepActive = false;
@@ -130,7 +132,9 @@ class VobacaApp {
     this.skillBannerTimer = null;
     this.matchSkillsUsedCount = 0;
     this.dailyQuests = null;
+    this.campaignEvent = null;
     this.activeEventTab = 'checkin';
+    this.activeCampaignSubTab = 'quests';
     this.lastShownCoinTossId = null;
     this.coinFlipHoldUntil = 0;
     this.coinFlipTimer = null;
@@ -402,6 +406,28 @@ class VobacaApp {
     document.getElementById('menu-checkin-chip')?.addEventListener('click', () => {
       this.openCheckInModal();
     });
+    document.getElementById('menu-inventory-chip')?.addEventListener('click', () => {
+      this.openInventoryModal();
+    });
+    document.getElementById('btn-shop-open-inventory')?.addEventListener('click', () => {
+      this.clearPackFlipTimers();
+      this.closeRareSpotlight();
+      this.closeShopCardZoom();
+      document.getElementById('shop-modal')?.classList.remove('show');
+      this.openInventoryModal();
+    });
+    document.getElementById('btn-close-inventory')?.addEventListener('click', () => {
+      document.getElementById('inventory-modal')?.classList.remove('show');
+    });
+    document.querySelectorAll('#inv-filter-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.invFilter = btn.dataset.invFilter || 'all';
+        document.querySelectorAll('#inv-filter-tabs .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.invFilter === this.invFilter);
+        });
+        this.renderInventoryModal();
+      });
+    });
     document.getElementById('btn-close-checkin')?.addEventListener('click', () => {
       document.getElementById('checkin-modal')?.classList.remove('show');
     });
@@ -413,6 +439,9 @@ class VobacaApp {
     });
     document.querySelectorAll('.event-banner-tab[data-event-tab]').forEach((btn) => {
       btn.addEventListener('click', () => this.switchEventTab(btn.dataset.eventTab));
+    });
+    document.querySelectorAll('.cf-tab[data-campaign-subtab]').forEach((btn) => {
+      btn.addEventListener('click', () => this.switchCampaignSubTab(btn.dataset.campaignSubtab));
     });
     document.getElementById('btn-claim-mystery-pack')?.addEventListener('click', () => {
       this.handleClaimDailyMysteryPack();
@@ -880,6 +909,10 @@ class VobacaApp {
       this.shop.applyServerProfile(account.profile, account.serverDate);
     }
     this.dailyQuests = account.profile?.dailyQuests || null;
+    this.campaignEvent = account.profile?.campaignEvent || null;
+    this.inventory = (account.profile?.inventory && typeof account.profile.inventory === 'object')
+      ? { ...account.profile.inventory }
+      : {};
 
     // Never let an older in-flight API response (shop/match-reward/quest) roll back local deck/tournament edits while syncAccountMetaToServer is still saving!
     if (forceMeta || this._metaSyncInFlight === 0) {
@@ -904,6 +937,7 @@ class VobacaApp {
     this.populateLobbyDecks();
     this.updateCurrencyUI();
     this.updateCheckInBadge();
+    this.updateInventoryBadge();
     this.syncPlayerBadgeAndSpeedUI();
   }
 
@@ -2994,19 +3028,21 @@ class VobacaApp {
 
           const totEl = document.getElementById('match-reward-total');
           const detEl = document.getElementById('match-reward-detail');
+          const eventDrop = isVictory ? 30 : 15;
           if (totEl) totEl.textContent = `+${totalCoins.toLocaleString('vi-VN')} VB COIN${tourPrize?.freePromoPack ? ' + 1 PROMO PACK!' : ''}`;
           if (tourPrize) {
             if (titleEl) titleEl.textContent = tourPrize.title;
-            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''}`;
+            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''} · +${eventDrop} Lông Quạ`;
           } else {
             const nextStage = this.tournamentMgr.getStageLabel(this.activeTournament.stage);
-            if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''})`;
+            if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''}) · +${eventDrop} Lông Quạ`;
           }
         } else {
           const isOnline = this.playMode === 'online';
           const base = isOnline ? (isVictory ? 250 : 100) : (isVictory ? 150 : 60);
           const setBonus = Math.max(0, Number(mySets) || 0) * 30;
           const total = base + setBonus;
+          const eventDrop = isOnline ? (isVictory ? 45 : 20) : (isVictory ? 30 : 15);
           this.apiCall('/api/account/match-reward', 'POST', {
             won: isVictory,
             mySets,
@@ -3021,6 +3057,7 @@ class VobacaApp {
           if (totEl) totEl.textContent = `+${total.toLocaleString('vi-VN')} VB COIN`;
           const parts = [`${isVictory ? 'Thắng' : 'Hoàn thành'} ${isOnline ? 'Online' : 'Bot'} +${base}`];
           if (setBonus > 0) parts.push(`${mySets} Set +${setBonus}`);
+          parts.push(`+${eventDrop} Lông Quạ`);
           if (detEl) detEl.textContent = parts.join(' · ');
         }
       }
@@ -3779,11 +3816,11 @@ class VobacaApp {
     const prog = this.shop.getCollectionProgress();
     const progTxt = `${prog.ownedUnique} / ${prog.totalUnique}`;
 
-    for (const id of ['menu-coins-badge', 'shop-coins-count']) {
+    for (const id of ['menu-coins-badge', 'shop-coins-count', 'inv-coins-count']) {
       const el = document.getElementById(id);
       if (el) el.textContent = coinsTxt;
     }
-    for (const id of ['menu-dust-badge', 'shop-dust-count', 'db-dust-count']) {
+    for (const id of ['menu-dust-badge', 'shop-dust-count', 'db-dust-count', 'inv-dust-count']) {
       const el = document.getElementById(id);
       if (el) el.textContent = dustTxt;
     }
@@ -3805,11 +3842,29 @@ class VobacaApp {
       this.closeShopCardZoom();
       document.getElementById('shop-modal')?.classList.remove('show');
     });
-    document.getElementById('btn-pack-back-shop')?.addEventListener('click', () => this.showShopShelfView());
+    document.getElementById('btn-pack-back-shop')?.addEventListener('click', () => {
+      if (this.activePackSession?.fromInventory) {
+        this.clearPackFlipTimers();
+        this.closeRareSpotlight();
+        this.closeShopCardZoom();
+        this.activePackSession = null;
+        document.getElementById('shop-modal')?.classList.remove('show');
+        this.openInventoryModal();
+        return;
+      }
+      this.showShopShelfView();
+    });
     document.getElementById('btn-pack-skip')?.addEventListener('click', () => this.handlePackSkip());
     document.getElementById('btn-pack-next-pack')?.addEventListener('click', () => this.advanceBoxPack());
     document.getElementById('btn-pack-buy-again')?.addEventListener('click', () => {
       if (!this.activePackSession) return;
+      if (this.activePackSession.fromInventory) {
+        const itemId = this.activePackSession.inventoryItemId;
+        if (itemId && (this.inventory[itemId] || 0) >= 1) {
+          this.openInventoryItem(itemId, 1);
+        }
+        return;
+      }
       const { product, isBox } = this.activePackSession;
       this.startPurchaseAndOpen(product.id, isBox);
     });
@@ -3937,18 +3992,38 @@ class VobacaApp {
     const st = this.shop.getDailyCheckInState();
     const dq = this.dailyQuests;
     const hasQuestClaim = Boolean(dq && (dq.packReady || (dq.items || []).some((it) => it.done && !it.claimed)));
-    dot.classList.toggle('hidden', !st.canClaim && !hasQuestClaim);
+    const hasCampaignClaim = Boolean(this.campaignEvent && (this.campaignEvent.claimableCount || 0) > 0);
+    dot.classList.toggle('hidden', !st.canClaim && !hasQuestClaim && !hasCampaignClaim);
   }
 
   switchEventTab(tab = 'checkin') {
-    this.activeEventTab = tab === 'quests' ? 'quests' : 'checkin';
+    this.activeEventTab = (tab === 'quests' || tab === 'campaign') ? tab : 'checkin';
     document.querySelectorAll('.event-banner-tab[data-event-tab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.eventTab === this.activeEventTab);
     });
     document.getElementById('event-panel-checkin')?.classList.toggle('hidden', this.activeEventTab !== 'checkin');
     document.getElementById('event-panel-quests')?.classList.toggle('hidden', this.activeEventTab !== 'quests');
+    document.getElementById('event-panel-campaign')?.classList.toggle('hidden', this.activeEventTab !== 'campaign');
+    // Dedicated event currency pill is ONLY visible when the Crow Wings campaign panel is active
+    document.getElementById('event-campaign-currency-pill')?.classList.toggle('hidden', this.activeEventTab !== 'campaign');
+
     if (this.activeEventTab === 'quests') this.renderDailyQuestsPanel();
+    else if (this.activeEventTab === 'campaign') this.renderCampaignEventPanel();
     else this.renderCheckInModal();
+  }
+
+  switchCampaignSubTab(subtab = 'quests') {
+    this.activeCampaignSubTab = subtab === 'shop' ? 'shop' : 'quests';
+    const folder = document.getElementById('campaign-folder');
+    if (folder) {
+      folder.classList.toggle('is-tab-left', this.activeCampaignSubTab === 'quests');
+      folder.classList.toggle('is-tab-right', this.activeCampaignSubTab === 'shop');
+    }
+    document.querySelectorAll('.cf-tab[data-campaign-subtab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.campaignSubtab === this.activeCampaignSubTab);
+    });
+    document.getElementById('campaign-subview-quests')?.classList.toggle('hidden', this.activeCampaignSubTab !== 'quests');
+    document.getElementById('campaign-subview-shop')?.classList.toggle('hidden', this.activeCampaignSubTab !== 'shop');
   }
 
   openCheckInModal(defaultTab = null) {
@@ -3956,8 +4031,141 @@ class VobacaApp {
     if (defaultTab) this.activeEventTab = defaultTab;
     this.renderCheckInModal();
     this.renderDailyQuestsPanel();
+    this.renderCampaignEventPanel();
     this.switchEventTab(this.activeEventTab);
     document.getElementById('checkin-modal')?.classList.add('show');
+  }
+
+  renderCampaignEventPanel() {
+    const camp = this.campaignEvent || {
+      name: 'ĐÔI CÁNH QUẠ',
+      currencyName: 'LÔNG QUẠ',
+      tokens: 0,
+      completedCount: 0,
+      totalQuests: 6,
+      claimableCount: 0,
+      quests: [
+        { id: 'cw_matches_3', title: 'Đấu 3 trận bất kỳ', target: 3, progress: 0, rewardTokens: 80, done: false, claimed: false },
+        { id: 'cw_wins_3', title: 'Chiến thắng 3 trận đấu', target: 3, progress: 0, rewardTokens: 120, done: false, claimed: false },
+        { id: 'cw_events_10', title: 'Chơi 10 lá Sự kiện', target: 10, progress: 0, rewardTokens: 120, done: false, claimed: false },
+        { id: 'cw_skills_15', title: 'Kích kỹ năng nhân vật 15 lần', target: 15, progress: 0, rewardTokens: 150, done: false, claimed: false },
+        { id: 'cw_atk6_8', title: 'Đập bóng đạt 6+ điểm (8 lần)', target: 8, progress: 0, rewardTokens: 180, done: false, claimed: false },
+        { id: 'cw_block_5', title: 'Chặn bóng thành công 5 lần', target: 5, progress: 0, rewardTokens: 220, done: false, claimed: false },
+      ],
+      shop: [
+        { id: 'cw_sr_chest', itemId: 'SR_CHEST', qty: 1, price: 350, limit: 1, bought: 0, remaining: 1, title: 'Rương Thẻ SR+', tag: 'GIỚI HẠN' },
+        { id: 'cw_pack_p04', itemId: 'HV-P04', qty: 1, price: 120, limit: 3, bought: 0, remaining: 3, title: 'Pack Set 4 (HV-P04)', tag: 'GÓI THẺ' },
+        { id: 'cw_pack_p03', itemId: 'HV-P03', qty: 1, price: 120, limit: 3, bought: 0, remaining: 3, title: 'Pack Set 3 (HV-P03)', tag: 'GÓI THẺ' },
+        { id: 'cw_pack_pr', itemId: 'HV-PR-EN', qty: 1, price: 160, limit: 2, bought: 0, remaining: 2, title: 'Promo Pack (HV-PR)', tag: 'HIẾM' },
+        { id: 'cw_coin_bag', itemId: 'COIN_BAG_400', qty: 1, price: 100, limit: 3, bought: 0, remaining: 3, title: 'Túi 400 VB Coin', tag: 'TÀI NGUYÊN' },
+        { id: 'cw_dust_bag', itemId: 'DUST_BAG_200', qty: 1, price: 110, limit: 3, bought: 0, remaining: 3, title: 'Túi 200 Bụi', tag: 'TÀI NGUYÊN' },
+      ],
+    };
+
+    const tokEl = document.getElementById('event-campaign-tokens');
+    if (tokEl) tokEl.textContent = (camp.tokens || 0).toLocaleString('vi-VN');
+    const progBanner = document.getElementById('event-banner-campaign-prog');
+    if (progBanner) progBanner.textContent = `${camp.completedCount || 0} / ${camp.totalQuests || 6} HOÀN THÀNH`;
+    const qDot = document.getElementById('cf-quests-dot');
+    if (qDot) qDot.classList.toggle('hidden', (camp.claimableCount || 0) <= 0);
+
+    const featherSvg = '<svg class="event-feather-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5c-5.8.6-10.7 3.7-13.9 8.7l-2.6 4.1 1.4 1.4 3.4-2.1c4.5-1.1 8.4-4.1 10.6-8.4l-5.7 5.7-.9-.9 6.6-6.6c.5-.6.9-1.2 1.1-1.9z" fill="currentColor"/></svg>';
+
+    // Sub-tab 1: Campaign Quests
+    const qList = document.getElementById('campaign-quest-list');
+    if (qList) {
+      qList.innerHTML = '';
+      for (const q of camp.quests || []) {
+        const pct = q.target > 0 ? Math.min(100, Math.round((q.progress / q.target) * 100)) : 0;
+        const isReady = q.done && !q.claimed;
+        const row = document.createElement('div');
+        row.className = `campaign-quest-row${isReady ? ' is-ready' : ''}${q.claimed ? ' is-claimed' : ''}`;
+        let rightHtml = '';
+        if (q.claimed) {
+          rightHtml = '<span class="checkin-state-badge is-claimed-pill">ĐÃ NHẬN</span>';
+        } else if (isReady) {
+          rightHtml = `<button type="button" class="btn btn-primary daily-quest-claim-btn">NHẬN +${q.rewardTokens}</button>`;
+        } else {
+          rightHtml = `<div class="campaign-token-reward">${featherSvg}<span>+${q.rewardTokens}</span></div>`;
+        }
+        row.innerHTML = `
+          <div class="campaign-quest-info">
+            <div class="campaign-quest-title">${this.escapeHtml(q.title)}</div>
+            <div class="daily-quest-bar-wrap">
+              <div class="daily-quest-bar-track"><div class="daily-quest-bar-fill" style="width:${pct}%"></div></div>
+              <span class="daily-quest-bar-num">${q.progress} / ${q.target}</span>
+            </div>
+          </div>
+          <div class="campaign-quest-right">${rightHtml}</div>
+        `;
+        if (isReady) {
+          row.querySelector('.daily-quest-claim-btn')?.addEventListener('click', () => this.handleClaimCampaignQuest(q.id));
+        }
+        qList.appendChild(row);
+      }
+    }
+
+    // Sub-tab 2: Campaign Exchange Shop
+    const shopGrid = document.getElementById('campaign-shop-grid');
+    if (shopGrid) {
+      shopGrid.innerHTML = '';
+      for (const it of camp.shop || []) {
+        const soldOut = it.remaining <= 0;
+        const canAfford = (camp.tokens || 0) >= it.price && !soldOut;
+        const meta = this.getInventoryItemMeta(it.itemId);
+        let artHtml = '';
+        if (meta?.image) {
+          artHtml = `<img src="${meta.image}" alt="${this.escapeHtml(it.title)}" draggable="false">`;
+        } else {
+          const specCls = it.itemId === 'SR_CHEST' ? 'is-sr' : (it.itemId === 'DUST_BAG_200' ? 'is-dust' : '');
+          artHtml = `<span class="campaign-shop-special ${specCls}">${this.escapeHtml(meta?.badgeText || 'ITEM')}</span>`;
+        }
+        const card = document.createElement('div');
+        card.className = `campaign-shop-card${soldOut ? ' is-sold-out' : ''}`;
+        card.innerHTML = `
+          <div class="campaign-shop-head">
+            <span class="campaign-shop-tag">${this.escapeHtml(it.tag || 'SỰ KIỆN')}</span>
+            <span class="campaign-shop-limit">Còn ${it.remaining}/${it.limit}</span>
+          </div>
+          <div class="campaign-shop-art">${artHtml}</div>
+          <div class="campaign-shop-name" title="${this.escapeHtml(it.title)}">${this.escapeHtml(it.title)}</div>
+          <button type="button" class="btn ${canAfford ? 'btn-primary' : 'btn-secondary'} campaign-shop-buy-btn" ${soldOut ? 'disabled' : ''}>
+            ${soldOut ? 'HẾT LƯỢT' : `${featherSvg}<span>${it.price} ĐỔI</span>`}
+          </button>
+        `;
+        if (!soldOut) {
+          card.querySelector('.campaign-shop-buy-btn')?.addEventListener('click', () => this.handleBuyCampaignShopItem(it.id));
+        }
+        shopGrid.appendChild(card);
+      }
+    }
+    this.switchCampaignSubTab(this.activeCampaignSubTab);
+    this.updateCheckInBadge();
+  }
+
+  async handleClaimCampaignQuest(questId) {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/event/claim-quest', 'POST', { questId });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể nhận thưởng nhiệm vụ sự kiện.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCraftDust();
+    this.renderCampaignEventPanel();
+    this.toast(`Đã nhận +${res.tokensGained || 0} Lông Quạ!`);
+  }
+
+  async handleBuyCampaignShopItem(shopItemId) {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/event/buy', 'POST', { shopItemId });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không đủ Lông Quạ để đổi.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCardFlip(2);
+    this.renderCampaignEventPanel();
+    const title = res.addedToInventory?.title || res.addedToInventory?.itemId || 'vật phẩm';
+    this.toast(`Đã đổi ${title} — cất vào Túi đồ!`);
   }
 
   renderDailyQuestsPanel() {
@@ -4095,7 +4303,10 @@ class VobacaApp {
     if (res.account) this.applyServerAccount(res.account);
     this.sfx.playCardFlip(3);
     this.renderDailyQuestsPanel();
-    if (res.packResult) {
+    if (res.addedToInventory) {
+      const prod = SHOP_CATALOG.find((p) => p.id === res.addedToInventory.itemId);
+      this.toast(`Đã nhận +1 ${prod?.title || res.addedToInventory.itemId} vào Túi đồ!`);
+    } else if (res.packResult) {
       const hydrated = this.shop.hydrateServerPackResult(res.packResult, 0, false);
       if (hydrated) {
         document.getElementById('checkin-modal')?.classList.remove('show');
@@ -4181,7 +4392,7 @@ class VobacaApp {
     const parts = [];
     if (r.coins > 0) parts.push(`+${r.coins.toLocaleString('vi-VN')} VB Coin`);
     if (r.dust > 0) parts.push(`+${r.dust.toLocaleString('vi-VN')} Bụi`);
-    if (r.promoPack) parts.push('+1 Promo Pack');
+    if (r.promoPack) parts.push('+1 Promo Pack (đã cất Túi đồ)');
     this.toast(`Điểm danh Ngày ${res.day}: ${parts.join(' · ')}!`);
 
     if (res.promoPack) {
@@ -4192,6 +4403,131 @@ class VobacaApp {
         document.getElementById('shop-modal')?.classList.add('show');
         this.beginPackSession(hydrated);
       }
+    }
+  }
+
+  // =========================================================================
+  // DEDICATED FULL-SCREEN INVENTORY (PACKS & EXTENSIBLE ITEMS)
+  // =========================================================================
+  getInventoryItemMeta(itemId) {
+    const prod = SHOP_CATALOG.find((p) => p.id === itemId);
+    if (prod) {
+      return {
+        id: itemId,
+        category: 'pack',
+        title: prod.title,
+        sub: `${prod.code} · ${prod.packSize} lá / gói`,
+        image: prod.packImage || this.shop?.getProductCoverArtwork(prod) || '',
+        openLabel: 'MỞ 1 PACK',
+        canBatch: true,
+      };
+    }
+    const specials = {
+      SR_CHEST: { id: 'SR_CHEST', category: 'item', title: 'RƯƠNG SR+ MỚI', sub: '1 thẻ SR / SRP / UT / SEC (ưu tiên chưa có)', badge: 'SR+', openLabel: 'MỞ RƯƠNG', canBatch: false },
+      COIN_BAG_400: { id: 'COIN_BAG_400', category: 'item', title: 'TÚI 400 VB COIN', sub: 'Sử dụng để nhận +400 VB Coin', badge: 'COIN', openLabel: 'SỬ DỤNG', canBatch: true },
+      DUST_BAG_200: { id: 'DUST_BAG_200', category: 'item', title: 'TÚI 200 BỤI', sub: 'Sử dụng để nhận +200 Bụi', badge: 'BỤI', openLabel: 'SỬ DỤNG', canBatch: true },
+    };
+    return specials[itemId] || {
+      id: itemId,
+      category: 'item',
+      title: itemId,
+      sub: 'Vật phẩm sự kiện',
+      badge: 'ITEM',
+      openLabel: 'SỬ DỤNG',
+      canBatch: false,
+    };
+  }
+
+  updateInventoryBadge() {
+    const total = Object.values(this.inventory || {}).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
+    const pill = document.getElementById('menu-inventory-count');
+    if (pill) {
+      pill.textContent = String(total);
+      pill.classList.toggle('hidden', total <= 0);
+    }
+    const shopInv = document.getElementById('shop-inv-count');
+    if (shopInv) shopInv.textContent = String(total);
+    if (document.getElementById('inventory-modal')?.classList.contains('show')) {
+      this.renderInventoryModal();
+    }
+  }
+
+  openInventoryModal() {
+    if (!this.shop) return this.toast('Đang tải dữ liệu thẻ...', true);
+    this.updateCurrencyUI();
+    this.renderInventoryModal();
+    document.getElementById('inventory-modal')?.classList.add('show');
+  }
+
+  renderInventoryModal() {
+    const grid = document.getElementById('inventory-grid');
+    const emptyEl = document.getElementById('inventory-empty');
+    if (!grid) return;
+    const invCoins = document.getElementById('inv-coins-count');
+    const invDust = document.getElementById('inv-dust-count');
+    if (invCoins && this.shop) invCoins.textContent = this.shop.getCoins().toLocaleString('vi-VN');
+    if (invDust && this.shop) invDust.textContent = this.shop.getDust().toLocaleString('vi-VN');
+
+    const entries = Object.entries(this.inventory || {})
+      .filter(([, qty]) => Number(qty) > 0)
+      .map(([id, qty]) => ({ meta: this.getInventoryItemMeta(id), qty: Number(qty) }))
+      .filter(({ meta }) => this.invFilter === 'all' || meta.category === this.invFilter);
+
+    grid.innerHTML = '';
+    emptyEl?.classList.toggle('hidden', entries.length > 0);
+    if (entries.length === 0) return;
+
+    for (const { meta, qty } of entries) {
+      const card = document.createElement('div');
+      card.className = 'inventory-card';
+      const batchCount = Math.min(qty, 10);
+      const artHtml = meta.image
+        ? `<img src="${meta.image}" alt="${this.escapeHtml(meta.title)}" draggable="false">`
+        : `<div class="inventory-special-icon">${this.escapeHtml(meta.badge || 'ITEM')}</div>`;
+      card.innerHTML = `
+        <span class="inventory-qty-badge">×${qty}</span>
+        <div class="inventory-art-stage">${artHtml}</div>
+        <div class="inventory-item-name">${this.escapeHtml(meta.title)}</div>
+        <div class="inventory-item-sub">${this.escapeHtml(meta.sub)}</div>
+        <div class="inventory-card-actions">
+          <button type="button" class="btn btn-primary inv-open-one">${meta.openLabel}</button>
+          ${meta.canBatch && qty >= 2 ? `<button type="button" class="btn btn-secondary inv-open-batch">MỞ ${batchCount}</button>` : ''}
+        </div>
+      `;
+      card.querySelector('.inv-open-one')?.addEventListener('click', () => this.openInventoryItem(meta.id, 1));
+      card.querySelector('.inv-open-batch')?.addEventListener('click', () => this.openInventoryItem(meta.id, batchCount));
+      grid.appendChild(card);
+    }
+  }
+
+  async openInventoryItem(itemId, count = 1) {
+    if (!this.shop || this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/inventory/open', 'POST', { itemId, count });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể mở vật phẩm.', true);
+    if (res.account) this.applyServerAccount(res.account);
+
+    if (res.packResult) {
+      const hydrated = this.shop.hydrateServerPackResult(res.packResult, 0, true);
+      if (hydrated) {
+        hydrated.fromInventory = true;
+        hydrated.inventoryItemId = itemId;
+        document.getElementById('inventory-modal')?.classList.remove('show');
+        this.clearPackFlipTimers();
+        document.getElementById('shop-modal')?.classList.add('show');
+        this.beginPackSession(hydrated);
+      }
+      return;
+    }
+
+    if (res.reward) {
+      this.sfx.playCraftDust();
+      const parts = [];
+      if (res.reward.coins > 0) parts.push(`+${res.reward.coins.toLocaleString('vi-VN')} VB Coin`);
+      if (res.reward.dust > 0) parts.push(`+${res.reward.dust.toLocaleString('vi-VN')} Bụi`);
+      this.toast(`Đã nhận ${parts.join(' · ')}!`);
+      this.renderInventoryModal();
     }
   }
 
@@ -4313,6 +4649,8 @@ class VobacaApp {
     };
     document.getElementById('shop-shelf-view')?.classList.add('hidden');
     document.getElementById('shop-opening-view')?.classList.remove('hidden');
+    const backBtn = document.getElementById('btn-pack-back-shop');
+    if (backBtn) backBtn.textContent = res.fromInventory ? '← Túi đồ' : '← Cửa hàng';
     this.showCurrentPackRipStage();
   }
 
@@ -4607,6 +4945,17 @@ class VobacaApp {
 
   updateBuyAgainButton(btn, sess) {
     if (!btn || !sess || !this.shop) return;
+    if (sess.fromInventory) {
+      const rem = this.inventory?.[sess.inventoryItemId] || 0;
+      if (rem > 0) {
+        btn.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = `Mở tiếp (còn ${rem})`;
+      } else {
+        btn.classList.add('hidden');
+      }
+      return;
+    }
     if (sess.isFreeReward) {
       btn.classList.add('hidden');
       return;

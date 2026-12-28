@@ -1814,7 +1814,7 @@ export class VobacaEngine {
               { id: 'toss', label: `CHUYỀN +${eff.amount}` },
               { id: 'attack', label: `ĐẬP +${eff.amount}` },
             ],
-            onResolve: { type: 'choose_param', ...eff, cardUniqueId: card.uniqueId },
+            onResolve: { ...eff, type: 'choose_param', cardUniqueId: card.uniqueId },
           });
           break;
         }

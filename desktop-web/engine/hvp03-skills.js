@@ -95,7 +95,7 @@ const HVP03_DEFS = {
   },
 
   'HV-P03-011': {
-    trigger: { kind: 'hand_trap', phases: ['receive'], allowBeforePlay: true },
+    trigger: { kind: 'hand_trap', phases: ['receive'] },
     conditions: [
       { type: 'all_school_or', schools: ['Shiratorizawa', 'Pseudo-Youth'] },
       { type: 'own_event_ge', count: 4 },

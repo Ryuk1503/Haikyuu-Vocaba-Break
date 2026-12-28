@@ -531,7 +531,7 @@ if (!p03BallBoy.hands[1].some((c) => c.uniqueId === 'drop-char-1')) {
   throw new Error('HV-P03-001 branch_1 did not recover character from Drop Area to hand!');
 }
 
-// 11b) HV-P03-011 Tsutomu Goshiki: [Receive Phase][Hand] allowBeforePlay -> discards self & enters Receive Area from Drop with +4 Receive!
+// 11b) HV-P03-011 Tsutomu Goshiki: [Receive Phase][Hand] official Event-step timing -> illegal BEFORE placing receiver, legal AFTER placing receiver -> enters Receive Area from Drop with +4 Receive!
 const p03Goshiki = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
 p03Goshiki.phase = 'receive';
 p03Goshiki.turnPlayer = 1;
@@ -541,8 +541,13 @@ p03Goshiki.zones[1].serve = makeP03Inst('HV-P03-004-N', 'py-srv');
 for (let i = 0; i < 4; i++) p03Goshiki.events[1].push(makeP03Inst('HV-P03-084-N', 'g-ev-' + i));
 const goshikiHand = makeP03Inst('HV-P03-011-I', 'goshiki-1');
 p03Goshiki.hands[1] = [goshikiHand];
+if (engine.getLegalHandActions(p03Goshiki, 1).some((a) => a.kind === 'hand_trap' && a.cardUniqueId === 'goshiki-1')) {
+  throw new Error('HV-P03-011 Goshiki hand skill must NOT be legal before playing a Receive character!');
+}
+p03Goshiki.zones[1].receive = makeP03Inst('HV-P03-007-I', 'py-rec-prev');
+p03Goshiki.rally.playedInCurrentPhase = true;
 if (!engine.getLegalHandActions(p03Goshiki, 1).some((a) => a.kind === 'hand_trap' && a.cardUniqueId === 'goshiki-1')) {
-  throw new Error('HV-P03-011 Goshiki hand skill not legal before playing in Receive Phase!');
+  throw new Error('HV-P03-011 Goshiki hand skill not legal after playing in Receive Phase!');
 }
 engine.applyAction(p03Goshiki, { type: 'useHandTrap', cardUniqueId: 'goshiki-1' });
 if (p03Goshiki.zones[1].receive?.uniqueId !== 'goshiki-1') {

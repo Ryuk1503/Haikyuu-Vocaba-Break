@@ -237,7 +237,7 @@ function estimateReceiveBuffsInHand(engine, state, botPlayer, excludeId) {
 
 function estimateBestBlockPlan(engine, state, botPlayer) {
   const maxBlk = engine.getMaxBlockers(state, botPlayer);
-  const handChars = (state.hands[botPlayer] || []).filter((c) => c.type === 'character');
+  const handChars = (state.hands[botPlayer] || []).filter((c) => c.type === 'character' && (Number(c.block) || 0) > 0);
   const bestByName = new Map();
   for (const c of handChars) {
     const info = getEffectiveStat(engine, state, botPlayer, c, 'block-center', 'block');

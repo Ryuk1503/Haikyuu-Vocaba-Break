@@ -316,7 +316,7 @@ export class VobacaEngine {
 
       // 3) Play Character to active zone
       if (phase === 'serve' && !state.rally.playedInCurrentPhase) {
-        if ((Number(card.serve) || 0) > 0 || skillDef) {
+        if ((Number(card.serve) || 0) > 0) {
           actions.push({ kind: 'play_char', zone: 'serve', cardUniqueId: card.uniqueId, card });
         }
       } else if ((phase === 'draw' || phase === 'receive') && !state.rally.playedInCurrentPhase) {
@@ -334,6 +334,7 @@ export class VobacaEngine {
         if (debuffs.some((d) => d.type === 'ban_pos_zone' && d.zone === 'attack' && this.matchesPos(card, d.pos))) continue;
         actions.push({ kind: 'play_char', zone: 'attack', cardUniqueId: card.uniqueId, card });
       } else if (phase === 'block') {
+        if ((Number(card.block) || 0) <= 0) continue;
         const activeBlockers = this.getActiveBlockCharacters(state, player);
         if (activeBlockers.length >= this.getMaxBlockers(state, player)) continue;
         if (debuffs.some((d) => d.type === 'ban_pos_zone' && d.zone === 'block' && this.matchesPos(card, d.pos))) continue;

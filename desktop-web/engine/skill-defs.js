@@ -312,17 +312,18 @@ function parseCosts(en, triggerKind) {
   }
 
   // Discard from hand
-  const discSchool = en.match(/may discard (\d+) ([A-Za-z ]+?) card/i);
+  const discSchool = en.match(/may discard (\d+|a|an) ([A-Za-z ]+?) card/i);
   const discNamed = en.match(/may discard (\d+) [“"]([^”"]+)[”"] from your hand/i);
   const discAny = en.match(/may discard (\d+) cards?(?: from your hand)?/i);
   if (discNamed) {
     costs.push({ type: 'discard_hand', count: Number(discNamed[1]), cardName: cleanQuote(discNamed[2]) });
   } else if (discSchool && !/^(card|cards)$/i.test(discSchool[2].trim())) {
+    const discCnt = /^(?:a|an)$/i.test(discSchool[1]) ? 1 : Number(discSchool[1]);
     const schoolTxt = discSchool[2].trim();
     if (/without an ability/i.test(en)) {
-      costs.push({ type: 'discard_hand', count: Number(discSchool[1]), school: schoolTxt.replace(/ character/i, '').trim(), vanillaOnly: true });
+      costs.push({ type: 'discard_hand', count: discCnt, school: schoolTxt.replace(/ character/i, '').trim(), vanillaOnly: true });
     } else {
-      costs.push({ type: 'discard_hand', count: Number(discSchool[1]), school: schoolTxt.replace(/ character/i, '').trim() });
+      costs.push({ type: 'discard_hand', count: discCnt, school: schoolTxt.replace(/ character/i, '').trim() });
     }
   } else if (discAny) {
     costs.push({ type: 'discard_hand', count: Number(discAny[1]) });
@@ -374,7 +375,7 @@ function parseCosts(en, triggerKind) {
 
 function splitByIfSegments(text) {
   return text
-    .split(/(?<=[.!?\n])\s*(?=(?:(?:Then|In addition),?\s*)?If\b)/i)
+    .split(/(?<=[.!?\n])\s*(?=(?:(?:Then|In addition),?\s*)?If\b(?!\s+you\s+(?:added|do)\b)|(?:(?:Then|In addition),?\s*)?You may (?:pay|discard|send)\b[^.!?\n]*?to use the following skill)/i)
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -506,18 +507,10 @@ function parseSimpleEffects(en) {
   if (drawUntil && !/when your opponent declares Lost/i.test(en)) {
     effects.push({ type: 'draw_until', targetHand: Number(drawUntil[1]) });
   } else {
-    const drawM = en.match(/\bDraw (?:up to )?(\d+) cards?/i);
+    const drawM = en.match(/\bDraw (?:up to )?(\d+) (?:additional )?cards?/i);
     if (drawM) {
       const onlyReceiveDraw = /If it is during the Receive Phase,\s*draw 1 card/i.test(en);
       effects.push({ type: 'draw', count: Number(drawM[1]), ...(onlyReceiveDraw ? { onlyInPhase: 'receive' } : {}) });
-    }
-    if (/If it is during the Serve Phase and the character in your Serve Area is [“"]Tadashi Yamaguchi[”"],\s*draw 1 additional card/i.test(en)) {
-      effects.push({
-        type: 'draw',
-        count: 1,
-        onlyInPhase: 'serve',
-        requireZoneChar: { zone: 'serve', name: 'Tadashi Yamaguchi' },
-      });
     }
   }
 
@@ -688,10 +681,20 @@ function parseSimpleEffects(en) {
     effects.push({ type: 'apply_opp_debuffs', debuffs: [{ type: 'mill_on_non_draw_add', count: 3, label: 'Thêm bài ngoài rút: Mill 3' }] });
   }
 
-  // Recover from Event Area to Hand
+  // Recover from Event Area to Hand (supports generic, school-filtered, and quoted card names like Atsumu Miya HV-D03-001)
+  const evRecNamed = en.match(/add up to 1 [“"]([^”"]+)[”"] from your Event Area to your hand/i);
   const evRec = en.match(/add up to 1 (?:([A-Za-z ]+?) )?card(?: named [“"]([^”"]+)[”"])? from your Event Area to your hand/i);
-  if (evRec) {
-    effects.push({ type: 'recover_event', count: 1, school: evRec[1]?.trim() || null, cardName: cleanQuote(evRec[2] || '') });
+  if (evRecNamed || evRec) {
+    const bottomAfterIfAdded = /if you (?:added a card|do),?\s*put 1 card from your hand on the bottom of your deck/i.test(en) ? 1 : 0;
+    const discardAfterIfAdded = /if you (?:added a card|do),?\s*discard 1 card from your hand/i.test(en) ? 1 : 0;
+    effects.push({
+      type: 'recover_event',
+      count: 1,
+      school: evRecNamed ? null : (evRec[1]?.trim() || null),
+      cardName: cleanQuote(evRecNamed ? evRecNamed[1] : (evRec[2] || '')),
+      ...(bottomAfterIfAdded ? { bottomAfterIfAdded } : {}),
+      ...(discardAfterIfAdded ? { discardAfterIfAdded } : {}),
+    });
   }
 
   // Recover from Guts to Hand

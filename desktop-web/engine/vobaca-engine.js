@@ -431,23 +431,31 @@ export class VobacaEngine {
       this.log(state, `${state.playerNames[player]} dùng Sự kiện “${this.getDisplayName(card)}”.`);
       if (def) {
         this.emitSkillBanner(state, player, card);
-        const hasSubCost = Array.isArray(def.subCostConds) && def.subCostConds.length > 0 && def.costs.length > 0;
-        if (hasSubCost) {
-          const freeEffects = def.effects.filter((e) => !e.requiresSubCost);
-          const paidEffects = def.effects.filter((e) => e.requiresSubCost);
+        const freeEffects = def.effects.filter((e) => !e.requiresSubCost);
+        const paidEffects = def.effects.filter((e) => e.requiresSubCost);
+        if (paidEffects.length > 0 && def.costs.length > 0) {
+          // Always execute free base effects FIRST (e.g., Draw 1 card, +1 Receive Point) before prompting optional sub-cost!
           if (freeEffects.length > 0) this.executeEffects(state, player, card, 'event', freeEffects, false);
-          if (
-            paidEffects.length > 0 &&
-            this.checkConditions(state, player, def.subCostConds, { zone: 'event', card }) &&
-            this.canPayCosts(state, player, def.costs, 'event')
-          ) {
-            this.payCostsAndRun(state, player, card, 'event', { ...def, effects: paidEffects }, 0, [], true);
+          const subCondsOk = !Array.isArray(def.subCostConds) || def.subCostConds.length === 0
+            || this.checkConditions(state, player, def.subCostConds, { zone: 'event', card });
+          if (subCondsOk && this.canPayCosts(state, player, def.costs, 'event')) {
+            const subDef = { ...def, effects: paidEffects, optional: true };
+            this.queueSkillExecution(state, player, card, 'event', subDef, { bannerAlreadyEmitted: true, customDef: subDef });
           }
-        } else if (this.canPayCosts(state, player, def.costs, 'event')) {
-          this.payCostsAndRun(state, player, card, 'event', def, 0, [], true);
-        } else {
-          const freeEffects = def.effects.filter((e) => !e.requiresSubCost && (e.type === 'draw' || e.type === 'buff_stat'));
-          if (freeEffects.length > 0) this.executeEffects(state, player, card, 'event', freeEffects, false);
+        } else if (def.costs.length > 0) {
+          if (this.canPayCosts(state, player, def.costs, 'event')) {
+            if (def.costs.every((c) => c.type === 'shout')) {
+              this.payCostsAndRun(state, player, card, 'event', def, 0, [], true);
+            } else {
+              const optDef = { ...def, optional: true };
+              this.queueSkillExecution(state, player, card, 'event', optDef, { bannerAlreadyEmitted: true, customDef: optDef });
+            }
+          } else {
+            const fallbackFree = freeEffects.filter((e) => e.type === 'draw' || e.type === 'buff_stat');
+            if (fallbackFree.length > 0) this.executeEffects(state, player, card, 'event', fallbackFree, false);
+          }
+        } else if (freeEffects.length > 0) {
+          this.executeEffects(state, player, card, 'event', freeEffects, false);
         }
       }
       // Check watch_event skills on characters currently on court
@@ -1239,13 +1247,13 @@ export class VobacaEngine {
     return true;
   }
 
-  queueSkillExecution(state, player, card, zone, def) {
+  queueSkillExecution(state, player, card, zone, def, opts = {}) {
     // Smart Eligibility: Never prompt if player cannot pay costs!
     if (!this.canPayCosts(state, player, def.costs, zone)) {
       // For events with optional sub-costs (like Draw 1, then optional pay Guts), still run free effects if event
       if (def.trigger.kind === 'event' && def.effects.some((e) => e.type === 'draw' || e.type === 'buff_stat')) {
-        const freeEffects = def.effects.filter((e) => e.type === 'draw' || e.type === 'buff_stat');
-        this.executeEffects(state, player, card, zone, freeEffects);
+        const freeEffects = def.effects.filter((e) => !e.requiresSubCost && (e.type === 'draw' || e.type === 'buff_stat'));
+        if (freeEffects.length > 0) this.executeEffects(state, player, card, zone, freeEffects, !opts.bannerAlreadyEmitted);
       }
       return;
     }
@@ -1253,7 +1261,7 @@ export class VobacaEngine {
     // Mandatory zero-cost skill with no choices -> auto-execute immediately!
     const needsChoice = def.effects.some((e) => ['choose_branch', 'choose_param_buff', 'peek_top_add', 'recover_drop', 'recover_event', 'recover_guts'].includes(e.type));
     if (!def.optional && def.costs.length === 0 && !needsChoice) {
-      this.executeEffects(state, player, card, zone, def.effects);
+      this.executeEffects(state, player, card, zone, def.effects, !opts.bannerAlreadyEmitted);
       return;
     }
 
@@ -1273,7 +1281,14 @@ export class VobacaEngine {
       text: def.vi || def.en,
       confirmLabel,
       skipLabel: 'Bỏ qua',
-      onResolve: { type: 'skill_confirm', cardUniqueId: card.uniqueId, cardId: card.cardId, zone },
+      onResolve: {
+        type: 'skill_confirm',
+        cardUniqueId: card.uniqueId,
+        cardId: card.cardId,
+        zone,
+        ...(opts.customDef ? { customDef: opts.customDef } : {}),
+        ...(opts.bannerAlreadyEmitted ? { bannerAlreadyEmitted: true } : {}),
+      },
     });
   }
 
@@ -1370,7 +1385,7 @@ export class VobacaEngine {
       const def = meta.customDef || this.skillMap.get(meta.cardId);
       const card = this.findCardAnywhere(state, p, meta.cardUniqueId) || this.cardMap.get(meta.cardId);
       if (def) {
-        this.emitSkillBanner(state, p, card);
+        if (!meta.bannerAlreadyEmitted) this.emitSkillBanner(state, p, card);
         this.payCostsAndRun(state, p, card, meta.zone, def, 0, [], true);
       }
       if (!state.pendingPrompt) this.advancePromptQueue(state);
@@ -2266,10 +2281,12 @@ export class VobacaEngine {
           break;
         }
         case 'recover_event': {
+          const normTitle = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
           const cands = state.events[player].filter((c) => {
             if (eff.cardType && c.type !== eff.cardType) return false;
             if (eff.school && !this.matchesSchool(c, eff.school)) return false;
-            if (eff.cardName && c.name !== eff.cardName) return false;
+            if (eff.cardName && normTitle(c.name) !== normTitle(eff.cardName)) return false;
+            if (Array.isArray(eff.names) && eff.names.length > 0 && !eff.names.some((n) => normTitle(c.name) === normTitle(n))) return false;
             if (eff.excludeCardNo && String(c.cardNo || '').replace(/-EN$/, '') === eff.excludeCardNo) return false;
             if (eff.onlyPhase) {
               const d = this.skillMap.get(c.cardId);
@@ -2291,7 +2308,14 @@ export class VobacaEngine {
               candidates: cands,
               min: 0,
               max: maxPick,
-              onResolve: { type: 'pick_cards_effect', op: 'recover_event' },
+              onResolve: {
+                type: 'pick_cards_effect',
+                op: 'recover_event',
+                bottomAfterIfAdded: eff.bottomAfterIfAdded || 0,
+                discardAfterIfAdded: eff.discardAfterIfAdded || 0,
+                cardName: this.getDisplayName(card),
+                cardArtwork: card.artwork,
+              },
             });
           }
           break;
@@ -2865,13 +2889,55 @@ export class VobacaEngine {
         });
       }
     } else if (meta.op === 'recover_event') {
+      let addedCount = 0;
       if (!this.isDrawPhaseAddBlocked(state, player)) {
         for (const id of pickedIds) {
           const idx = state.events[player].findIndex((c) => c.uniqueId === id);
           if (idx !== -1) {
             state.hands[player].push(state.events[player].splice(idx, 1)[0]);
+            addedCount++;
             this.onNonDrawCardAdded(state, player);
           }
+        }
+      }
+      if (addedCount > 0 && meta.bottomAfterIfAdded > 0 && state.hands[player].length > 0) {
+        const n = Math.min(meta.bottomAfterIfAdded, state.hands[player].length);
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'selectCards',
+          player,
+          cardName: meta.cardName || 'Đặt xuống đáy Bộ bài',
+          cardArtwork: meta.cardArtwork || '',
+          text: `Chọn ${n} lá trên tay để đặt xuống đáy Bộ bài:`,
+          sourceLabel: 'Bài trên tay',
+          candidates: [...state.hands[player]],
+          min: n,
+          max: n,
+          onResolve: { type: 'pick_cards_effect', op: 'hand_to_deck_bottom' },
+        });
+      }
+      if (addedCount > 0 && meta.discardAfterIfAdded > 0 && state.hands[player].length > 0) {
+        const n = Math.min(meta.discardAfterIfAdded, state.hands[player].length);
+        this.pushPrompt(state, {
+          id: uid(),
+          kind: 'selectCards',
+          player,
+          cardName: meta.cardName || 'Bỏ bài trên tay',
+          cardArtwork: meta.cardArtwork || '',
+          text: `Chọn ${n} lá trên tay để bỏ:`,
+          sourceLabel: 'Bài trên tay',
+          candidates: [...state.hands[player]],
+          min: n,
+          max: n,
+          onResolve: { type: 'pick_cards_effect', op: 'discard_hand' },
+        });
+      }
+    } else if (meta.op === 'hand_to_deck_bottom') {
+      for (const id of pickedIds) {
+        const idx = state.hands[player].findIndex((c) => c.uniqueId === id);
+        if (idx !== -1) {
+          const c = state.hands[player].splice(idx, 1)[0];
+          state.decks[player].unshift(c);
         }
       }
     } else if (meta.op === 'play_guts_to_zone') {

@@ -3,7 +3,7 @@ import { compileAllSkills } from '../desktop-web/engine/skill-defs.js';
 import { VobacaEngine } from '../desktop-web/engine/vobaca-engine.js';
 import { chooseBotAction } from '../desktop-web/engine/bot-ai.js';
 
-const cards = JSON.parse(fs.readFileSync('D:/CODE/Haikyuu Card Game/desktop-web/assets/vobaca-en/cards.json', 'utf8'));
+const cards = JSON.parse(fs.readFileSync(new URL('../desktop-web/assets/vobaca-en/cards.json', import.meta.url), 'utf8'));
 const skillMap = compileAllSkills(cards);
 
 let withSkills = 0;

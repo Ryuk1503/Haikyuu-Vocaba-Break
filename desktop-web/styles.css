@@ -188,6 +188,28 @@ input, textarea, select, [contenteditable] { user-select: text; }
     letter-spacing: 0.1em;
     color: var(--ink-muted);
 }
+.menu-currency-chip {
+    padding: 4px 16px 4px 12px;
+    gap: 6px;
+}
+.currency-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+    display: block;
+    mix-blend-mode: lighten;
+    transform: scale(1.22);
+    pointer-events: none;
+}
+.currency-icon-md {
+    width: 26px;
+    height: 26px;
+}
+.menu-currency-chip .currency-icon {
+    width: 22px;
+    height: 22px;
+}
 
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); flex-shrink: 0; }
 .status-dot.online { background: #34D399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
@@ -3100,6 +3122,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .deck-builder-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px 10px; border-top: 1px solid var(--border-subtle); background: #0B0C10; }
 .deck-counters { display: flex; gap: 8px; }
 .counter-chip { background: #0B0C10; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0; padding: 4px 12px; display: flex; align-items: baseline; gap: 6px; font-family: var(--font-display); }
+.counter-currency-chip { align-items: center; gap: 7px; padding: 3px 12px 3px 9px; }
 .counter-chip span { font-size: 0.7rem; color: var(--ink-muted); }
 .counter-chip strong { font-size: 1.3rem; font-weight: 800; }
 .counter-chip small { color: var(--ink-muted); }
@@ -3478,6 +3501,11 @@ input, textarea, select, [contenteditable] { user-select: text; }
     background: #090A0D;
     border: 1px solid rgba(255, 255, 255, 0.10);
     font-family: var(--font-display);
+}
+.shop-currency-pill {
+    align-items: center;
+    gap: 7px;
+    padding: 3px 12px 3px 9px;
 }
 .shop-stat-pill span { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); }
 .shop-stat-pill strong { font-size: 1.05rem; font-weight: 800; font-style: italic; color: #FFFFFF; }

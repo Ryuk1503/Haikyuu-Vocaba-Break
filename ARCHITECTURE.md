@@ -38,7 +38,7 @@
 ### Desktop Wrapper (`src-tauri/`) & Test (`scripts/`)
 | Đường dẫn | Vai trò chính |
 | :--- | :--- |
-| `src-tauri/` | Tauri 2 wrapper đóng gói `desktop-web/` thành 1 file duy nhất `D:\CODE\Haikyuu Card Game\Haikyuu Vocaba Break!.exe`. |
+| `src-tauri/` | Tauri 2 wrapper đóng gói `desktop-web/` thành 1 file duy nhất `D:\01_Work\01_Code\01_Projects\Haikyuu Card Game\Haikyuu Vocaba Break!.exe`. |
 | `scripts/test-engine.mjs` | Bộ test tự động kiểm tra biên dịch 457 kỹ năng, luật chơi cốt lõi, Set 3–4 auto-skills và 50 trận giả lập Bot-vs-Bot. |
 
 ---
@@ -71,7 +71,7 @@
 5. **Quy ước ngôn ngữ & đóng gói**:
    - Giữ nguyên thuật ngữ `Youth` (không dịch thành Tuyển Trẻ).
    - Chuẩn thuật ngữ Việt: `[Chạm tay chặn]`, `[Đập chạm tay ra ngoài]`, `[Bước một chuẩn]`, `có thể dùng ở pha [...]`, `trên cùng bộ bài`.
-   - Chỉ giữ 1 file thực thi ở thư mục gốc dự án: `D:\CODE\Haikyuu Card Game\Haikyuu Vocaba Break!.exe`.
+   - Chỉ giữ 1 file thực thi ở thư mục gốc dự án: `D:\01_Work\01_Code\01_Projects\Haikyuu Card Game\Haikyuu Vocaba Break!.exe`.
 
 ---
 
@@ -79,7 +79,7 @@
 
 ### Kiểm tra sau khi sửa code
 ```powershell
-cd "D:\CODE\Haikyuu Card Game"
+cd "D:\01_Work\01_Code\01_Projects\Haikyuu Card Game"
 node --check desktop-web/app.js
 node --check desktop-web/engine/vobaca-engine.js
 node --check desktop-web/engine/skill-defs.js
@@ -89,9 +89,9 @@ node scripts/test-engine.mjs
 
 ### Build Desktop `.exe` (chỉ khi cần cập nhật bản cài đặt / Release)
 ```powershell
-cd "D:\CODE\Haikyuu Card Game\src-tauri"
+cd "D:\01_Work\01_Code\01_Projects\Haikyuu Card Game\src-tauri"
 cargo build --release
-Copy-Item -Force "target\release\haikyuu-vobaca-break.exe" "D:\CODE\Haikyuu Card Game\Haikyuu Vocaba Break!.exe"
+Copy-Item -Force "target\release\haikyuu-vobaca-break.exe" "D:\01_Work\01_Code\01_Projects\Haikyuu Card Game\Haikyuu Vocaba Break!.exe"
 ```
 
 ### Deploy Backend Cloudflare Worker (khi có sửa trong `cloudflare-worker/src/`)

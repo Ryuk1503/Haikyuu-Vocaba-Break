@@ -2213,7 +2213,7 @@ export class VobacaEngine {
             self.enteredBySkill = self.name;
             const z = eff.zone || 'receive';
             if (z === 'receive' && state.phase === 'draw') state.phase = 'receive';
-            this.placeCharacterOnCourt(state, player, self, z, true, false);
+            this.placeCharacterOnCourt(state, player, self, z, false, false);
             if (eff.buffStat && eff.buffAmount) {
               self.turnBuffs[eff.buffStat] = (self.turnBuffs[eff.buffStat] || 0) + eff.buffAmount;
             }

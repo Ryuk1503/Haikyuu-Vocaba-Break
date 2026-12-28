@@ -215,8 +215,9 @@ function estimateWatcherComboBonus(engine, state, botPlayer, card, targetZone) {
   return bonus;
 }
 
-function estimateReceiveBuffsInHand(engine, state, botPlayer, excludeId) {
+function estimateReceiveBuffsInHand(engine, state, botPlayer, excludeId, baseRec = 0) {
   let extra = 0;
+  let bestReplaceGain = 0;
   for (const c of state.hands[botPlayer] || []) {
     if (c.uniqueId === excludeId) continue;
     const def = engine.skillMap.get(c.cardId);
@@ -228,11 +229,17 @@ function estimateReceiveBuffsInHand(engine, state, botPlayer, excludeId) {
       }
     } else if (def.trigger?.kind === 'hand_trap' && (def.trigger.phases || []).includes('receive')) {
       if (engine.checkConditions(state, botPlayer, def.conditions || [], { card: c })) {
-        extra += def.effects.some((e) => e.type === 'enter_self_from_drop') ? 4 : 2;
+        const enterEff = (def.effects || []).find((e) => e.type === 'enter_self_from_drop');
+        if (enterEff) {
+          const targetRec = (Number(c.receive) || 0) + (enterEff.buffAmount || 0);
+          bestReplaceGain = Math.max(bestReplaceGain, targetRec - baseRec);
+        } else {
+          extra += 2;
+        }
       }
     }
   }
-  return extra;
+  return extra + bestReplaceGain;
 }
 
 function estimateBestBlockPlan(engine, state, botPlayer) {
@@ -583,7 +590,7 @@ export function chooseBotAction(engine, state, botPlayer) {
     let bestRecPotential = 0;
     for (const c of handChars) {
       const eff = getEffectiveStat(engine, state, botPlayer, c, 'receive', 'receive');
-      const withSupport = eff.total + estimateReceiveBuffsInHand(engine, state, botPlayer, c.uniqueId);
+      const withSupport = eff.total + estimateReceiveBuffsInHand(engine, state, botPlayer, c.uniqueId, eff.total);
       if (withSupport > bestRecPotential) bestRecPotential = withSupport;
     }
 
@@ -682,10 +689,17 @@ export function chooseBotAction(engine, state, botPlayer) {
       const evs = legal.filter((a) => a.kind === 'play_event');
       const traps = legal.filter((a) => a.kind === 'hand_trap');
       // Estimate max boost from hand so we don't pointlessly burn non-draw cards on an impossible deficit
-      const maxBoost = estimateReceiveBuffsInHand(engine, state, botPlayer, null);
+      const maxBoost = estimateReceiveBuffsInHand(engine, state, botPlayer, null, curRec);
       if (maxBoost >= deficit || evs.some((a) => (engine.skillMap.get(a.card.cardId)?.effects || []).some((e) => e.type === 'draw'))) {
+        // Trigger replacement hand-traps (e.g. Goshiki enter_self_from_drop) BEFORE burning Receive buff events on the old receiver!
+        const replaceTrap = traps.find((a) => {
+          const eff = (engine.skillMap.get(a.card.cardId)?.effects || []).find((e) => e.type === 'enter_self_from_drop');
+          return eff && ((Number(a.card.receive) || 0) + (eff.buffAmount || 0)) > curRec;
+        });
+        if (replaceTrap) return { type: 'useHandTrap', cardUniqueId: replaceTrap.cardUniqueId };
         if (evs.length > 0) return { type: 'playCard', cardUniqueId: evs[0].cardUniqueId };
-        if (traps.length > 0) return { type: 'useHandTrap', cardUniqueId: traps[0].cardUniqueId };
+        const nonReplaceTrap = traps.find((a) => !(engine.skillMap.get(a.card.cardId)?.effects || []).some((e) => e.type === 'enter_self_from_drop'));
+        if (nonReplaceTrap) return { type: 'useHandTrap', cardUniqueId: nonReplaceTrap.cardUniqueId };
       }
       return { type: 'declareLost', player: botPlayer };
     }

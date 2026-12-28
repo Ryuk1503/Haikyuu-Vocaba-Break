@@ -3752,67 +3752,80 @@ class VobacaApp {
     const kwDefs = [
       {
         re: /\[Chặn đứng\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chặn đứng (${n})`,
-        desc: (n) => `Cuối lượt này khi chặn bóng thành công, đặt điểm Tấn công trả về thành ${n} (thay vì 0).`,
+        title: 'Chặn đứng (N)',
+        desc: 'Cuối lượt này khi chặn bóng thành công, đặt điểm Tấn công trả về thành N (thay vì 0).',
       },
       {
         re: /\[(?:Chạm tay chặn|Chạm nhẹ)\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chạm tay chặn (${n})`,
-        desc: (n) => `Giảm -${n} điểm Tấn công của đối thủ, sau đó kết thúc ngay Pha Chặn bóng và bắt đầu Pha Rút bài của bạn.`,
+        title: 'Chạm tay chặn (N)',
+        desc: 'Giảm -N điểm Tấn công của đối thủ, sau đó kết thúc ngay Pha Chặn bóng và bắt đầu Pha Rút bài của bạn.',
       },
       {
         re: /\[Đập hàng sau\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Đập hàng sau (${n})`,
-        desc: (n) => `Đưa lá này vào Khu Đập bóng và đặt điểm Đập bóng của nó thành ${n}.`,
+        title: 'Đập hàng sau (N)',
+        desc: 'Đưa lá này vào Khu Đập bóng và đặt điểm Đập bóng của nó thành N.',
       },
       {
         re: /\[Chuyền đẹp A\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chuyền đẹp A (${n})`,
-        desc: (n) => `Đỡ bóng chuẩn xác: tăng +${n} điểm Tấn công cho pha Chuyền - Đập trong lượt này.`,
+        title: 'Chuyền đẹp A (N)',
+        desc: 'Đỡ bóng chuẩn xác: tăng +N điểm Tấn công cho pha Chuyền - Đập trong lượt này.',
       },
       {
         re: /\[Đánh chạm tay chắn\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Đánh chạm tay chắn (${n})`,
-        desc: (n) => `Trong lượt tiếp theo của đối thủ, nếu đối thủ chọn Chặn bóng, tổng điểm Chặn của đối thủ bị giảm -${n}.`,
+        title: 'Đánh chạm tay chắn (N)',
+        desc: 'Trong lượt tiếp theo của đối thủ, nếu đối thủ chọn Chặn bóng, tổng điểm Chặn của đối thủ bị giảm -N.',
       },
       {
         re: /\[Tấn công đồng loạt\s*<[^>]+>\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Tấn công đồng loạt (${n})`,
-        desc: (n) => `Nhân vật Đập bóng vừa ra sân nhận thêm +${n} điểm Đập trong lượt này.`,
+        title: 'Tấn công đồng loạt (N)',
+        desc: 'Nhân vật Đập bóng vừa ra sân nhận thêm +N điểm Đập trong lượt này.',
       },
       {
         re: /\[Bỏ nhỏ\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Bỏ nhỏ (${n})`,
-        desc: (n) => `Đặt điểm Tấn công của bạn thành ${n}; đối thủ không thể chọn Chặn bóng cú đánh này (bắt buộc Đỡ).`,
+        title: 'Bỏ nhỏ (N)',
+        desc: 'Đặt điểm Tấn công của bạn thành N; đối thủ không thể chọn Chặn bóng cú đánh này (bắt buộc Đỡ).',
       },
       {
         re: /\[Chuyền hai bỏ nhỏ\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Chuyền hai bỏ nhỏ (${n})`,
-        desc: (n) => `Kết thúc ngay Pha Chuyền bóng (bỏ qua Pha Đập) và tấn công sang sân đối thủ với điểm Tấn công bằng ${n}.`,
+        title: 'Chuyền hai bỏ nhỏ (N)',
+        desc: 'Kết thúc ngay Pha Chuyền bóng (bỏ qua Pha Đập) và tấn công sang sân đối thủ với điểm Tấn công bằng N.',
       },
       {
         re: /\[Đập chạm tay ra ngoài\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Đập chạm tay ra ngoài (${n})`,
-        desc: (n) => `Trong lượt tiếp theo của đối thủ, nếu họ chọn Chặn bóng thì tổng điểm Chặn của họ bị giảm -${n}.`,
+        title: 'Đập chạm tay ra ngoài (N)',
+        desc: 'Trong lượt tiếp theo của đối thủ, nếu họ chọn Chặn bóng thì tổng điểm Chặn của họ bị giảm -N.',
       },
       {
         re: /\[Bước một chuẩn\s*\(([^)]+)\)\]/gi,
-        title: (n) => `Bước một chuẩn (${n})`,
-        desc: (n) => `Trong lượt này, điểm Tấn công của bạn nhận thêm +${n}.`,
+        title: 'Bước một chuẩn (N)',
+        desc: 'Trong lượt này, điểm Tấn công của bạn nhận thêm +N.',
       },
+    ];
+
+    const phaseDefs = [
+      { re: /\[Pha Giao bóng\]/gi, title: 'Pha Giao bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Giao bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Chặn bóng\]/gi, title: 'Pha Chặn bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chặn bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Đỡ bóng\]/gi, title: 'Pha Đỡ bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đỡ bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Chuyền bóng\]/gi, title: 'Pha Chuyền bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Chuyền bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Đập bóng\]/gi, title: 'Pha Đập bóng', desc: 'Dùng sau khi đã đặt nhân vật vào Khu Đập bóng (cùng thời điểm thẻ Sự kiện).' },
+      { re: /\[Pha Rút bài\]/gi, title: 'Pha Rút bài', desc: 'Dùng ngay trong Pha Rút bài (trước khi bước sang Pha Đỡ bóng).' },
     ];
 
     const notes = [];
     const seen = new Set();
-    for (const def of kwDefs) {
-      for (const m of raw.matchAll(def.re)) {
-        const val = m[1].trim();
-        const key = `${def.title(val)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          notes.push({ title: key, desc: def.desc(val) });
-        }
+    for (const def of phaseDefs) {
+      if (def.re.test(raw) && !seen.has(def.title)) {
+        seen.add(def.title);
+        notes.push({ title: def.title, desc: def.desc });
       }
+      def.re.lastIndex = 0;
+    }
+    for (const def of kwDefs) {
+      if (def.re.test(raw) && !seen.has(def.title)) {
+        seen.add(def.title);
+        notes.push({ title: def.title, desc: def.desc });
+      }
+      def.re.lastIndex = 0;
     }
 
     let safeHtml = this.escapeHtml(raw);

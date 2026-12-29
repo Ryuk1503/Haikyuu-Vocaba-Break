@@ -13,6 +13,7 @@ import { BOT_DECKS, BOT_TIER_META, getBotDeckById, pickRandomBotDeck } from './e
 import { TournamentManager, TOURNAMENT_PRIZES } from './engine/tournament.js';
 
 const DEFAULT_SERVER_URL = 'https://haikyuu-vobaca-break.dungcogion21.workers.dev';
+const BOT_ACTION_DELAY_MS = 680; // Fixed 2x standard speed
 
 const STORAGE_KEYS = {
   AUTH_TOKEN: 'vobaca_auth_token',
@@ -20,8 +21,6 @@ const STORAGE_KEYS = {
   CUSTOM_DECKS: 'vobaca_custom_decks_en',
   DELETED_PRESETS: 'vobaca_deleted_presets_en',
   SELECTED_DECK: 'vobaca_selected_deck_en',
-  SERVER_URL: 'vobaca_cf_server_url',
-  BOT_SPEED: 'vobaca_bot_speed_ms',
 };
 
 const STARTER_DECKS = [
@@ -74,7 +73,7 @@ class VobacaApp {
     this.deletedPresetIds = new Set();
     this.selectedDeckId = localStorage.getItem(STORAGE_KEYS.SELECTED_DECK) || STARTER_DECKS[0].id;
     this.playerName = localStorage.getItem(STORAGE_KEYS.PLAYER_NAME) || 'Karasuno Player';
-    this.serverUrl = (localStorage.getItem(STORAGE_KEYS.SERVER_URL) || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+    this.serverUrl = DEFAULT_SERVER_URL;
     this.serverHealthy = false;
     this.authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || '';
     this.authAccount = null;
@@ -99,6 +98,7 @@ class VobacaApp {
     this.dbPreviewCard = null;
     this.activePackSession = null;
     this.inventory = {};
+    this.mailbox = [];
     this.invFilter = 'all';
     this.packFlipTimers = [];
     this.packTearDrag = null;
@@ -118,7 +118,6 @@ class VobacaApp {
     this.playerNames = { 1: this.playerName, 2: 'Bot AI' };
     this.state = null;
     this.botTimer = null;
-    this.botSpeedMs = Number(localStorage.getItem(STORAGE_KEYS.BOT_SPEED)) || 680;
     this.lastLogCount = 0;
 
     // Sound FX & Animation state
@@ -196,9 +195,6 @@ class VobacaApp {
     if (nameBadge) nameBadge.textContent = this.playerName;
     const nameInput = document.getElementById('player-name-input');
     if (nameInput) nameInput.value = this.playerName;
-    document.querySelectorAll('#bot-speed-group .speed-btn, #settings-bot-speed .seg-btn').forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.speed) === this.botSpeedMs);
-    });
     this.updateSoundButtonUI();
   }
 
@@ -361,6 +357,7 @@ class VobacaApp {
     // Admin Modal
     document.getElementById('menu-admin-chip')?.addEventListener('click', () => this.openAdminModal());
     document.getElementById('menu-bell-chip')?.addEventListener('click', () => {
+      this.renderNotificationsModal();
       document.getElementById('notifications-modal')?.classList.add('show');
     });
     document.getElementById('btn-close-notifications')?.addEventListener('click', () => {
@@ -395,25 +392,30 @@ class VobacaApp {
 
     document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
       onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       this.openSettingsModal();
     });
 
     document.getElementById('btn-menu-deck')?.addEventListener('click', () => {
       onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       this.openDeckBuilder();
     });
 
     document.getElementById('btn-menu-shop')?.addEventListener('click', () => {
       onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       this.openShopModal();
     });
 
     document.getElementById('menu-checkin-chip')?.addEventListener('click', () => {
       onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       this.openCheckInModal();
     });
     document.getElementById('btn-menu-inventory')?.addEventListener('click', () => {
       onlineModal?.classList.remove('show');
+      botModal?.classList.remove('show');
       this.openInventoryModal();
     });
     document.getElementById('btn-shop-open-inventory')?.addEventListener('click', () => {
@@ -458,6 +460,9 @@ class VobacaApp {
     });
     document.getElementById('btn-claim-mystery-pack')?.addEventListener('click', () => {
       this.handleClaimDailyMysteryPack();
+    });
+    document.getElementById('mystery-pack-cta')?.addEventListener('click', () => {
+      if (this.dailyQuests?.packReady) this.handleClaimDailyMysteryPack();
     });
 
     const exitMenuBtn = document.getElementById('btn-menu-exit');
@@ -538,14 +543,13 @@ class VobacaApp {
 
     const minimizeOnlinePanel = () => {
       onlineModal?.classList.remove('show');
-      playList?.classList.add('hidden');
-      mainList?.classList.remove('hidden');
       if (this.ws && this.roomId) {
+        playList?.classList.add('hidden');
+        mainList?.classList.remove('hidden');
         this.toast(`Đã thu gọn Phòng #${this.roomId} - bấm nút Phòng ở góc trên để quay lại.`);
       }
     };
     document.getElementById('btn-close-online-panel')?.addEventListener('click', minimizeOnlinePanel);
-    document.getElementById('btn-minimize-room')?.addEventListener('click', minimizeOnlinePanel);
 
     document.getElementById('menu-server-chip')?.addEventListener('click', () => {
       this.openSettingsModal();
@@ -582,14 +586,6 @@ class VobacaApp {
     document.getElementById('room-search-input')?.addEventListener('input', () => this.renderOnlineRoomList());
 
     // Settings Modal
-    document.querySelectorAll('#settings-bot-speed .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.botSpeedMs = Number(btn.dataset.speed) || 500;
-        localStorage.setItem(STORAGE_KEYS.BOT_SPEED, String(this.botSpeedMs));
-        this.syncPlayerBadgeAndSpeedUI();
-      });
-    });
-
     const sfxVolInput = document.getElementById('settings-sfx-volume');
     const sfxVolLabel = document.getElementById('settings-sfx-vol-val');
     sfxVolInput?.addEventListener('input', () => {
@@ -609,36 +605,25 @@ class VobacaApp {
       if (crowdVolLabel) crowdVolLabel.textContent = `${val}%`;
     });
 
+    document.getElementById('btn-redeem-promo-code')?.addEventListener('click', () => this.handleRedeemPromoCode());
+    document.getElementById('settings-promo-code-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.handleRedeemPromoCode();
+    });
+
     document.getElementById('btn-logout-account')?.addEventListener('click', () => this.logoutAccount());
 
     document.getElementById('btn-close-server-modal')?.addEventListener('click', () => {
       document.getElementById('server-settings-modal').classList.remove('show');
     });
 
-    document.getElementById('btn-reset-server-url')?.addEventListener('click', () => {
-      document.getElementById('server-url-input').value = DEFAULT_SERVER_URL;
-    });
-
-    document.getElementById('btn-test-server')?.addEventListener('click', async () => {
-      const val = (document.getElementById('server-url-input').value.trim() || DEFAULT_SERVER_URL).replace(/\/+$/, '');
-      this.serverUrl = val;
-      await this.checkServerHealth(true);
-    });
-
     document.getElementById('btn-save-server-url')?.addEventListener('click', async () => {
       const nameVal = document.getElementById('player-name-input').value.trim() || 'Karasuno Player';
       this.playerName = nameVal;
       localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, this.playerName);
-
-      const urlVal = (document.getElementById('server-url-input').value.trim() || DEFAULT_SERVER_URL).replace(/\/+$/, '');
-      this.serverUrl = urlVal;
-      if (urlVal === DEFAULT_SERVER_URL) localStorage.removeItem(STORAGE_KEYS.SERVER_URL);
-      else localStorage.setItem(STORAGE_KEYS.SERVER_URL, urlVal);
-
       this.syncPlayerBadgeAndSpeedUI();
       this.syncAccountMetaToServer();
       document.getElementById('server-settings-modal').classList.remove('show');
-      await this.checkServerHealth(true);
+      this.toast('Đã lưu cài đặt!');
     });
 
     // Pro Online Rooms & Waiting Room Controls
@@ -697,7 +682,8 @@ class VobacaApp {
 
   openSettingsModal() {
     document.getElementById('player-name-input').value = this.playerName;
-    document.getElementById('server-url-input').value = this.serverUrl || DEFAULT_SERVER_URL;
+    const promoEl = document.getElementById('settings-promo-code-input');
+    if (promoEl) promoEl.value = '';
     const sfxVal = this.sfx.getSfxVolume();
     const crowdVal = this.sfx.getCrowdVolume();
     const sfxEl = document.getElementById('settings-sfx-volume');
@@ -948,6 +934,8 @@ class VobacaApp {
     this.inventory = (account.profile?.inventory && typeof account.profile.inventory === 'object')
       ? { ...account.profile.inventory }
       : {};
+    this.mailbox = Array.isArray(account.profile?.mailbox) ? account.profile.mailbox : [];
+    this.updateBellBadge();
 
     // Never let an older in-flight API response (shop/match-reward/quest) roll back local deck/tournament edits while syncAccountMetaToServer is still saving!
     if (forceMeta || this._metaSyncInFlight === 0) {
@@ -1714,7 +1702,7 @@ class VobacaApp {
     const actor = this.state.pendingPrompt ? this.state.pendingPrompt.player : this.state.turnPlayer;
     if (actor !== 2) return;
 
-    const waitMs = (this.botSpeedMs || 680) + (this.extraBotDelayMs || 0);
+    const waitMs = BOT_ACTION_DELAY_MS + (this.extraBotDelayMs || 0);
     this.extraBotDelayMs = 0;
 
     this.botTimer = setTimeout(() => {
@@ -1827,7 +1815,7 @@ class VobacaApp {
     // Trigger Sound FX + Visual Banners / Volleyball Arc
     if (!before || !after) return;
 
-    const speedScale = (this.botSpeedMs || 680) / 680;
+    const speedScale = 1;
 
     // 1) Set Won / Match Won
     if (after.sets[1] !== before.sets[1] || after.sets[2] !== before.sets[2]) {
@@ -2081,7 +2069,7 @@ class VobacaApp {
     `;
     document.body.appendChild(ball);
 
-    const dur = Math.max(320, Math.round(460 * ((this.botSpeedMs || 680) / 680)));
+    const dur = 460;
     const anim = ball.animate([
       { transform: `translate(${sx}px, ${sy}px) scale(0.75) rotate(0deg)`, opacity: 0.9 },
       { transform: `translate(${mx}px, ${my}px) scale(1.52) rotate(210deg)`, opacity: 1, offset: 0.5 },
@@ -2172,15 +2160,6 @@ class VobacaApp {
   // GAME UI EVENTS
   // =========================================================================
   bindGameEvents() {
-    document.querySelectorAll('#bot-speed-group .speed-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.botSpeedMs = Number(btn.dataset.speed) || 680;
-        localStorage.setItem(STORAGE_KEYS.BOT_SPEED, String(this.botSpeedMs));
-        this.syncPlayerBadgeAndSpeedUI();
-        this.sfx.playUiClick();
-      });
-    });
-
     document.getElementById('btn-sound-toggle')?.addEventListener('click', () => {
       this.sfx.toggle();
       this.updateSoundButtonUI();
@@ -2333,7 +2312,7 @@ class VobacaApp {
       const directActive = directBanner && !directBanner.classList.contains('hidden');
 
       if (directActive) {
-        if (e.key === 'Enter') {
+        if (e.key === '1') {
           const cBtn = document.getElementById('btn-direct-pick-confirm');
           if (cBtn && !cBtn.classList.contains('hidden') && !cBtn.disabled) {
             e.preventDefault();
@@ -2341,7 +2320,7 @@ class VobacaApp {
             return;
           }
         }
-        if (e.key === 'Escape') {
+        if (e.key === '2') {
           const sBtn = document.getElementById('btn-direct-pick-skip');
           if (sBtn && !sBtn.classList.contains('hidden')) {
             e.preventDefault();
@@ -2356,14 +2335,16 @@ class VobacaApp {
           const tile = overlay.querySelector(`.tactical-tile[data-hotkey="${e.key}"]`);
           if (tile && !tile.disabled) { e.preventDefault(); tile.click(); return; }
         }
-        if (e.key === 'Enter') {
+        if (e.key === '1') {
           const confirmBtn = overlay.querySelector('.tactical-confirm-btn');
           if (confirmBtn && !confirmBtn.disabled) { e.preventDefault(); confirmBtn.click(); return; }
         }
-        if (e.key === 'Escape') {
-          if (this.zoneInspectState) { e.preventDefault(); this.closeZoneInspect(); return; }
+        if (e.key === '2') {
           const skipBtn = overlay.querySelector('.tactical-skip-btn');
           if (skipBtn && !skipBtn.classList.contains('hidden')) { e.preventDefault(); skipBtn.click(); return; }
+        }
+        if (e.key === 'Escape') {
+          if (this.zoneInspectState) { e.preventDefault(); this.closeZoneInspect(); return; }
           this.courtPeeked = true;
           this.applyCourtPeekState();
           return;
@@ -2691,7 +2672,7 @@ class VobacaApp {
     if (confirmBtn) {
       confirmBtn.classList.toggle('hidden', isInstantCourtPick);
       confirmBtn.disabled = n < min || n > max;
-      confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}/${max}) <em class="tactical-hotkey">↵</em></span>`;
+      confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}/${max}) <em class="tactical-hotkey">1</em></span>`;
     }
     banner.classList.remove('hidden');
   }
@@ -3531,7 +3512,7 @@ class VobacaApp {
       const skipBtn = document.createElement('button');
       skipBtn.type = 'button';
       skipBtn.className = 'tactical-footer-btn secondary tactical-skip-btn';
-      skipBtn.innerHTML = `<span>${isMulligan ? 'BỎ CHỌN' : 'KHÔNG CHỌN'}</span>`;
+      skipBtn.innerHTML = `<span>${isMulligan ? 'BỎ CHỌN' : 'KHÔNG CHỌN'} <em class="tactical-hotkey">2</em></span>`;
 
       const confirmBtn = document.createElement('button');
       confirmBtn.type = 'button';
@@ -3557,19 +3538,19 @@ class VobacaApp {
         }
         if (isInspectOnly) {
           confirmBtn.disabled = false;
-          confirmBtn.innerHTML = '<span>ĐÓNG &amp; TIẾP TỤC <em class="tactical-hotkey">↵</em></span>';
+          confirmBtn.innerHTML = '<span>ĐÓNG &amp; TIẾP TỤC <em class="tactical-hotkey">1</em></span>';
           skipBtn.classList.add('hidden');
         } else if (isMulligan) {
           confirmBtn.disabled = false;
           confirmBtn.innerHTML = n === 0
-            ? `<span>GIỮ NGUYÊN ${prompt.max} LÁ <em class="tactical-hotkey">↵</em></span>`
-            : `<span>ĐỔI ${n} LÁ ĐÃ CHỌN <em class="tactical-hotkey">↵</em></span>`;
+            ? `<span>GIỮ NGUYÊN ${prompt.max} LÁ <em class="tactical-hotkey">1</em></span>`
+            : `<span>ĐỔI ${n} LÁ ĐÃ CHỌN <em class="tactical-hotkey">1</em></span>`;
           skipBtn.classList.toggle('hidden', n === 0);
         } else {
           confirmBtn.disabled = n < prompt.min || n > prompt.max;
           confirmBtn.innerHTML = isOrderBottom
-            ? `<span>XÁC NHẬN THỨ TỰ <em class="tactical-hotkey">↵</em></span>`
-            : `<span>XÁC NHẬN (${n}) <em class="tactical-hotkey">↵</em></span>`;
+            ? `<span>XÁC NHẬN THỨ TỰ <em class="tactical-hotkey">1</em></span>`
+            : `<span>XÁC NHẬN (${n}) <em class="tactical-hotkey">1</em></span>`;
           skipBtn.classList.toggle('hidden', prompt.min > 0);
         }
       };
@@ -3865,7 +3846,7 @@ class VobacaApp {
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'tactical-footer-btn secondary tactical-confirm-btn';
-        closeBtn.innerHTML = '<span>KHÔNG CÓ NHÁNH HỢP LỆ · ĐÓNG <em class="tactical-hotkey">↵</em></span>';
+        closeBtn.innerHTML = '<span>KHÔNG CÓ NHÁNH HỢP LỆ · ĐÓNG <em class="tactical-hotkey">1</em></span>';
         closeBtn.addEventListener('click', () => this.dispatchAutoAction({ type: 'resolvePrompt', choice: '__none__' }));
         footerEl.appendChild(closeBtn);
       }
@@ -4532,6 +4513,11 @@ class VobacaApp {
     };
 
     if (progBanner) progBanner.textContent = `${dq.completedCount || 0} / 3 HOÀN THÀNH`;
+    const dqHeaderProg = document.getElementById('dq-header-prog');
+    if (dqHeaderProg) {
+      dqHeaderProg.textContent = `${dq.completedCount || 0} / 3 HOÀN THÀNH`;
+      dqHeaderProg.classList.toggle('is-done', (dq.completedCount || 0) >= 3);
+    }
 
     listEl.innerHTML = '';
     for (const it of dq.items || []) {
@@ -4608,17 +4594,96 @@ class VobacaApp {
       packBtn.classList.toggle('is-claimed', Boolean(dq.packClaimed));
     }
     if (ctaEl) {
+      ctaEl.classList.remove('hidden', 'is-ready', 'is-claimed');
       if (dq.packClaimed) {
-        ctaEl.textContent = 'ĐÃ MỞ HÔM NAY';
-        ctaEl.classList.remove('hidden');
+        ctaEl.textContent = '✓ ĐÃ MỞ HÔM NAY';
+        ctaEl.classList.add('is-claimed');
       } else if (dq.packReady) {
         ctaEl.textContent = 'NHẤN ĐỂ MỞ';
-        ctaEl.classList.remove('hidden');
+        ctaEl.classList.add('is-ready');
       } else {
-        ctaEl.classList.add('hidden');
+        ctaEl.textContent = `HOÀN THÀNH ${doneCnt} / 3`;
       }
     }
     this.updateCheckInBadge();
+  }
+
+  // =========================================================================
+  // PROMO CODES & MAILBOX (THÔNG BÁO)
+  // =========================================================================
+  updateBellBadge() {
+    const dot = document.getElementById('bell-notify-dot');
+    const unclaimed = (this.mailbox || []).filter((m) => !m.claimed).length;
+    if (dot) dot.classList.toggle('hidden', unclaimed <= 0);
+  }
+
+  async handleRedeemPromoCode() {
+    const input = document.getElementById('settings-promo-code-input');
+    const btn = document.getElementById('btn-redeem-promo-code');
+    const code = (input?.value || '').trim().toUpperCase();
+    if (!code) return this.toast('Vui lòng nhập mã Promo Code.', true);
+    if (btn) btn.disabled = true;
+    const res = await this.apiCall('/api/account/promo/redeem', 'POST', { code });
+    if (btn) btn.disabled = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể nhận mã Promo Code.', true);
+    if (input) input.value = '';
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCardFlip(2);
+    this.toast('Đã gửi quà Promo Code vào mục Thông báo (🔔)!');
+  }
+
+  renderNotificationsModal() {
+    const listEl = document.getElementById('notif-list');
+    if (!listEl) return;
+    const mails = this.mailbox || [];
+    if (mails.length === 0) {
+      listEl.innerHTML = '<div class="room-list-empty">Chưa có thông báo mới.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const m of mails) {
+      const card = document.createElement('div');
+      card.className = `notif-mail-card ${m.claimed ? 'is-claimed' : 'is-unread'}`;
+      const rw = m.rewards || {};
+      const chips = [];
+      if ((Number(rw.coins) || 0) > 0) chips.push(`<span class="notif-reward-chip is-coin">+${Number(rw.coins).toLocaleString('vi-VN')} VB COIN</span>`);
+      if ((Number(rw.dust) || 0) > 0) chips.push(`<span class="notif-reward-chip is-dust">+${Number(rw.dust).toLocaleString('vi-VN')} BỤI</span>`);
+      for (const it of rw.items || []) {
+        const meta = this.getInventoryItemMeta(it.itemId);
+        chips.push(`<span class="notif-reward-chip is-item">×${it.qty || 1} ${this.escapeHtml(meta?.title || it.itemId)}</span>`);
+      }
+      card.innerHTML = `
+        <div class="notif-mail-body">
+          <div class="notif-mail-head">
+            ${m.code ? `<span class="notif-mail-code">${this.escapeHtml(m.code)}</span>` : ''}
+            <span class="notif-mail-title">${this.escapeHtml(m.title || 'Thông báo')}</span>
+          </div>
+          ${m.body ? `<div class="notif-mail-desc">${this.escapeHtml(m.body)}</div>` : ''}
+          ${chips.length > 0 ? `<div class="notif-mail-rewards">${chips.join('')}</div>` : ''}
+        </div>
+        <div class="notif-mail-actions">
+          ${m.claimed
+            ? '<span class="checkin-state-badge is-claimed-pill">✓ ĐÃ NHẬN</span>'
+            : '<button type="button" class="btn btn-primary btn-sm notif-claim-btn">NHẬN</button>'}
+        </div>
+      `;
+      if (!m.claimed) {
+        card.querySelector('.notif-claim-btn')?.addEventListener('click', () => this.handleClaimMail(m.id));
+      }
+      listEl.appendChild(card);
+    }
+  }
+
+  async handleClaimMail(mailId) {
+    if (this.shopBusy) return;
+    this.shopBusy = true;
+    const res = await this.apiCall('/api/account/mail/claim', 'POST', { mailId });
+    this.shopBusy = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể nhận quà.', true);
+    if (res.account) this.applyServerAccount(res.account);
+    this.sfx.playCraftDust();
+    this.renderNotificationsModal();
+    this.toast('Đã nhận quà thành công (vật phẩm đã cất vào Túi đồ)!');
   }
 
   async handleClaimDailyQuest(questId) {

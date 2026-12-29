@@ -128,11 +128,6 @@
                 <div class="top-phase-pill" id="top-phase-pill">Pha Giao của bạn</div>
 
                 <div class="top-right">
-                    <div class="speed-group" id="bot-speed-group" title="Tốc độ Bot AI & Hiệu ứng">
-                        <button type="button" class="speed-btn" data-speed="1050">1x</button>
-                        <button type="button" class="speed-btn active" data-speed="680">2x</button>
-                        <button type="button" class="speed-btn" data-speed="340">3x</button>
-                    </div>
                     <button type="button" class="btn-sound-toggle on" id="btn-sound-toggle" title="Bật / Tắt âm thanh hiệu ứng">Âm: BẬT</button>
                     <span class="mode-tag" id="match-mode-badge">VS BOT</span>
                     <button type="button" class="btn-menu-skew" id="btn-exit-match">Menu</button>
@@ -368,8 +363,8 @@
                             <span class="direct-pick-count" id="direct-pick-count">0 / 1</span>
                         </div>
                         <div class="direct-pick-actions">
-                            <button type="button" class="tactical-footer-btn secondary direct-pick-skip hidden" id="btn-direct-pick-skip"><span>KHÔNG CHỌN</span></button>
-                            <button type="button" class="tactical-footer-btn primary direct-pick-confirm hidden" id="btn-direct-pick-confirm" disabled><span>XÁC NHẬN <em class="tactical-hotkey">↵</em></span></button>
+                            <button type="button" class="tactical-footer-btn secondary direct-pick-skip hidden" id="btn-direct-pick-skip"><span>KHÔNG CHỌN <em class="tactical-hotkey">2</em></span></button>
+                            <button type="button" class="tactical-footer-btn primary direct-pick-confirm hidden" id="btn-direct-pick-confirm" disabled><span>XÁC NHẬN <em class="tactical-hotkey">1</em></span></button>
                         </div>
                     </div>
 
@@ -460,6 +455,8 @@
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-db-dismantle-excess" title="Tách toàn bộ bản trùng quá 4 lá thành Bụi chế tạo">Tách dư</button>
                         <div class="counter-chip"><span>TỔNG</span><strong id="db-total-count">0</strong><small>/40</small></div>
                         <div class="counter-chip"><span>SỰ KIỆN</span><strong id="db-event-count">0</strong><small>/8</small></div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-deck" title="Nhập bộ bài từ danh sách mã thẻ">Import</button>
+                        <button type="button" class="panel-close-btn" id="btn-close-deck-builder">Đóng</button>
                     </div>
                 </div>
                 <div class="deck-builder-body">
@@ -499,9 +496,7 @@
                         <input type="text" id="db-deck-name" class="text-input" placeholder="Tên deck mới...">
                     </div>
                     <div class="db-footer-right">
-                        <button type="button" class="btn btn-secondary" id="btn-open-import-deck">Import</button>
                         <button class="btn btn-danger-ghost hidden" id="btn-delete-deck">Xóa</button>
-                        <button class="btn btn-ghost" id="btn-close-deck-builder">Đóng</button>
                         <button class="btn btn-primary" id="btn-save-deck">Lưu Deck</button>
                     </div>
                 </div>
@@ -559,19 +554,9 @@
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill">
                 <div class="menu-window-stack settings-compact-stack">
-                    <div class="settings-grid-2">
-                        <div class="settings-field">
-                            <label class="settings-label" for="player-name-input">Tên người chơi</label>
-                            <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
-                        </div>
-                        <div class="settings-field">
-                            <label class="settings-label">Tốc độ Bot AI mặc định</label>
-                            <div class="segmented-control settings-speed-ctrl" id="settings-bot-speed">
-                                <button type="button" class="seg-btn" data-speed="1050">1x Chậm</button>
-                                <button type="button" class="seg-btn active" data-speed="680">2x Chuẩn</button>
-                                <button type="button" class="seg-btn" data-speed="340">3x Nhanh</button>
-                            </div>
-                        </div>
+                    <div class="settings-field">
+                        <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                        <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
                     </div>
                     <div class="settings-grid-2">
                         <div class="settings-field">
@@ -590,8 +575,11 @@
                         </div>
                     </div>
                     <div class="settings-field">
-                        <label class="settings-label" for="server-url-input">Server Online (tự động kết nối)</label>
-                        <input type="url" id="server-url-input" class="text-input" placeholder="https://haikyuu-vobaca-break.dungcogion21.workers.dev">
+                        <label class="settings-label" for="settings-promo-code-input">Promo Code (Quà gửi về mục Thông báo)</label>
+                        <div class="settings-promo-row">
+                            <input type="text" id="settings-promo-code-input" class="text-input code-input" placeholder="Nhập mã quà tặng..." maxlength="32">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-redeem-promo-code">NHẬN CODE</button>
+                        </div>
                     </div>
                     <div class="settings-field">
                         <div class="settings-save-row">
@@ -603,8 +591,6 @@
                     </div>
                 </div>
                 <div class="modal-btn-row menu-window-footer">
-                    <button type="button" class="btn btn-ghost" id="btn-reset-server-url">Mặc định</button>
-                    <button type="button" class="btn btn-ghost" id="btn-test-server">Kiểm tra</button>
                     <button type="button" class="btn btn-primary" id="btn-save-server-url">Lưu cài đặt</button>
                 </div>
             </div>
@@ -666,6 +652,13 @@
                     </div>
                 </section>
                 <section class="events-stage is-daily-stage hidden" id="event-panel-quests">
+                    <div class="daily-stage-header">
+                        <div class="daily-stage-title-group">
+                            <span class="daily-stage-kicker">NHIỆM VỤ HẰNG NGÀY</span>
+                            <span class="daily-stage-prog" id="dq-header-prog">0 / 3 HOÀN THÀNH</span>
+                        </div>
+                        <span class="daily-stage-reset">Làm mới 00:00 (UTC+7)</span>
+                    </div>
                     <div class="daily-quests-layout">
                         <div class="daily-quest-list" id="daily-quest-list"></div>
                         <div class="daily-quest-connector" id="daily-quest-connector" aria-hidden="true">
@@ -684,8 +677,8 @@
                                 <div class="mystery-pack-curtain" id="mystery-pack-curtain">
                                     <span class="mystery-pack-q" id="mystery-pack-q">?</span>
                                 </div>
-                                <div class="mystery-pack-cta hidden" id="mystery-pack-cta">NHẤN ĐỂ MỞ</div>
                             </button>
+                            <div class="mystery-pack-cta" id="mystery-pack-cta">HOÀN THÀNH 3/3</div>
                         </div>
                     </div>
                 </section>
@@ -728,9 +721,9 @@
         </div>
     </div>
 
-    <!-- BOT MATCH SETUP MODAL (Fixed unified 820x540 Menu Window: FREE PLAY & KNOCKOUT TOURNAMENT) -->
-    <div class="modal" id="bot-setup-modal">
-        <div class="modal-content menu-modal-window">
+    <!-- BOT MATCH SETUP PANEL (Right-side non-dimmed panel: FREE PLAY & KNOCKOUT TOURNAMENT) -->
+    <div class="modal play-side-panel" id="bot-setup-modal">
+        <div class="modal-content menu-modal-window play-side-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title">CHƠI VỚI BOT</span>
                 <div class="bot-mode-tabs" id="bot-mode-tabs">
@@ -800,7 +793,7 @@
 
     <!-- PRO DEDICATED ONLINE LOBBY (Right-side non-dimmed panel) & FULL-SCREEN WAITING ROOM -->
     <div class="modal online-lobby-side" id="online-modal">
-        <div class="modal-content menu-modal-window online-modal-window">
+        <div class="modal-content menu-modal-window online-modal-window play-side-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
                 <div class="bot-mode-tabs" id="online-mode-tabs">
@@ -926,7 +919,6 @@
                 <div class="waiting-footer-bar">
                     <div class="waiting-footer-left">
                         <button type="button" class="btn btn-danger-ghost" id="btn-leave-room">Rời phòng</button>
-                        <button type="button" class="btn btn-ghost" id="btn-minimize-room">Về Menu</button>
                     </div>
                     <div class="waiting-footer-right">
                         <button type="button" class="btn btn-primary hidden" id="btn-toggle-ready">Sẵn sàng</button>

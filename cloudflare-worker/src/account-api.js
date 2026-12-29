@@ -247,6 +247,31 @@ function hydrateUserRow(row) {
 
 const DAILY_MYSTERY_PACK_POOL = ['HV-P01-EN', 'HV-P02-EN', 'HV-P03', 'HV-P04', 'HV-PR-EN'];
 
+const PROMO_CODES = {
+  VOBACA2026: {
+    title: 'Quà Chào Mừng Vobaca!! Break',
+    body: 'Cảm ơn bạn đã tham gia Haikyuu!! Vobaca!! Break! Hãy nhận ngay quà từ hòm thư.',
+    rewards: { coins: 500, dust: 200, items: [{ itemId: 'HV-PR-EN', qty: 1 }] },
+  },
+  KARASUNO: {
+    title: 'Quà Cổ Vũ Đội Tuyển Karasuno',
+    body: 'Tung cánh nào, Quạ con! Nhận ngay VB Coin và 1 Pack Set 4.',
+    rewards: { coins: 300, dust: 0, items: [{ itemId: 'HV-P04', qty: 1 }] },
+  },
+  RYUKGIFT: {
+    title: 'Quà Tri Ân Đặc Biệt Từ Ryuk',
+    body: 'Cảm ơn bạn đã đồng hành cùng dự án! Quà đặc biệt kèm Rương Thẻ SR+ dành cho bạn.',
+    rewards: { coins: 1000, dust: 300, items: [{ itemId: 'SR_CHEST', qty: 1 }] },
+  },
+};
+
+function ensureMailbox(user) {
+  if (!user.stats || typeof user.stats !== 'object') user.stats = {};
+  if (!Array.isArray(user.stats.mailbox)) user.stats.mailbox = [];
+  if (!user.stats.redeemedCodes || typeof user.stats.redeemedCodes !== 'object') user.stats.redeemedCodes = {};
+  return user.stats.mailbox;
+}
+
 const DAILY_QUEST_EASY = {
   id: 'q_easy', tier: 'easy', tierLabel: 'DỄ',
   title: 'Chơi 1 trận bất kỳ', desc: 'Hoàn thành 1 trận Bot, Đấu giải hoặc Online',
@@ -504,6 +529,7 @@ function serializeClientAccount(user) {
       dailyQuests: serializeDailyQuests(user),
       campaignEvent: serializeCampaignEvent(user),
       inventory: { ...ensureInventory(user) },
+      mailbox: ensureMailbox(user),
     },
     customDecks: user.customDecks,
     deletedPresets: user.deletedPresets,
@@ -973,6 +999,58 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     user.stats.dailyRewards = dr;
     await saveUserState(env.DB, user);
     return jsonResponse({ ok: true, total, eventTokensGained, tourPromoAdded, account: serializeClientAccount(user) });
+  }
+
+  // =========================================================================
+  // PROMO CODES -> MAILBOX (THÔNG BÁO) -> CLAIM REWARDS
+  // =========================================================================
+  if (path === '/api/account/promo/redeem' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const rawCode = String(body.code || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!rawCode) return jsonResponse({ ok: false, error: 'Vui lòng nhập mã Promo Code.' }, 400);
+    const def = PROMO_CODES[rawCode];
+    if (!def) return jsonResponse({ ok: false, error: 'Mã Promo Code không tồn tại hoặc đã hết hạn.' }, 404);
+    const mailbox = ensureMailbox(user);
+    if (user.stats.redeemedCodes[rawCode]) {
+      return jsonResponse({ ok: false, error: 'Bạn đã sử dụng mã Promo Code này rồi.' }, 400);
+    }
+    const now = Date.now();
+    user.stats.redeemedCodes[rawCode] = now;
+    const mail = {
+      id: `mail_${rawCode}_${now}`,
+      code: rawCode,
+      title: def.title,
+      body: def.body,
+      rewards: def.rewards,
+      createdAt: now,
+      claimed: false,
+      claimedAt: null,
+    };
+    mailbox.unshift(mail);
+    if (mailbox.length > 40) mailbox.length = 40;
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, mail, account: serializeClientAccount(user) });
+  }
+
+  if (path === '/api/account/mail/claim' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const mailId = String(body.mailId || '').trim();
+    const mailbox = ensureMailbox(user);
+    const mail = mailbox.find((m) => m.id === mailId);
+    if (!mail) return jsonResponse({ ok: false, error: 'Không tìm thấy thư thông báo.' }, 404);
+    if (mail.claimed) return jsonResponse({ ok: false, error: 'Quà này đã được nhận trước đó.' }, 400);
+    mail.claimed = true;
+    mail.claimedAt = Date.now();
+    const rw = mail.rewards || {};
+    if ((Number(rw.coins) || 0) > 0) user.coins += Number(rw.coins);
+    if ((Number(rw.dust) || 0) > 0) user.dust += Number(rw.dust);
+    for (const it of rw.items || []) {
+      if (it?.itemId && (Number(it.qty) || 0) > 0) {
+        addInventoryItem(user, it.itemId, Number(it.qty));
+      }
+    }
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, mail, account: serializeClientAccount(user) });
   }
 
   // =========================================================================

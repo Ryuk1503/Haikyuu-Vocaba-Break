@@ -557,23 +557,27 @@ input, textarea, select, [contenteditable] { user-select: text; }
     flex-direction: column;
 }
 
-/* ONLINE LOBBY: Right-aligned side panel — no backdrop dimming & never covers left Play Bot / Play Online buttons */
-#online-modal.online-lobby-side {
+/* PLAY SIDE PANELS (Online Lobby & Bot Setup): Balanced right-side panel — no backdrop dim, never covers Play buttons */
+#online-modal.online-lobby-side,
+#bot-setup-modal.play-side-panel {
     background: transparent;
     backdrop-filter: none;
     pointer-events: none;
-    justify-content: flex-end;
+    justify-content: center;
     align-items: center;
-    padding: 68px 28px 24px 410px;
+    padding: 66px 40px 26px 404px;
 }
-#online-modal.online-lobby-side .online-modal-window {
+#online-modal.online-lobby-side .play-side-window,
+#bot-setup-modal.play-side-panel .play-side-window {
     pointer-events: auto;
-    width: min(760px, calc(100vw - 444px));
-    min-width: 460px;
-    height: min(560px, calc(100vh - 96px));
-    background: rgba(14, 16, 22, 0.96);
-    border: 1px solid rgba(244, 122, 31, 0.36);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    width: min(900px, calc(100vw - 456px));
+    min-width: 500px;
+    height: min(560px, calc(100vh - 112px));
+    background: rgba(11, 13, 18, 0.94);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid var(--orange);
+    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.78);
 }
 
 /* WAITING ROOM: Full-Screen Esports Lobby Screen (like Shop / Inventory) */
@@ -4984,10 +4988,56 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 .events-stage.is-daily-stage {
     background:
-        linear-gradient(180deg, rgba(13, 15, 22, 0.84) 0%, rgba(12, 14, 20, 0.74) 55%, rgba(10, 12, 18, 0.84) 100%),
-        url('assets/event-daily-quests-bg.webp') center center / cover no-repeat;
+        linear-gradient(100deg, rgba(10, 12, 18, 0.86) 0%, rgba(11, 13, 19, 0.72) 52%, rgba(9, 11, 16, 0.88) 100%),
+        url('assets/event-daily-quests-bg.webp') center 34% / cover no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 12px 14px 14px;
+    gap: 10px;
+}
+.daily-stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    background: rgba(10, 12, 17, 0.88);
+    backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.10);
-    padding: 12px 14px;
+    flex-shrink: 0;
+}
+.daily-stage-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.daily-stage-kicker {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    color: #FFFFFF;
+}
+.daily-stage-prog {
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 2px 9px;
+    background: rgba(244, 122, 31, 0.18);
+    color: #FFB067;
+    border: 1px solid rgba(244, 122, 31, 0.45);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.daily-stage-prog.is-done {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ADE80;
+    border-color: rgba(34, 197, 94, 0.45);
+}
+.daily-stage-reset {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-muted);
 }
 .daily-quests-layout {
     flex: 1;
@@ -5009,8 +5059,8 @@ input, textarea, select, [contenteditable] { user-select: text; }
     display: block;
 }
 .daily-quest-connector line {
-    stroke: rgba(255, 255, 255, 0.16);
-    stroke-width: 1.5;
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 1.8;
     vector-effect: non-scaling-stroke;
     transition: stroke 0.25s ease;
 }
@@ -5023,28 +5073,33 @@ input, textarea, select, [contenteditable] { user-select: text; }
     min-width: 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
+    justify-content: center;
+    gap: 12px;
 }
 .daily-quest-row {
-    flex: 1;
-    background: rgba(11, 12, 16, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(2px);
-    padding: 16px 18px;
+    background: rgba(11, 13, 18, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    padding: 13px 16px;
+    min-height: 92px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    gap: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 .daily-quest-row.is-ready {
     border-color: var(--orange);
-    background: linear-gradient(135deg, rgba(244, 122, 31, 0.22) 0%, rgba(11, 12, 16, 0.86) 72%);
+    background: linear-gradient(135deg, rgba(244, 122, 31, 0.24) 0%, rgba(11, 13, 18, 0.92) 72%);
 }
 .daily-quest-row.is-claimed {
-    opacity: 0.48;
-    border-color: rgba(255, 255, 255, 0.06);
+    opacity: 1;
+    border-color: rgba(34, 197, 94, 0.34);
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.08) 0%, rgba(11, 13, 18, 0.88) 70%);
+}
+.daily-quest-row.is-claimed .daily-quest-title {
+    color: #CBD5E1;
 }
 .daily-quest-info {
     flex: 1;
@@ -5156,18 +5211,20 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .mystery-pack-column {
     width: 214px;
     flex-shrink: 0;
-    background: #0B0C10;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    padding: 16px 14px;
+    background: radial-gradient(circle at 50% 42%, rgba(244, 122, 31, 0.14) 0%, rgba(11, 13, 18, 0.86) 72%);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 10px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
 }
 .mystery-pack-label {
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 800;
     font-style: italic;
     letter-spacing: 0.08em;
@@ -5176,13 +5233,14 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 .mystery-pack-card {
     position: relative;
-    width: 168px;
-    height: 332px;
+    width: 150px;
+    height: 274px;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     background: #06070A;
     overflow: hidden;
     cursor: default;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
     transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .mystery-pack-card img {
@@ -5234,29 +5292,126 @@ input, textarea, select, [contenteditable] { user-select: text; }
     box-shadow: 0 0 32px rgba(244, 122, 31, 0.65);
 }
 .mystery-pack-card.is-claimed {
-    opacity: 0.62;
-    border-color: rgba(34, 197, 94, 0.45);
+    opacity: 0.82;
+    border-color: rgba(34, 197, 94, 0.55);
 }
 .mystery-pack-cta {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 14px;
-    padding: 7px 8px;
-    background: var(--orange);
-    color: #090A0D;
+    width: 100%;
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--ink-secondary);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 900;
     font-style: italic;
     letter-spacing: 0.06em;
     text-align: center;
     clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
 }
-.mystery-pack-card.is-claimed .mystery-pack-cta {
-    background: rgba(34, 197, 94, 0.9);
-    color: #06140B;
+.mystery-pack-cta.is-ready {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #090A0D;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(244, 122, 31, 0.42);
+}
+.mystery-pack-cta.is-claimed {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #4ADE80;
+}
+
+/* Settings Promo Code Row & Mailbox (Thông báo) Cards */
+.settings-promo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.settings-promo-row .text-input {
+    flex: 1;
+    min-width: 0;
+}
+.notif-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.notif-mail-card {
+    background: #0D0F14;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.notif-mail-card.is-unread {
+    border-color: rgba(244, 122, 31, 0.65);
+    background: linear-gradient(135deg, rgba(244, 122, 31, 0.14) 0%, #0D0F14 68%);
+}
+.notif-mail-card.is-claimed {
+    border-color: rgba(34, 197, 94, 0.28);
+}
+.notif-mail-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.notif-mail-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.notif-mail-code {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 2px 7px;
+    background: rgba(244, 122, 31, 0.2);
+    color: #FFB067;
+    border: 1px solid rgba(244, 122, 31, 0.45);
+}
+.notif-mail-title {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    font-style: italic;
+    color: #FFFFFF;
+}
+.notif-mail-desc {
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    line-height: 1.4;
+}
+.notif-mail-rewards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+.notif-reward-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #E2E8F0;
+}
+.notif-reward-chip.is-coin { color: #FACC15; border-color: rgba(250, 204, 21, 0.35); }
+.notif-reward-chip.is-dust { color: #38BDF8; border-color: rgba(56, 189, 248, 0.35); }
+.notif-reward-chip.is-item { color: #C084FC; border-color: rgba(192, 132, 252, 0.38); }
+.notif-mail-actions {
+    flex-shrink: 0;
 }
 .mystery-pack-progress {
     font-family: var(--font-display);

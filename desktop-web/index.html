@@ -360,6 +360,19 @@
                         <button type="button" class="court-restore-pill hidden" id="btn-court-restore">Hiện bảng chọn ↑</button>
                     </div>
 
+                    <!-- INLINE DIRECT PICK BANNER (Direct Hand / Direct Court Target Selection) -->
+                    <div class="direct-pick-banner hidden" id="direct-pick-banner" aria-live="polite">
+                        <div class="direct-pick-info">
+                            <span class="direct-pick-tag" id="direct-pick-tag">CHỌN BÀI TRÊN TAY</span>
+                            <span class="direct-pick-text" id="direct-pick-text">Chọn lá bài trực tiếp trên tay</span>
+                            <span class="direct-pick-count" id="direct-pick-count">0 / 1</span>
+                        </div>
+                        <div class="direct-pick-actions">
+                            <button type="button" class="tactical-footer-btn secondary direct-pick-skip hidden" id="btn-direct-pick-skip"><span>KHÔNG CHỌN</span></button>
+                            <button type="button" class="tactical-footer-btn primary direct-pick-confirm hidden" id="btn-direct-pick-confirm" disabled><span>XÁC NHẬN <em class="tactical-hotkey">↵</em></span></button>
+                        </div>
+                    </div>
+
                     <!-- YOUR HAND ROW (Floats freely below playmat - ZERO hover clipping!) -->
                     <div class="my-hand-tray" id="p1-hand" data-drop-type="hand" data-player="1"></div>
                 </main>
@@ -785,9 +798,9 @@
         </div>
     </div>
 
-    <!-- PRO DEDICATED ONLINE LOBBY & WAITING ROOM WINDOW (Fixed unified 820x540 Menu Window) -->
-    <div class="modal" id="online-modal">
-        <div class="modal-content menu-modal-window">
+    <!-- PRO DEDICATED ONLINE LOBBY (Right-side non-dimmed panel) & FULL-SCREEN WAITING ROOM -->
+    <div class="modal online-lobby-side" id="online-modal">
+        <div class="modal-content menu-modal-window online-modal-window">
             <div class="panel-ribbon-head">
                 <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
                 <div class="bot-mode-tabs" id="online-mode-tabs">

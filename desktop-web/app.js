@@ -148,6 +148,8 @@ class VobacaApp {
     this.currentPreviewCard = null;
     this.pointerDrag = null;
     this.pickerSelected = new Set();
+    this.directPickPromptId = null;
+    this.directPickSelected = new Set();
     this.courtPeeked = false;
     this.activeOverlayKey = null;
     this.lostConfirmArmed = false;
@@ -392,21 +394,26 @@ class VobacaApp {
     });
 
     document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
+      onlineModal?.classList.remove('show');
       this.openSettingsModal();
     });
 
     document.getElementById('btn-menu-deck')?.addEventListener('click', () => {
+      onlineModal?.classList.remove('show');
       this.openDeckBuilder();
     });
 
     document.getElementById('btn-menu-shop')?.addEventListener('click', () => {
+      onlineModal?.classList.remove('show');
       this.openShopModal();
     });
 
     document.getElementById('menu-checkin-chip')?.addEventListener('click', () => {
+      onlineModal?.classList.remove('show');
       this.openCheckInModal();
     });
     document.getElementById('btn-menu-inventory')?.addEventListener('click', () => {
+      onlineModal?.classList.remove('show');
       this.openInventoryModal();
     });
     document.getElementById('btn-shop-open-inventory')?.addEventListener('click', () => {
@@ -468,9 +475,10 @@ class VobacaApp {
       this.toast('Đóng cửa sổ để thoát ứng dụng.');
     });
 
-    // PLAY Sub-menu (CHƠI ONLINE / CHƠI VỚI BOT / QUAY LẠI) -> Dedicated Fixed-Size Modals!
+    // PLAY Sub-menu (CHƠI ONLINE / CHƠI VỚI BOT / QUAY LẠI)
     document.getElementById('btn-play-online')?.addEventListener('click', async () => {
       botModal?.classList.remove('show');
+      this.syncOnlineModalMode(Boolean(this.ws && this.roomId));
       onlineModal?.classList.add('show');
       if (!this.ws) {
         if (!this.serverHealthy) await this.checkServerHealth(false);
@@ -478,6 +486,8 @@ class VobacaApp {
       }
     });
     document.getElementById('menu-active-room-chip')?.addEventListener('click', () => {
+      botModal?.classList.remove('show');
+      this.syncOnlineModalMode(Boolean(this.ws && this.roomId));
       onlineModal?.classList.add('show');
     });
 
@@ -1294,6 +1304,16 @@ class VobacaApp {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload));
   }
 
+  syncOnlineModalMode(isWaiting) {
+    const onlineModal = document.getElementById('online-modal');
+    if (!onlineModal) return;
+    onlineModal.classList.toggle('is-waiting-screen', Boolean(isWaiting));
+    onlineModal.classList.toggle('modal-fullscreen', Boolean(isWaiting));
+    onlineModal.classList.toggle('online-lobby-side', !isWaiting);
+    const closeBtn = document.getElementById('btn-close-online-panel');
+    if (closeBtn) closeBtn.textContent = isWaiting ? 'Về Menu' : 'Đóng';
+  }
+
   handleWsMessage(msg) {
     if (msg.type === 'welcome') {
       this.myPlayer = msg.playerNumber;
@@ -1301,6 +1321,7 @@ class VobacaApp {
       document.getElementById('online-lobby-body')?.classList.add('hidden');
       document.getElementById('online-mode-tabs')?.classList.add('hidden');
       document.getElementById('waiting-room')?.classList.remove('hidden');
+      this.syncOnlineModalMode(true);
       const titleEl = document.getElementById('online-modal-title');
       if (titleEl) titleEl.textContent = `PHÒNG CHỜ #${msg.roomId || this.roomId}`;
       document.getElementById('waiting-room-code').textContent = msg.roomId || this.roomId;
@@ -1451,6 +1472,7 @@ class VobacaApp {
     document.getElementById('waiting-room')?.classList.add('hidden');
     document.getElementById('online-lobby-body')?.classList.remove('hidden');
     document.getElementById('online-mode-tabs')?.classList.remove('hidden');
+    this.syncOnlineModalMode(false);
     if (document.getElementById('online-modal')?.classList.contains('show')) {
       this.fetchOnlineRooms();
     }
@@ -1926,7 +1948,10 @@ class VobacaApp {
     this.coinFlipTimer = setTimeout(() => {
       el.remove();
       this.coinFlipHoldUntil = 0;
-      if (this.state) this.renderCenterAndBottomPrompt();
+      if (this.state) {
+        if (this.getDirectPickMode(this.state.pendingPrompt)) this.renderBoard();
+        else this.renderCenterAndBottomPrompt();
+      }
     }, 1650);
   }
 
@@ -1964,7 +1989,10 @@ class VobacaApp {
       el.remove();
       this.skillBannerHoldUntil = 0;
       this.skillBannerTimer = null;
-      if (this.state) this.renderCenterAndBottomPrompt();
+      if (this.state) {
+        if (this.getDirectPickMode(this.state.pendingPrompt)) this.renderBoard();
+        else this.renderCenterAndBottomPrompt();
+      }
     }, holdMs);
   }
 
@@ -2213,6 +2241,13 @@ class VobacaApp {
         this.openZoneModal('guts', this.perspectivePlayer(Number(btn.dataset.player)), btn.dataset.zone);
       });
     });
+    document.querySelectorAll('.my-half .mat-zone').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.guts-badge') || e.target.closest('.card.direct-court-target')) return;
+        const targets = el.querySelectorAll('.card.direct-court-target');
+        if (targets.length === 1) targets[0].click();
+      });
+    });
 
     // Global Pointer-Event Drag handlers (Works 100% natively in Tauri WebView2 .exe & Browser!)
     window.addEventListener('pointermove', (e) => this.handlePointerDragMove(e));
@@ -2240,6 +2275,18 @@ class VobacaApp {
     document.getElementById('btn-court-restore')?.addEventListener('click', () => {
       this.courtPeeked = false;
       this.applyCourtPeekState();
+    });
+    document.getElementById('btn-direct-pick-confirm')?.addEventListener('click', () => {
+      const prompt = this.state?.pendingPrompt;
+      if (!this.getDirectPickMode(prompt)) return;
+      const ids = [...this.directPickSelected];
+      if (ids.length < (prompt.min || 0) || ids.length > (prompt.max || 0)) return;
+      this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: ids });
+    });
+    document.getElementById('btn-direct-pick-skip')?.addEventListener('click', () => {
+      const prompt = this.state?.pendingPrompt;
+      if (!this.getDirectPickMode(prompt) || (prompt.min || 0) > 0) return;
+      this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [] });
     });
 
     // Shift + Mouse Wheel: scroll active card preview / skill box without moving cursor off the hovered card
@@ -2282,6 +2329,27 @@ class VobacaApp {
 
       const overlay = document.getElementById('court-overlay');
       const overlayActive = overlay && !overlay.classList.contains('hidden') && !this.courtPeeked;
+      const directBanner = document.getElementById('direct-pick-banner');
+      const directActive = directBanner && !directBanner.classList.contains('hidden');
+
+      if (directActive) {
+        if (e.key === 'Enter') {
+          const cBtn = document.getElementById('btn-direct-pick-confirm');
+          if (cBtn && !cBtn.classList.contains('hidden') && !cBtn.disabled) {
+            e.preventDefault();
+            cBtn.click();
+            return;
+          }
+        }
+        if (e.key === 'Escape') {
+          const sBtn = document.getElementById('btn-direct-pick-skip');
+          if (sBtn && !sBtn.classList.contains('hidden')) {
+            e.preventDefault();
+            sBtn.click();
+            return;
+          }
+        }
+      }
 
       if (overlayActive) {
         if (/^[1-5]$/.test(e.key)) {
@@ -2580,10 +2648,58 @@ class VobacaApp {
     this.renderBoard();
   }
 
+  getDirectPickMode(prompt) {
+    if (!prompt || !this.canLocalUserControl(prompt.player)) return null;
+    if (prompt.kind !== 'selectCards' || prompt.areaTabs || prompt.mode === 'mulligan' || prompt.mode === 'inspect' || (prompt.max || 0) <= 0) {
+      return null;
+    }
+    if (prompt.sourceLabel === 'Bài trên tay') return 'hand';
+    if (prompt.sourceLabel === 'Nhân vật trên sân') return 'court';
+    return null;
+  }
+
+  hideDirectPickBanner() {
+    document.getElementById('direct-pick-banner')?.classList.add('hidden');
+  }
+
+  updateDirectPickBanner(prompt, mode) {
+    const banner = document.getElementById('direct-pick-banner');
+    const tagEl = document.getElementById('direct-pick-tag');
+    const textEl = document.getElementById('direct-pick-text');
+    const countEl = document.getElementById('direct-pick-count');
+    const skipBtn = document.getElementById('btn-direct-pick-skip');
+    const confirmBtn = document.getElementById('btn-direct-pick-confirm');
+    if (!banner || !prompt) return;
+
+    const min = prompt.min || 0;
+    const max = prompt.max || 1;
+    const n = this.directPickSelected.size;
+    const isInstantCourtPick = mode === 'court' && min === 1 && max === 1;
+
+    if (tagEl) tagEl.textContent = mode === 'court' ? 'CHỌN NHÂN VẬT TRÊN SÂN' : 'CHỌN BÀI TRÊN TAY';
+    if (textEl) {
+      const cleanTxt = String(prompt.text || (mode === 'court' ? 'Click trực tiếp vào nhân vật trên sân.' : 'Click trực tiếp vào lá bài trên tay.')).replace(/\n+/g, ' ');
+      textEl.textContent = prompt.cardName ? `${prompt.cardName}: ${cleanTxt}` : cleanTxt;
+    }
+    if (countEl) {
+      countEl.textContent = `${n} / ${max}`;
+      countEl.classList.toggle('hidden', isInstantCourtPick);
+    }
+    if (skipBtn) {
+      skipBtn.classList.toggle('hidden', min > 0);
+    }
+    if (confirmBtn) {
+      confirmBtn.classList.toggle('hidden', isInstantCourtPick);
+      confirmBtn.disabled = n < min || n > max;
+      confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}/${max}) <em class="tactical-hotkey">↵</em></span>`;
+    }
+    banner.classList.remove('hidden');
+  }
+
   // =========================================================================
   // RENDERING BOARD + LEFT COMMAND RAIL + CARD PICKER
   // =========================================================================
-  createBoardCard(card, actualPlayer, faceDown = false, legalAction = null, source = 'board') {
+  createBoardCard(card, actualPlayer, faceDown = false, legalAction = null, source = 'board', disableDrag = false) {
     const el = document.createElement('div');
     el.className = 'card';
     if (card.uniqueId) el.dataset.uniqueId = card.uniqueId;
@@ -2606,7 +2722,7 @@ class VobacaApp {
       setTimeout(clearDraw, 340);
     }
 
-    const canDragHand = source === 'hand' && this.canLocalUserControl(actualPlayer);
+    const canDragHand = !disableDrag && source === 'hand' && this.canLocalUserControl(actualPlayer);
 
     if (canDragHand) {
       el.addEventListener('pointerdown', (e) => this.startPointerDrag(e, card, actualPlayer, legalAction, el, 'hand'));
@@ -2694,6 +2810,46 @@ class VobacaApp {
       2: this.rulesMode === 'auto' && this.canLocalUserControl(2) ? this.engine.getLegalHandActions(s, 2) : [],
     };
 
+    const activePrompt = s.pendingPrompt;
+    const directMode = this.getDirectPickMode(activePrompt);
+    if (directMode && this.directPickPromptId !== activePrompt.id) {
+      this.directPickPromptId = activePrompt.id;
+      this.directPickSelected = new Set();
+    } else if (!directMode) {
+      this.directPickPromptId = null;
+      this.directPickSelected = new Set();
+    }
+    const directEligibleSet = new Set();
+    if (directMode && activePrompt) {
+      const eligFilter = Array.isArray(activePrompt.eligibleIds) ? new Set(activePrompt.eligibleIds) : null;
+      for (const cand of activePrompt.candidates || []) {
+        if (!eligFilter || eligFilter.has(cand.uniqueId)) directEligibleSet.add(cand.uniqueId);
+      }
+    }
+
+    const attachDirectCourtClick = (cardEl, card) => {
+      if (directMode !== 'court' || !directEligibleSet.has(card.uniqueId)) return false;
+      cardEl.classList.add('direct-court-target');
+      const badge = document.createElement('span');
+      badge.className = 'direct-pick-badge';
+      badge.textContent = 'CHỌN';
+      cardEl.appendChild(badge);
+      cardEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.skillBannerHoldUntil > Date.now() || this.coinFlipHoldUntil > Date.now()) return;
+        this.playUiClick?.();
+        if ((activePrompt.min || 0) === 1 && (activePrompt.max || 1) === 1) {
+          this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [card.uniqueId] });
+          return;
+        }
+        if (this.directPickSelected.has(card.uniqueId)) this.directPickSelected.delete(card.uniqueId);
+        else if (this.directPickSelected.size < (activePrompt.max || 1)) this.directPickSelected.add(card.uniqueId);
+        cardEl.classList.toggle('direct-pick-selected', this.directPickSelected.has(card.uniqueId));
+        this.updateDirectPickBanner(activePrompt, 'court');
+      });
+      return true;
+    };
+
     for (const [visualP, actualP] of [[1, p1Actual], [2, p2Actual]]) {
       const handEl = document.getElementById(`p${visualP}-hand`);
       handEl.innerHTML = '';
@@ -2701,12 +2857,44 @@ class VobacaApp {
       document.getElementById(`p${visualP}-hand-count`).textContent = handCards.length;
       const hideHand = (this.playMode === 'online' || this.playMode === 'bot') && visualP === 2;
       const legalList = legalByPlayer[actualP] || [];
+      const isDirectHand = visualP === 1 && directMode === 'hand' && !hideHand && actualP === activePrompt.player;
       const isActiveOwner = this.rulesMode === 'auto' && actualP === activeTurnPlayer && this.canLocalUserControl(actualP) && !s.pendingPrompt;
+      handEl.classList.toggle('is-direct-hand-pick', isDirectHand);
 
       for (const c of handCards) {
-        const match = legalList.find((a) => a.cardUniqueId === c.uniqueId) || null;
-        const cardEl = this.createBoardCard(c, actualP, hideHand, match, 'hand');
-        if (isActiveOwner && !hideHand && !match && s.phase !== 'start') {
+        const match = isDirectHand ? null : (legalList.find((a) => a.cardUniqueId === c.uniqueId) || null);
+        const cardEl = this.createBoardCard(c, actualP, hideHand, match, 'hand', isDirectHand);
+        if (isDirectHand) {
+          const ok = directEligibleSet.has(c.uniqueId);
+          if (ok) {
+            cardEl.classList.add('direct-pick-eligible');
+            cardEl.classList.toggle('direct-pick-selected', this.directPickSelected.has(c.uniqueId));
+            const badge = document.createElement('span');
+            badge.className = 'direct-pick-badge';
+            badge.textContent = 'CHỌN';
+            cardEl.appendChild(badge);
+            cardEl.title = 'Click trực tiếp để chọn / bỏ chọn lá này';
+            cardEl.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (this.skillBannerHoldUntil > Date.now() || this.coinFlipHoldUntil > Date.now()) return;
+              this.playUiClick?.();
+              if (this.directPickSelected.has(c.uniqueId)) {
+                this.directPickSelected.delete(c.uniqueId);
+              } else if ((activePrompt.max || 1) === 1) {
+                this.directPickSelected.clear();
+                this.directPickSelected.add(c.uniqueId);
+              } else if (this.directPickSelected.size < (activePrompt.max || 1)) {
+                this.directPickSelected.add(c.uniqueId);
+              }
+              handEl.querySelectorAll('.card.direct-pick-eligible').forEach((node) => {
+                node.classList.toggle('direct-pick-selected', this.directPickSelected.has(node.dataset.uniqueId));
+              });
+              this.updateDirectPickBanner(activePrompt, 'hand');
+            });
+          } else {
+            cardEl.classList.add('direct-pick-ineligible');
+          }
+        } else if (isActiveOwner && !hideHand && !match && s.phase !== 'start') {
           cardEl.classList.add('card-unplayable');
         }
         handEl.appendChild(cardEl);
@@ -2735,7 +2923,11 @@ class VobacaApp {
         const card = s.zones[actualP][z];
         const label = document.getElementById(`p${visualP}-${z}-label`);
         if (card) {
-          container.appendChild(this.createBoardCard(card, actualP, false, null));
+          const boardCardEl = this.createBoardCard(card, actualP, false, null);
+          if (visualP === 1 && actualP === activePrompt?.player) {
+            attachDirectCourtClick(boardCardEl, card);
+          }
+          container.appendChild(boardCardEl);
           const val = this.engine.getCardStat(s, actualP, card, zoneStatMap[z], z);
           label.textContent = String(val);
           label.classList.add('is-stat-num');
@@ -2770,7 +2962,11 @@ class VobacaApp {
           const card = s.zones[actualP][slot];
           if (card) {
             hasBlkCard = true;
-            blkContainer.appendChild(this.createBoardCard(card, actualP, false, null));
+            const blkCardEl = this.createBoardCard(card, actualP, false, null);
+            if (visualP === 1 && actualP === activePrompt?.player) {
+              attachDirectCourtClick(blkCardEl, card);
+            }
+            blkContainer.appendChild(blkCardEl);
           }
         }
         const isActiveBlocking = s.phase === 'block' && actualP === activeTurnPlayer && (s.rally?.blockersPlayedThisTurn?.length || 0) > 0;
@@ -2788,12 +2984,18 @@ class VobacaApp {
       }
     }
 
-    // Active zone highlighting
+    // Active zone highlighting (and direct court target zone highlighting)
     document.querySelectorAll('.mat-zone').forEach((el) => {
-      el.classList.remove('zone-dimmed', 'zone-active');
+      el.classList.remove('zone-dimmed', 'zone-active', 'zone-direct-target');
       const z = el.dataset.zone;
       if (z === 'event') return;
-      const actualP = this.perspectivePlayer(Number(el.dataset.player));
+      const visualP = Number(el.dataset.player);
+      const actualP = this.perspectivePlayer(visualP);
+      if (directMode === 'court') {
+        const hasTarget = visualP === 1 && Boolean(el.querySelector('.card.direct-court-target'));
+        el.classList.add(hasTarget ? 'zone-direct-target' : 'zone-dimmed');
+        return;
+      }
       const isMatch = (s.phase === 'block' ? (z === 'block' || z.startsWith('block-')) : (s.phase === 'draw' ? z === 'receive' : z === s.phase)) && actualP === activeTurnPlayer;
       el.classList.add(isMatch ? 'zone-active' : 'zone-dimmed');
     });
@@ -2908,15 +3110,18 @@ class VobacaApp {
     if (prompt) {
       if (this.coinFlipHoldUntil > Date.now()) {
         this.hideCourtOverlay();
+        this.hideDirectPickBanner();
         promptBody.innerHTML = `<span class="bottom-prompt-main">Đang tung đồng xu chọn quyền giao bóng...</span>`;
         return;
       }
       if (this.skillBannerHoldUntil > Date.now()) {
         this.hideCourtOverlay();
+        this.hideDirectPickBanner();
         promptBody.innerHTML = `<span class="bottom-prompt-main">Đang kích hoạt “${this.escapeHtml(prompt.cardName || '')}”...</span>`;
         return;
       }
       if (!this.canLocalUserControl(prompt.player)) {
+        this.hideDirectPickBanner();
         if (this.zoneInspectState) this.renderZoneInspectOverlay();
         else this.hideCourtOverlay();
         promptBody.innerHTML = `<span class="bottom-prompt-main">Đang chờ ${this.escapeHtml(this.playerNames[prompt.player])} xử lý “${this.escapeHtml(prompt.cardName)}”...</span>`;
@@ -2926,9 +3131,20 @@ class VobacaApp {
       this.zoneInspectState = null;
       const oneLine = String(prompt.text || '').replace(/\n+/g, ' ');
       promptBody.innerHTML = `<span class="bottom-prompt-main">${this.escapeHtml(prompt.cardName)}</span><span class="bottom-prompt-sub" title="${this.escapeHtml(prompt.text)}">${this.escapeHtml(oneLine)}</span>`;
+
+      const directMode = this.getDirectPickMode(prompt);
+      if (directMode) {
+        this.hideCourtOverlay();
+        this.updateDirectPickBanner(prompt, directMode);
+        return;
+      }
+
+      this.hideDirectPickBanner();
       this.renderCourtPromptOverlay(prompt);
       return;
     }
+
+    this.hideDirectPickBanner();
 
     if (!this.canLocalUserControl(p)) {
       if (this.zoneInspectState) this.renderZoneInspectOverlay();
@@ -3214,7 +3430,7 @@ class VobacaApp {
     const bodyEl = document.getElementById('court-dialog-body');
     const footerEl = document.getElementById('court-dialog-footer');
 
-    dialog.classList.remove('is-picker');
+    dialog.classList.remove('is-picker', 'is-stat-choice');
     footerEl.classList.add('hidden');
     footerEl.innerHTML = '';
 
@@ -3276,6 +3492,7 @@ class VobacaApp {
     footerEl.innerHTML = '';
 
     if (prompt.kind === 'selectCards') {
+      dialog.classList.remove('is-stat-choice');
       dialog.classList.add('is-picker');
       footerEl.classList.remove('hidden');
       this.pickerSelected = new Set();
@@ -3571,7 +3788,7 @@ class VobacaApp {
       return;
     }
 
-    dialog.classList.remove('is-picker');
+    dialog.classList.remove('is-picker', 'is-stat-choice');
     footerEl.classList.add('hidden');
 
     if (prompt.kind === 'confirm') {
@@ -3627,8 +3844,10 @@ class VobacaApp {
       }
 
       const opts = prompt.options || [];
+      const isStatChoice = rType === 'choose_param';
+      dialog.classList.toggle('is-stat-choice', isStatChoice);
       const grid = document.createElement('div');
-      grid.className = 'tactical-grid' + (opts.length > 2 ? ' cols-multi' : '');
+      grid.className = 'tactical-grid' + (isStatChoice ? ' cols-stats-row' : (opts.length > 2 ? ' cols-multi' : ''));
       opts.forEach((opt, idx) => {
         grid.appendChild(this.makeTacticalTile({
           label: opt.label,

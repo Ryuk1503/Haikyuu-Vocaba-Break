@@ -115,7 +115,7 @@ export class VobacaEngine {
       promptQueue: [],
       lastCoinToss: null,
       lastSkillBanner: null,
-      logs: enableCoinToss ? [`Tung đồng xu: ${names[coinGuesser]} chọn Sấp / Ngửa.`] : [`${names[firstServer]} giao bóng trước.`],
+      logs: enableCoinToss ? [] : [`${names[firstServer]} giao bóng trước.`],
     };
 
     if (enableCoinToss) {
@@ -619,7 +619,7 @@ export class VobacaEngine {
         if (d.minOrigStat && (Number(card[d.stat]) || 0) < d.minOrigStat) continue;
         if (card.protectedStats === 'all' || card.protectedStats === d.stat) continue;
         card.turnBuffs[d.stat] = (card.turnBuffs[d.stat] || 0) - d.amount;
-        this.log(state, `Hiệu ứng đối thủ: “${card.name}” bị −${d.amount} điểm.`);
+        this.log(state, `Hiệu ứng đối thủ: “${this.getCardName(card)}” -${d.amount} điểm ${this.statLabelVi(d.stat)}.`);
       } else if (d.type === 'zone_enter_set_stat' && d.zone === baseZone) {
         if (d.fromHandOnly && !fromHand) continue;
         if (d.pos && !this.matchesPos(card, d.pos)) continue;
@@ -636,15 +636,15 @@ export class VobacaEngine {
     }
 
     const zoneShortVi = {
-      serve: 'Giao',
-      receive: 'Đỡ',
-      set: 'Chuyền',
-      attack: 'Đập',
+      serve: 'Khu Giao bóng',
+      receive: 'Khu Đỡ bóng',
+      set: 'Khu Chuyền bóng',
+      attack: 'Khu Đập bóng',
       'block-center': 'Chắn giữa',
       'block-left': 'Chắn biên',
       'block-right': 'Chắn biên',
     };
-    this.log(state, `${state.playerNames[player]}: ${this.getCardName(card)} -> ${zoneShortVi[targetZone] || targetZone}.`);
+    this.log(state, `${state.playerNames[player]}: “${this.getCardName(card)}” -> ${zoneShortVi[targetZone] || targetZone}.`);
 
     if (skipTriggers) return;
 
@@ -767,7 +767,7 @@ export class VobacaEngine {
       const rec = this.getCurrentReceivePower(state, player);
       const needed = state.incoming?.power || 0;
       if (rec < needed) return;
-      this.log(state, `${state.playerNames[player]} Đỡ thành công (${rec}/${needed}đ).`);
+      this.log(state, `${state.playerNames[player]} Đỡ bóng (${rec}/${needed}đ).`);
       state.phase = 'set';
       state.rally.playedInCurrentPhase = false;
       state.rally.undoStack = [];
@@ -2006,10 +2006,14 @@ export class VobacaEngine {
         }
         case 'draw':
           this.drawCards(state, player, eff.count);
+          this.log(state, `“${this.getDisplayName(card)}”: ${state.playerNames[player]} rút ${eff.count} lá.`);
           break;
         case 'draw_until': {
           const need = Math.max(0, eff.targetHand - state.hands[player].length);
-          if (need > 0) this.drawCards(state, player, need);
+          if (need > 0) {
+            this.drawCards(state, player, need);
+            this.log(state, `“${this.getDisplayName(card)}”: ${state.playerNames[player]} rút ${need} lá.`);
+          }
           break;
         }
         case 'discard_after': {
@@ -2719,50 +2723,52 @@ export class VobacaEngine {
               break;
             }
             state.incoming.power = Math.max(0, state.incoming.power - eff.amount);
+            this.log(state, `“${this.getDisplayName(card)}”: -${eff.amount} Công (còn ${state.incoming.power}đ).`);
           }
           break;
         }
         case 'apply_opp_debuffs': {
           for (const d of eff.debuffs) {
             state.pendingDebuffs[opp].push(d);
-            this.log(state, `Áp hiệu ứng lên lượt sau của đối thủ: ${d.label}.`);
+            this.log(state, `“${this.getDisplayName(card)}” áp hiệu ứng lượt sau: ${d.label}.`);
           }
           break;
         }
         case 'keyword': {
           const kw = eff.keyword;
+          const srcName = this.getDisplayName(card);
           if (kw === 'stuffed') {
             if (this.hasDebuff(state, player, 'nullify_stuffed')) {
               this.log(state, `[Chặn đứng] bị vô hiệu hóa trong lượt này!`);
               break;
             }
             state.rally.stuffedValue = Math.max(state.rally.stuffedValue || 0, eff.value);
-            this.log(state, `Kích hoạt [Chặn đứng (${eff.value})]!`);
+            this.log(state, `“${srcName}” kích hoạt [Chặn đứng (${eff.value})]!`);
           } else if (kw === 'deflection') {
             if (this.hasDebuff(state, player, 'nullify_deflection')) {
               this.log(state, `[Chạm tay chặn] bị vô hiệu hóa trong lượt này!`);
               break;
             }
             state.rally.deflectionTotal += eff.value;
-            this.log(state, `Kích hoạt [Chạm tay chặn (${eff.value})]!`);
+            this.log(state, `“${srcName}” kích hoạt [Chạm tay chặn (${eff.value})]!`);
           } else if (kw === 'feint') {
             state.rally.feintValue = eff.value;
-            this.log(state, `Kích hoạt [Bỏ nhỏ (${eff.value})] - đối thủ không thể Chặn!`);
+            this.log(state, `“${srcName}” kích hoạt [Bỏ nhỏ (${eff.value})] - không thể Chặn!`);
           } else if (kw === 'setter_dump') {
             state.rally.setterDumpValue = eff.value;
-            this.log(state, `Kích hoạt [Chuyền hai bỏ nhỏ (${eff.value})]!`);
+            this.log(state, `“${srcName}” kích hoạt [Chuyền hai bỏ nhỏ (${eff.value})]!`);
           } else if (kw === 'block_out') {
             state.rally.blockOutValue = eff.value;
             state.pendingDebuffs[opp].push({ type: 'block_out', amount: eff.value, label: `[Đập chạm tay ra ngoài (${eff.value})]` });
-            this.log(state, `Kích hoạt [Đập chạm tay ra ngoài (${eff.value})]!`);
+            this.log(state, `“${srcName}” kích hoạt [Đập chạm tay ra ngoài (${eff.value})]!`);
           } else if (kw === 'a_pass') {
             state.rally.bonusOffense += eff.value;
-            this.log(state, `Kích hoạt [Bước một chuẩn (${eff.value})] (+${eff.value} Công)!`);
+            this.log(state, `“${srcName}” kích hoạt [Bước một chuẩn (${eff.value})] (+${eff.value} Công)!`);
           } else if (kw === 'sync_attack') {
             const atk = state.zones[player].attack;
             if (atk) {
               atk.turnBuffs.attack = (atk.turnBuffs.attack || 0) + eff.value;
-              this.log(state, `Kích hoạt [Tấn công đồng loạt (${eff.value})]: “${this.getCardName(atk)}” nhận +${eff.value} điểm Đập!`);
+              this.log(state, `“${srcName}” kích hoạt [Tấn công đồng loạt (${eff.value})]: “${this.getCardName(atk)}” +${eff.value} điểm Đập!`);
             }
           }
           break;

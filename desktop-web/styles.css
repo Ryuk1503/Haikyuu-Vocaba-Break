@@ -1683,12 +1683,23 @@ input, textarea, select, [contenteditable] { user-select: text; }
     font-weight: 700;
     color: #F3F4F6;
 }
+.chat-msg.is-log .log-pill {
+    display: inline-block;
+    font-style: normal;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 1.28;
+}
 .chat-msg.is-log .sk-serve,
 .chat-msg.is-log .sk-block,
 .chat-msg.is-log .sk-draw,
 .chat-msg.is-log .sk-receive,
 .chat-msg.is-log .sk-set,
 .chat-msg.is-log .sk-attack,
+.chat-msg.is-log .sk-drop,
 .chat-msg.is-log .sk-guts {
     font-style: normal;
 }

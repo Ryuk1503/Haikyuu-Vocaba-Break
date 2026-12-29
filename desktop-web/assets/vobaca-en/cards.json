@@ -12832,9 +12832,9 @@
     "artwork": "assets/vobaca-en/cards/HV-P03-001-IP.webp",
     "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-P03-001-IP.webp",
     "cutin": {
-      "x": 43.2,
-      "y": 16,
-      "w": 120
+      "x": 42,
+      "y": 29.5,
+      "w": 108
     }
   },
   {
@@ -12870,9 +12870,9 @@
     "artwork": "assets/vobaca-en/cards/HV-P03-001-IA.webp",
     "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-P03-001-IA.webp",
     "cutin": {
-      "x": 38.8,
-      "y": 21.2,
-      "w": 129
+      "x": 45.5,
+      "y": 33.5,
+      "w": 132
     }
   },
   {

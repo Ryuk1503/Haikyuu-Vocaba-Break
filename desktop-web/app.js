@@ -6237,32 +6237,44 @@ class VobacaApp {
     const safe = this.escapeHtml(String(text || '').replace(/[\u2013\u2014\u2212]/g, '-'));
     const tokenRe = new RegExp(
       [
-        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ|Đập hàng sau|Chuyền đẹp A|Đánh chạm tay chắn|Tấn công đồng loạt(?:\\s*(?:&lt;[^&]+&gt;|<[^>]+>))?|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn|Ra sân|Trên tay|Kích hoạt|1\\/Lượt)(?:\\s*\\([^)]+\\))?\\])',
-        '((?:bị\\s+)?[Vv]ô hiệu hóa(?:\\s+(?:kỹ năng|điểm)(?:\\s+[^.,!]+)?)?|[Cc]ấm\\s+(?:Sự kiện|Đỡ|MB|S|thêm bài)[^.,!]*|không thể Chặn|không thể thêm bài[^.,!]*|Chặn\\s*≤\\s*\\d+\\s*thất bại|Khu\\s+(?:Giao(?:\\s+bóng)?|Chặn(?:\\s+bóng)?|Đỡ(?:\\s+bóng)?|Chuyền(?:\\s+bóng)?|Đập(?:\\s+bóng)?|SERVE|BLOCK|RECEIVE|SET|ATTACK)\\s*-\\d+|bị\\s+-\\d+\\s+điểm|(?<!\\w)-\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công)|Chắn giữa\\s+-\\d+|Tối đa\\s+\\d+\\s+Chặn|[Đđ]ặt điểm\\s+(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công|SERVE|BLOCK|RECEIVE|TOSS|ATTACK)\\s+của)',
-        '(\\+\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công|SERVE|BLOCK|RECEIVE|TOSS|ATTACK)|Khôi phục điểm\\s+[^.,!]+|không thể bị giảm)',
-        '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
+        // 1) Serve (Yellow #FACC15): stats, zones, phases
+        '([+-]\\d+\\s*(?:điểm\\s+)?Giao(?:\\s+bóng)?|\\[?(?:Pha|Khu)\\s+Giao(?:\\s+bóng)?\\]?(?:\\s*-\\d+)?|Giao bóng\\s*\\([^)]+\\))',
+        // 2) Block (Purple #C084FC): keywords, stats, zones, phases
+        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ)(?:\\s*\\([^)]+\\))?\\]|[+-]\\d+\\s*(?:điểm\\s+)?Chặn(?:\\s+bóng)?|\\[?(?:Pha|Khu)\\s+Chặn(?:\\s+bóng)?\\]?(?:\\s*-\\d+)?|Chắn (?:giữa|biên)(?:\\s*-\\d+)?|Chặn thành công\\s*\\([^)]+\\)|Chặn\\s*≤\\s*\\d+\\s*thất bại|Tối đa\\s+\\d+\\s+Chặn)',
+        // 3) Receive (Blue #4F8BFF): keywords, stats, zones, phases
+        '(\\[Bước một chuẩn(?:\\s*\\([^)]+\\))?\\]|[+-]\\d+\\s*(?:điểm\\s+)?Đỡ(?:\\s+bóng)?|\\[?(?:Pha|Khu)\\s+Đỡ(?:\\s+bóng)?\\]?(?:\\s*-\\d+)?|Đỡ bóng\\s*\\([^)]+\\))',
+        // 4) Set (Green #22C55E): keywords, stats, zones, phases
+        '(\\[(?:Chuyền hai bỏ nhỏ|Chuyền đẹp A)(?:\\s*\\([^)]+\\))?\\]|[+-]\\d+\\s*(?:điểm\\s+)?Chuyền(?:\\s+bóng)?|\\[?(?:Pha|Khu)\\s+Chuyền(?:\\s+bóng|\\/Đập)?\\]?(?:\\s*-\\d+)?)',
+        // 5) Attack / Offense (Red #FF4D4D): keywords, stats, zones, phases
+        '(\\[(?:Đập hàng sau|Đập chạm tay ra ngoài|Đánh chạm tay chắn|Bỏ nhỏ|Tấn công đồng loạt(?:\\s*(?:&lt;[^&]+&gt;|<[^>]+>))?)(?:\\s*\\([^)]+\\))?\\]|[+-]\\d+\\s*(?:điểm\\s+)?(?:Đập(?:\\s+bóng)?|Công)|\\[?(?:Pha|Khu)\\s+Đập(?:\\s+bóng)?\\]?(?:\\s*-\\d+)?|Đập bóng\\s*\\([^)]+\\))',
+        // 6) Draw & Event Area (Cyan #00E5FF)
+        '(\\[?(?:Pha\\s+Rút bài|Khu\\s+Sự kiện)\\]?|[Rr]út\\s+\\d+\\s+lá)',
+        // 7) Drop Area (Pink #F472B6)
+        '(Khu\\s+bỏ bài)',
+        // 8) Guts (Orange #FB923C)
         '(\\d+\\s+(?:lá\\s+)?Ý chí)',
-        '(\\[?(?:Pha|Khu)\\s+Giao(?:\\s+bóng)?\\]?)',
-        '(\\[?(?:Pha|Khu)\\s+Chặn(?:\\s+bóng)?\\]?)',
-        '(\\[?(?:Pha|Khu)\\s+Đỡ(?:\\s+bóng)?\\]?)',
-        '(\\[?(?:Pha|Khu)\\s+Chuyền(?:\\s+bóng|\\/Đập)?\\]?)',
-        '(\\[?(?:Pha|Khu)\\s+Đập(?:\\s+bóng)?\\]?)',
-        '(\\[?(?:Pha\\s+Rút bài|Khu\\s+Sự kiện|Khu\\s+bỏ bài|Rút bài)\\]?)',
+        // 9) Silence / Ban / Negate alerts (Crimson pill)
+        '((?:bị\\s+)?[Vv]ô hiệu hóa(?:\\s+(?:kỹ năng|điểm)(?:\\s+[^.,!]+)?)?|[Cc]ấm\\s+(?:Sự kiện|Đỡ|MB|S|thêm bài)[^.,!]*|không thể Chặn|không thể thêm bài[^.,!]*)',
+        // 10) Protect / Restore (Emerald highlight)
+        '(Khôi phục điểm\\s+[^.,!]+|không thể bị giảm)',
+        // 11) Quoted card names
+        '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
       ].join('|'),
       'g',
     );
-    return safe.replace(tokenRe, (m, kw, debuff, buff, quoted, guts, serve, block, receive, set, attack, draw) => {
-      if (kw) return `<span class="log-badge-kw">${m}</span>`;
+    return safe.replace(tokenRe, (m, serve, block, receive, set, attack, draw, drop, guts, debuff, buff, quoted) => {
+      const isPill = m.startsWith('[');
+      if (serve) return `<span class="${isPill ? 'log-pill ' : ''}sk-serve">${m}</span>`;
+      if (block) return `<span class="${isPill ? 'log-pill ' : ''}sk-block">${m}</span>`;
+      if (receive) return `<span class="${isPill ? 'log-pill ' : ''}sk-receive">${m}</span>`;
+      if (set) return `<span class="${isPill ? 'log-pill ' : ''}sk-set">${m}</span>`;
+      if (attack) return `<span class="${isPill ? 'log-pill ' : ''}sk-attack">${m}</span>`;
+      if (draw) return `<span class="${isPill ? 'log-pill ' : ''}sk-draw">${m}</span>`;
+      if (drop) return `<span class="sk-drop">${m}</span>`;
+      if (guts) return `<span class="sk-guts">${m}</span>`;
       if (debuff) return `<span class="log-badge-debuff">${m}</span>`;
       if (buff) return `<span class="log-badge-buff">${m}</span>`;
       if (quoted) return `<strong class="log-card-name">${m}</strong>`;
-      if (guts) return `<span class="sk-guts">${m}</span>`;
-      if (serve) return `<span class="sk-serve">${m}</span>`;
-      if (block) return `<span class="sk-block">${m}</span>`;
-      if (receive) return `<span class="sk-receive">${m}</span>`;
-      if (set) return `<span class="sk-set">${m}</span>`;
-      if (attack) return `<span class="sk-attack">${m}</span>`;
-      if (draw) return `<span class="sk-draw">${m}</span>`;
       return m;
     });
   }

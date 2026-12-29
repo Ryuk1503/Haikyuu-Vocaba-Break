@@ -1591,6 +1591,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
     height: 42px;
     border-radius: 3px;
 }
+.opp-hand-cards.is-scrolling .card { pointer-events: none; }
 .opp-hand-cards .card:hover { transform: translateY(-2px); }
 
 .modifiers-bar {
@@ -2714,6 +2715,8 @@ input, textarea, select, [contenteditable] { user-select: text; }
     scrollbar-width: thin;
     scrollbar-color: #3A4150 #0B0D10;
 }
+.court-picker-grid.is-scrolling .court-picker-card { pointer-events: none; }
+.court-picker-grid.is-scrolling .court-picker-card:hover { transform: none; }
 .court-picker-card {
     position: relative;
     flex: 0 0 74px;

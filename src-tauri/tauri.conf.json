@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://haikyuu-vobaca-break.dungcogion21.workers.dev wss://haikyuu-vobaca-break.dungcogion21.workers.dev;"
     }
   },
   "bundle": {

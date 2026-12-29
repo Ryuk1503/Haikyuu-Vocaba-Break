@@ -4,7 +4,7 @@
  * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { handleAccountRequest, getAuthUser } from './account-api.js';
+import { handleAccountRequest, getAuthUser, checkRateLimit, timingSafeEqualHex } from './account-api.js';
 
 const ALLOWED_ORIGINS = new Set([
   'https://ryuk1503.github.io',
@@ -15,10 +15,7 @@ const ALLOWED_ORIGINS = new Set([
 
 function getCorsHeaders(request = null) {
   const origin = request?.headers?.get('Origin') || '';
-  const isLocalDev = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  const allowOrigin = !origin
-    ? '*'
-    : (ALLOWED_ORIGINS.has(origin) || isLocalDev ? origin : 'https://ryuk1503.github.io');
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://ryuk1503.github.io';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
@@ -69,6 +66,15 @@ export default {
         const auth = env.DB ? await getAuthUser(request, env) : null;
         if (!auth || auth.user.role !== 'admin') {
           return respond({ ok: false, error: 'Chỉ quản trị viên mới được xóa toàn bộ phòng.' }, 403);
+        }
+      } else if (request.method === 'POST') {
+        const auth = env.DB ? await getAuthUser(request, env) : null;
+        if (!auth) {
+          return respond({ ok: false, error: 'Vui lòng đăng nhập để tạo phòng Online.' }, 401);
+        }
+        const rl = await checkRateLimit(env.DB, `room_create:${auth.user.id}`, 15, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return respond({ ok: false, error: 'Bạn tạo phòng quá nhanh. Vui lòng thử lại sau ít phút.' }, 429);
         }
       }
       const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));
@@ -245,60 +251,80 @@ export class GameRoomDO extends DurableObject {
     }
 
     const roomId = url.pathname.split('/').pop().toUpperCase();
-    const playerName = (url.searchParams.get('name') || 'Player').slice(0, 24);
-    const passAttempt = (url.searchParams.get('password') || '').trim();
-    const room = await this.getRoomData();
-    room.roomId = roomId;
-
-    const sockets = this.ctx.getWebSockets();
-    const activePlayers = new Set(sockets.map((ws) => ws.deserializeAttachment()?.playerNumber).filter(Boolean));
-    let playerNumber = null;
-    if (!activePlayers.has(1)) playerNumber = 1;
-    else if (!activePlayers.has(2)) playerNumber = 2;
-
-    if (!playerNumber) {
-      return jsonResponse({ ok: false, error: 'Phòng đã đầy (2/2)!' }, 409);
-    }
-
-    // Validate password for joining player 2
-    if (playerNumber === 2 && room.password && passAttempt !== room.password) {
-      const pair = new WebSocketPair();
-      const [client, server] = Object.values(pair);
-      server.accept();
-      server.send(JSON.stringify({ type: 'error', code: 'WRONG_PASSWORD', message: 'Sai mật khẩu phòng!' }));
-      server.close(4003, 'Wrong password');
-      return new Response(null, { status: 101, webSocket: client });
-    }
-
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ playerNumber, playerName });
-
-    room.playerNames[playerNumber] = playerName;
-    if (!room.roomName && playerNumber === 1) room.roomName = `Phòng của ${playerName}`;
-    if (!room.playerReady) room.playerReady = { 1: true, 2: false };
-    room.playerReady[playerNumber] = playerNumber === 1;
-    await this.saveRoomData(room);
-    await this.syncLobby(room);
-
-    const snap = this.roomSnapshot(room);
-    server.send(JSON.stringify({ type: 'welcome', playerNumber, ...snap }));
-    this.broadcast({ type: 'roomUpdate', ...snap });
-    this.broadcast({ type: 'lobbySystem', text: `${playerName} đã vào phòng.` });
-
-    if (room.started && room.autoState) {
-      server.send(JSON.stringify({
-        type: 'fullStateSync',
-        state: playerNumber === 1 ? room.autoState : this.sanitizeForPlayer(room.autoState, playerNumber),
-      }));
-    }
+    server.serializeAttachment({ joined: false, roomId, playerNumber: null, playerName: '', msgTimes: [] });
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws, rawMessage) {
+    if (typeof rawMessage !== 'string' || rawMessage.length > 131072) return;
     let msg;
     try { msg = JSON.parse(rawMessage); } catch { return; }
     const meta = ws.deserializeAttachment() || {};
+
+    // Per-socket sliding-window rate limit (max 35 messages / 5 seconds)
+    const now = Date.now();
+    const recent = (Array.isArray(meta.msgTimes) ? meta.msgTimes : []).filter((t) => now - t < 5000);
+    if (recent.length >= 35) return;
+    recent.push(now);
+    meta.msgTimes = recent;
+
+    // First message MUST be `join` with { name, password } (password is NEVER sent in URL query string!)
+    if (!meta.joined) {
+      if (msg.type !== 'join') return;
+      const room = await this.getRoomData();
+      if (!room.roomId) room.roomId = meta.roomId || '';
+      const playerName = String(msg.name || 'Player').trim().slice(0, 24) || 'Player';
+      const passAttempt = String(msg.password || '').trim().slice(0, 20);
+
+      const sockets = this.ctx.getWebSockets();
+      const activePlayers = new Set(
+        sockets.map((s) => s.deserializeAttachment()).filter((m) => m?.joined && m.playerNumber).map((m) => m.playerNumber)
+      );
+      let playerNumber = null;
+      if (!activePlayers.has(1)) playerNumber = 1;
+      else if (!activePlayers.has(2)) playerNumber = 2;
+
+      if (!playerNumber) {
+        try {
+          ws.send(JSON.stringify({ type: 'error', code: 'ROOM_FULL', message: 'Phòng đã đầy (2/2)!' }));
+          ws.close(4004, 'Room full');
+        } catch {}
+        return;
+      }
+
+      if (playerNumber === 2 && room.password && !timingSafeEqualHex(passAttempt, String(room.password))) {
+        try {
+          ws.send(JSON.stringify({ type: 'error', code: 'WRONG_PASSWORD', message: 'Sai mật khẩu phòng!' }));
+          ws.close(4003, 'Wrong password');
+        } catch {}
+        return;
+      }
+
+      ws.serializeAttachment({ joined: true, roomId: room.roomId, playerNumber, playerName, msgTimes: recent });
+      room.playerNames[playerNumber] = playerName;
+      if (!room.roomName && playerNumber === 1) room.roomName = `Phòng của ${playerName}`;
+      if (!room.playerReady) room.playerReady = { 1: true, 2: false };
+      room.playerReady[playerNumber] = playerNumber === 1;
+      await this.saveRoomData(room);
+      await this.syncLobby(room);
+
+      const snap = this.roomSnapshot(room);
+      ws.send(JSON.stringify({ type: 'welcome', playerNumber, ...snap }));
+      this.broadcast({ type: 'roomUpdate', ...snap });
+      this.broadcast({ type: 'lobbySystem', text: `${playerName} đã vào phòng.` });
+
+      if (room.started && room.autoState) {
+        ws.send(JSON.stringify({
+          type: 'fullStateSync',
+          state: playerNumber === 1 ? room.autoState : this.sanitizeForPlayer(room.autoState, playerNumber),
+        }));
+      }
+      return;
+    }
+
+    ws.serializeAttachment(meta);
     const player = meta.playerNumber;
     if (!player) return;
     const room = await this.getRoomData();
@@ -319,7 +345,7 @@ export class GameRoomDO extends DurableObject {
       if (player !== 1) return;
       for (const sock of this.ctx.getWebSockets()) {
         const m = sock.deserializeAttachment() || {};
-        if (m.playerNumber === 2) {
+        if (m.joined && m.playerNumber === 2) {
           try {
             sock.send(JSON.stringify({ type: 'kicked', message: 'Bạn đã bị chủ phòng mời ra khỏi phòng.' }));
             sock.close(4001, 'Kicked by host');
@@ -362,7 +388,7 @@ export class GameRoomDO extends DurableObject {
       await this.saveRoomData(room);
       for (const sock of this.ctx.getWebSockets()) {
         const m = sock.deserializeAttachment() || {};
-        if (!m.playerNumber || m.playerNumber === 1) continue;
+        if (!m.joined || !m.playerNumber || m.playerNumber === 1) continue;
         try {
           sock.send(JSON.stringify({
             type: 'fullStateSync',
@@ -377,12 +403,13 @@ export class GameRoomDO extends DurableObject {
   }
   async webSocketClose(ws) {
     const meta = ws.deserializeAttachment() || {};
+    if (!meta.joined || !meta.playerNumber) return;
     const room = await this.getRoomData();
     if (meta.playerNumber) {
       room.playerNames[meta.playerNumber] = null;
       if (room.playerDeckNames) room.playerDeckNames[meta.playerNumber] = '';
       if (room.playerReady) room.playerReady[meta.playerNumber] = meta.playerNumber === 1;
-      const remaining = this.ctx.getWebSockets().filter((s) => s !== ws);
+      const remaining = this.ctx.getWebSockets().filter((s) => s !== ws && s.deserializeAttachment()?.joined);
       // If host leaves while waiting (not yet started), close the room cleanly!
       if (meta.playerNumber === 1 && !room.started && remaining.length > 0) {
         for (const s of remaining) {
@@ -430,6 +457,8 @@ export class GameRoomDO extends DurableObject {
   broadcast(payload) {
     const str = JSON.stringify(payload);
     for (const ws of this.ctx.getWebSockets()) {
+      const m = ws.deserializeAttachment();
+      if (!m?.joined) continue;
       try { ws.send(str); } catch {}
     }
   }

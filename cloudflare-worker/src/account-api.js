@@ -3,7 +3,7 @@
  * - Username + Password auth (PBKDF2-SHA256 + 16-byte random salt + 30-day session tokens)
  * - Server-authoritative Coins, Dust, Collection, Pack/Box Rolling, Crafting, Dismantling,
  *   One-Time 7-Day Daily Check-In (Vietnam UTC+7 server date), Decks & Tournament sync
- * - Admin Management API (role === 'admin'; username 'ryuk' auto-granted admin role)
+ * - Admin Management API (role === 'admin', managed strictly in D1 / Admin API)
  */
 import { COMPACT_CARDS } from './card-catalog.js';
 
@@ -247,23 +247,53 @@ function hydrateUserRow(row) {
 
 const DAILY_MYSTERY_PACK_POOL = ['HV-P01-EN', 'HV-P02-EN', 'HV-P03', 'HV-P04', 'HV-PR-EN'];
 
-const PROMO_CODES = {
-  VOBACA2026: {
-    title: 'Quà Chào Mừng Vobaca!! Break',
-    body: 'Cảm ơn bạn đã tham gia Haikyuu!! Vobaca!! Break! Hãy nhận ngay quà từ hòm thư.',
-    rewards: { coins: 500, dust: 200, items: [{ itemId: 'HV-PR-EN', qty: 1 }] },
-  },
-  KARASUNO: {
-    title: 'Quà Cổ Vũ Đội Tuyển Karasuno',
-    body: 'Tung cánh nào, Quạ con! Nhận ngay VB Coin và 1 Pack Set 4.',
-    rewards: { coins: 300, dust: 0, items: [{ itemId: 'HV-P04', qty: 1 }] },
-  },
-  RYUKGIFT: {
-    title: 'Quà Tri Ân Đặc Biệt Từ Ryuk',
-    body: 'Cảm ơn bạn đã đồng hành cùng dự án! Quà đặc biệt kèm Rương Thẻ SR+ dành cho bạn.',
-    rewards: { coins: 1000, dust: 300, items: [{ itemId: 'SR_CHEST', qty: 1 }] },
-  },
-};
+export function timingSafeEqualHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length || a.length === 0) return false;
+  const enc = new TextEncoder();
+  const ba = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ba.byteLength !== bb.byteLength) return false;
+  if (typeof crypto?.subtle?.timingSafeEqual === 'function') {
+    return crypto.subtle.timingSafeEqual(ba, bb);
+  }
+  let diff = 0;
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
+  return diff === 0;
+}
+
+function getPromoCodes(env) {
+  // Promo codes are NEVER hardcoded in public source; configure via Cloudflare Worker secret `PROMO_CODES_JSON` when needed.
+  if (!env?.PROMO_CODES_JSON) return {};
+  const parsed = parseJsonSafe(env.PROMO_CODES_JSON, {});
+  return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+}
+
+function sanitizeCustomDecks(rawDecks) {
+  if (!Array.isArray(rawDecks)) return [];
+  const out = [];
+  for (const d of rawDecks.slice(0, 30)) {
+    if (!d || typeof d !== 'object') continue;
+    const cleanCards = {};
+    if (d.cards && typeof d.cards === 'object') {
+      let keys = 0;
+      for (const [cid, qty] of Object.entries(d.cards)) {
+        if (keys >= 60) break;
+        const n = Math.floor(Number(qty) || 0);
+        if (n > 0 && n <= 40 && CARD_MAP.has(cid)) {
+          cleanCards[cid] = n;
+          keys++;
+        }
+      }
+    }
+    out.push({
+      id: String(d.id || '').slice(0, 48),
+      name: String(d.name || 'Deck').trim().slice(0, 40) || 'Deck',
+      preset: false,
+      cards: cleanCards,
+    });
+  }
+  return out;
+}
 
 function ensureMailbox(user) {
   if (!user.stats || typeof user.stats !== 'object') user.stats = {};
@@ -576,7 +606,7 @@ export async function getAuthUser(request, env) {
   return { user: hydrateUserRow(row), token };
 }
 
-async function checkRateLimit(db, key, maxHits, windowMs) {
+export async function checkRateLimit(db, key, maxHits, windowMs) {
   const now = Date.now();
   try {
     const row = await db.prepare('SELECT count, reset_at FROM rate_limits WHERE key = ?').bind(key).first();
@@ -634,8 +664,8 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(rawUser)) {
       return jsonResponse({ ok: false, error: 'Tên đăng nhập 3-20 ký tự (chữ, số, _ . -).' }, 400);
     }
-    if (password.length < 4 || password.length > 64) {
-      return jsonResponse({ ok: false, error: 'Mật khẩu phải từ 4 đến 64 ký tự.' }, 400);
+    if (password.length < 6 || password.length > 64) {
+      return jsonResponse({ ok: false, error: 'Mật khẩu phải từ 6 đến 64 ký tự.' }, 400);
     }
 
     const exists = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(rawUser).first();
@@ -644,7 +674,8 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     }
 
     const { hashHex, saltHex } = await hashPassword(password);
-    const role = rawUser.toLowerCase() === 'ryuk' ? 'admin' : 'player';
+    // Never auto-grant admin by username on public registration; admin role is assigned strictly in D1 / Admin API.
+    const role = 'player';
     const now = Date.now();
     const starterJson = JSON.stringify(STARTER_COLLECTION);
 
@@ -682,11 +713,16 @@ export async function handleAccountRequest(request, env, jsonResponse) {
       return jsonResponse({ ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' }, 401);
     }
     const { hashHex } = await hashPassword(password, row.password_salt);
-    if (hashHex !== row.password_hash) {
+    if (!timingSafeEqualHex(hashHex, row.password_hash)) {
       return jsonResponse({ ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' }, 401);
     }
 
     const now = Date.now();
+    // Periodically prune expired sessions & rate_limits to keep D1 lean
+    try {
+      await env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now).run();
+      await env.DB.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run();
+    } catch {}
     const token = generateToken();
     const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
     await env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
@@ -716,15 +752,22 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   }
 
   if (path === '/api/account/profile' && method === 'POST') {
-    const body = await request.json().catch(() => ({}));
+    const rawText = await request.text().catch(() => '');
+    if (rawText.length > 65536) {
+      return jsonResponse({ ok: false, error: 'Dữ liệu hồ sơ vượt quá giới hạn cho phép (64 KB).' }, 413);
+    }
+    const body = parseJsonSafe(rawText, {});
     if (typeof body.displayName === 'string' && body.displayName.trim()) {
       user.displayName = body.displayName.trim().slice(0, 24);
     }
     if (Array.isArray(body.customDecks)) {
-      user.customDecks = body.customDecks.slice(0, 30);
+      user.customDecks = sanitizeCustomDecks(body.customDecks);
     }
     if (Array.isArray(body.deletedPresets)) {
-      user.deletedPresets = body.deletedPresets.slice(0, 10);
+      user.deletedPresets = body.deletedPresets
+        .filter((x) => typeof x === 'string')
+        .map((x) => x.slice(0, 48))
+        .slice(0, 10);
     }
     if (typeof body.selectedDeckId === 'string') {
       user.selectedDeckId = body.selectedDeckId.slice(0, 64);
@@ -917,11 +960,35 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   }
 
   // =========================================================================
-  // MATCH REWARD (SERVER-CAPPED & COOLDOWN-PROTECTED)
+  // MATCH START TOKEN + MATCH REWARD (SERVER-VERIFIED & COOLDOWN-PROTECTED)
   // =========================================================================
+  if (path === '/api/account/match-start' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const playMode = body.playMode === 'online' ? 'online' : 'bot';
+    const isTournament = Boolean(body.isTournament) && playMode === 'bot';
+    const matchToken = generateToken().slice(0, 32);
+    user.stats.activeMatch = {
+      token: matchToken,
+      playMode,
+      isTournament,
+      startedAt: Date.now(),
+    };
+    await saveUserState(env.DB, user);
+    return jsonResponse({ ok: true, matchToken });
+  }
+
   if (path === '/api/account/match-reward' && method === 'POST') {
     const body = await request.json().catch(() => ({}));
     const now = Date.now();
+    const activeMatch = user.stats.activeMatch;
+    const reqToken = String(body.matchToken || '').trim();
+    if (!activeMatch || !reqToken || !timingSafeEqualHex(reqToken, String(activeMatch.token || ''))) {
+      return jsonResponse({ ok: false, error: 'Phiên trận đấu không hợp lệ hoặc đã nhận thưởng.' }, 400);
+    }
+    const elapsedMs = now - (Number(activeMatch.startedAt) || 0);
+    if (elapsedMs < 10000) {
+      return jsonResponse({ ok: false, error: 'Trận đấu kết thúc quá nhanh để ghi nhận thưởng.' }, 429);
+    }
     const lastRewardAt = Number(user.stats.lastMatchRewardAt) || 0;
     if (now - lastRewardAt < 20000) {
       return jsonResponse({ ok: false, error: 'Vui lòng chờ trước khi nhận thưởng trận mới.' }, 429);
@@ -933,19 +1000,29 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     if (dr.count >= 40) {
       return jsonResponse({ ok: false, error: 'Bạn đã đạt giới hạn nhận thưởng trận hôm nay (40 trận/ngày).' }, 429);
     }
+    // Consume single-use match token immediately
+    const playMode = activeMatch.playMode === 'online' ? 'online' : 'bot';
+    const isTournament = Boolean(activeMatch.isTournament);
+    user.stats.activeMatch = null;
+
     const won = Boolean(body.won);
     const rawSets = Math.floor(Number(body.mySets) || 0);
     const mySets = won ? Math.max(0, Math.min(3, rawSets)) : Math.max(0, Math.min(2, rawSets));
-    const playMode = body.playMode === 'online' ? 'online' : 'bot';
-    const rawTourCoins = Math.max(0, Math.min(800, Math.floor(Number(body.tourCoins) || 0)));
-    const tourCoins = rawTourCoins > 0 && dr.tourCount < 15 ? rawTourCoins : 0;
+
+    // Validate tournament prize strictly against server-known tournament state & allowed prize tiers
+    // Place 1: 800, Place 2: 450, Place 3: 250, Place 4: 150, Top 8 / round advance: 80
+    const ALLOWED_TOUR_PRIZES = new Set([80, 150, 250, 450, 800]);
+    const rawTourCoins = Math.floor(Number(body.tourCoins) || 0);
+    const validTourCoins = isTournament && dr.tourCount < 15 && ALLOWED_TOUR_PRIZES.has(rawTourCoins) ? rawTourCoins : 0;
+    const canClaimChamp = isTournament && won && Boolean(body.tourChampion) && dr.tourChampCount < 5
+      && user.tournament?.stage === 'finished' && Number(user.tournament?.placement) === 1;
 
     let total = 0;
     let tourPromoAdded = false;
-    if (tourCoins > 0) {
-      total = tourCoins + mySets * 30;
+    if (validTourCoins > 0) {
+      total = validTourCoins + mySets * 30;
       dr.tourCount += 1;
-      if (Boolean(body.tourChampion) && won && dr.tourChampCount < 5) {
+      if (canClaimChamp) {
         dr.tourChampCount += 1;
         addInventoryItem(user, 'HV-PR-EN', 1);
         tourPromoAdded = true;
@@ -1005,10 +1082,15 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   // PROMO CODES -> MAILBOX (THÔNG BÁO) -> CLAIM REWARDS
   // =========================================================================
   if (path === '/api/account/promo/redeem' && method === 'POST') {
+    const rl = await checkRateLimit(env.DB, `promo:${user.id}`, 10, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse({ ok: false, error: 'Bạn đã thử quá nhiều mã. Vui lòng thử lại sau ít phút.' }, 429);
+    }
     const body = await request.json().catch(() => ({}));
     const rawCode = String(body.code || '').trim().toUpperCase().replace(/\s+/g, '');
-    if (!rawCode) return jsonResponse({ ok: false, error: 'Vui lòng nhập mã Promo Code.' }, 400);
-    const def = PROMO_CODES[rawCode];
+    if (!rawCode || rawCode.length > 32) return jsonResponse({ ok: false, error: 'Vui lòng nhập mã Promo Code.' }, 400);
+    const promoCatalog = getPromoCodes(env);
+    const def = promoCatalog[rawCode];
     if (!def) return jsonResponse({ ok: false, error: 'Mã Promo Code không tồn tại hoặc đã hết hạn.' }, 404);
     const mailbox = ensureMailbox(user);
     if (user.stats.redeemedCodes[rawCode]) {

@@ -877,6 +877,7 @@ class VobacaApp {
       if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
     };
     if (!username || !password) return showErr('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+    if (this.authMode === 'register' && password.length < 6) return showErr('Mật khẩu phải từ 6 ký tự trở lên.');
 
     this.authBusy = true;
     if (btn) btn.disabled = true;
@@ -1150,9 +1151,11 @@ class VobacaApp {
     const roomName = document.getElementById('create-room-name-input')?.value.trim() || `Phòng của ${this.playerName}`;
     const password = document.getElementById('create-room-pass-input')?.value.trim() || '';
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (this.authToken) headers.Authorization = `Bearer ${this.authToken}`;
       const res = await fetch(`${this.serverUrl}/api/rooms`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           hostName: this.playerName,
           roomName,
@@ -1249,9 +1252,8 @@ class VobacaApp {
     }
     this.intentionalWsClose = false;
     const wsBase = this.serverUrl.replace(/^http/, 'ws');
-    const qp = new URLSearchParams({ name: this.playerName });
-    if (password) qp.set('password', password);
-    const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}?${qp.toString()}`);
+    // Never pass room password in URL query string; send it inside the first WS `join` frame instead
+    const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}`);
     this.ws = ws;
     this.roomId = roomId;
     this.playMode = 'online';
@@ -1261,8 +1263,7 @@ class VobacaApp {
     if (chatBox) chatBox.innerHTML = '';
 
     ws.addEventListener('open', () => {
-      const d = this.getSelectedDeck();
-      this.sendWs({ type: 'setDeck', deck: d.cards, deckName: d.name });
+      this.sendWs({ type: 'join', name: this.playerName, password });
     });
 
     ws.addEventListener('message', (ev) => {
@@ -1306,6 +1307,8 @@ class VobacaApp {
     if (msg.type === 'welcome') {
       this.myPlayer = msg.playerNumber;
       this.myReady = msg.playerNumber === 1;
+      const d = this.getSelectedDeck();
+      if (d?.cards) this.sendWs({ type: 'setDeck', deck: d.cards, deckName: d.name });
       document.getElementById('online-lobby-body')?.classList.add('hidden');
       document.getElementById('online-mode-tabs')?.classList.add('hidden');
       document.getElementById('waiting-room')?.classList.remove('hidden');
@@ -1328,6 +1331,8 @@ class VobacaApp {
       document.getElementById('checkin-modal')?.classList.remove('show');
       document.getElementById('deck-builder-modal')?.classList.remove('show');
       document.getElementById('menu-active-room-chip')?.classList.add('hidden');
+      this.matchRewardGranted = false;
+      this.requestMatchStartToken('online', false);
       if (this.myPlayer === 1) {
         const d1 = msg.playerDecks?.[1] || this.getSelectedDeck().cards;
         const d2 = msg.playerDecks?.[2] || STARTER_DECKS[1].cards;
@@ -1348,7 +1353,6 @@ class VobacaApp {
         this.lastShownCoinTossId = null;
         this.coinFlipHoldUntil = 0;
         this.lastCelebratedScoreKey = '0-0-0';
-        this.matchRewardGranted = false;
         this.clearVfxStage(true);
         document.getElementById('chat-messages').innerHTML = '';
         this.sendWs({ type: 'syncFullState', state: this.state });
@@ -1388,7 +1392,7 @@ class VobacaApp {
       this.appendChat('Log', msg.text, 'log');
     } else if (msg.type === 'error') {
       this.toast(msg.message, true);
-      if (msg.code === 'WRONG_PASSWORD') this.leaveOnlineRoom();
+      if (msg.code === 'WRONG_PASSWORD' || msg.code === 'ROOM_FULL') this.leaveOnlineRoom();
     }
   }
 
@@ -1647,6 +1651,7 @@ class VobacaApp {
     this.coinFlipHoldUntil = 0;
     this.lastCelebratedScoreKey = '0-0-0';
     this.matchRewardGranted = false;
+    this.requestMatchStartToken('bot', Boolean(this.inTournamentMatch));
     this.justEnteredCardIds.clear();
     this.justDrawnCardIds.clear();
     this.clearVfxStage(true);
@@ -1656,6 +1661,19 @@ class VobacaApp {
     this.renderBoard();
     if (this.state.hands[1][0]) this.renderCardScout(this.state.hands[1][0], 'preview');
     this.scheduleBotIfNeeded();
+  }
+
+  requestMatchStartToken(playMode = 'bot', isTournament = false) {
+    this.activeMatchToken = null;
+    if (!this.authToken) {
+      this._matchStartPromise = Promise.resolve();
+      return;
+    }
+    this._matchStartPromise = this.apiCall('/api/account/match-start', 'POST', { playMode, isTournament })
+      .then((res) => {
+        if (res?.ok && res.matchToken) this.activeMatchToken = res.matchToken;
+      })
+      .catch(() => {});
   }
 
   openGameScreen(badgeText) {
@@ -2281,6 +2299,7 @@ class VobacaApp {
       this.courtPeeked = false;
       this.applyCourtPeekState();
     });
+    this.bindSmoothHorizontalWheel(document.getElementById('p2-hand'));
     document.getElementById('btn-direct-pick-confirm')?.addEventListener('click', () => {
       const prompt = this.state?.pendingPrompt;
       if (!this.getDirectPickMode(prompt)) return;
@@ -2849,9 +2868,18 @@ class VobacaApp {
           this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [card.uniqueId] });
           return;
         }
-        if (this.directPickSelected.has(card.uniqueId)) this.directPickSelected.delete(card.uniqueId);
-        else if (this.directPickSelected.size < (activePrompt.max || 1)) this.directPickSelected.add(card.uniqueId);
-        cardEl.classList.toggle('direct-pick-selected', this.directPickSelected.has(card.uniqueId));
+        if (this.directPickSelected.has(card.uniqueId)) {
+          this.directPickSelected.delete(card.uniqueId);
+        } else {
+          if (this.directPickSelected.size >= (activePrompt.max || 1)) {
+            const oldest = this.directPickSelected.values().next().value;
+            if (oldest !== undefined) this.directPickSelected.delete(oldest);
+          }
+          this.directPickSelected.add(card.uniqueId);
+        }
+        document.querySelectorAll('.card.direct-court-target').forEach((node) => {
+          node.classList.toggle('direct-pick-selected', this.directPickSelected.has(node.dataset.uniqueId));
+        });
         this.updateDirectPickBanner(activePrompt, 'court');
       });
       return true;
@@ -2889,7 +2917,11 @@ class VobacaApp {
               }
               if (this.directPickSelected.has(c.uniqueId)) {
                 this.directPickSelected.delete(c.uniqueId);
-              } else if (this.directPickSelected.size < (activePrompt.max || 1)) {
+              } else {
+                if (this.directPickSelected.size >= (activePrompt.max || 1)) {
+                  const oldest = this.directPickSelected.values().next().value;
+                  if (oldest !== undefined) this.directPickSelected.delete(oldest);
+                }
                 this.directPickSelected.add(c.uniqueId);
               }
               handEl.querySelectorAll('.card.direct-pick-eligible').forEach((node) => {
@@ -3583,8 +3615,14 @@ class VobacaApp {
           const setBonus = mySets * 30;
           const totalCoins = (tourPrize ? tourPrize.coins : 0) + setBonus + (tourPrize ? 0 : 80);
           const updatedTour = this.activeTournament;
-          this._pendingMatchRewardPromise = this.syncAccountMetaToServer().then(() =>
-            this.apiCall('/api/account/match-reward', 'POST', {
+          this._pendingMatchRewardPromise = Promise.all([
+            this.syncAccountMetaToServer(),
+            this._matchStartPromise || Promise.resolve(),
+          ]).then(() => {
+            const matchToken = this.activeMatchToken;
+            this.activeMatchToken = null;
+            return this.apiCall('/api/account/match-reward', 'POST', {
+              matchToken,
               won: isVictory,
               mySets,
               playMode: 'bot',
@@ -3592,8 +3630,8 @@ class VobacaApp {
               tourChampion: Boolean(tourPrize?.freePromoPack),
               skillsUsed: this.matchSkillsUsedCount || 0,
               questStats,
-            })
-          ).then((r) => {
+            });
+          }).then((r) => {
             if (r?.ok && r.account) {
               if (updatedTour) {
                 if (r.tourPromoAdded) updatedTour.freePromoPending = false;
@@ -3621,14 +3659,19 @@ class VobacaApp {
           const setBonus = Math.max(0, Number(mySets) || 0) * 30;
           const total = base + setBonus;
           const eventDrop = isOnline ? (isVictory ? 45 : 20) : (isVictory ? 30 : 15);
-          this.apiCall('/api/account/match-reward', 'POST', {
-            won: isVictory,
-            mySets,
-            playMode: this.playMode,
-            skillsUsed: this.matchSkillsUsedCount || 0,
-            questStats,
+          (this._matchStartPromise || Promise.resolve()).then(() => {
+            const matchToken = this.activeMatchToken;
+            this.activeMatchToken = null;
+            return this.apiCall('/api/account/match-reward', 'POST', {
+              matchToken,
+              won: isVictory,
+              mySets,
+              playMode: this.playMode,
+              skillsUsed: this.matchSkillsUsedCount || 0,
+              questStats,
+            });
           }).then((r) => {
-            if (r.ok && r.account) this.applyServerAccount(r.account);
+            if (r?.ok && r.account) this.applyServerAccount(r.account);
           });
           const totEl = document.getElementById('match-reward-total');
           const detEl = document.getElementById('match-reward-detail');
@@ -3839,6 +3882,7 @@ class VobacaApp {
 
       const grid = document.createElement('div');
       grid.className = 'court-picker-grid';
+      this.bindSmoothHorizontalWheel(grid);
       const tagLabel = isMulligan ? 'ĐỔI' : 'CHỌN';
 
       const skipBtn = document.createElement('button');
@@ -3953,11 +3997,14 @@ class VobacaApp {
           const refreshDynamicEligibility = () => {
             let sharedSchools = null;
             const pickedNames = new Set();
-            const pickedInTab = countPickedInTab(tab);
-            const tabFull = prompt.eachArea && pickedInTab >= (prompt.perArea || 2);
-            if (this.pickerSelected.size > 0) {
-              for (const id of this.pickerSelected) {
-                const pickedCard = tabCards.find((x) => x.uniqueId === id);
+            // When already at max, clicking a new card will auto-replace the oldest selected card;
+            // evaluate sameSchool / distinctNames against the remaining cards that will stay selected.
+            const rawIds = [...this.pickerSelected];
+            const activeIds = (!prompt.eachArea && rawIds.length >= prompt.max) ? rawIds.slice(1) : rawIds;
+            if (activeIds.length > 0) {
+              const allAreaCards = areaTabs.flatMap((t) => t.cards || []);
+              for (const id of activeIds) {
+                const pickedCard = allAreaCards.find((x) => x.uniqueId === id);
                 if (!pickedCard) continue;
                 pickedNames.add(pickedCard.name);
                 if (prompt.sameSchool) {
@@ -3971,7 +4018,6 @@ class VobacaApp {
             for (const { card: c, tile } of tileRefs) {
               const selected = this.pickerSelected.has(c.uniqueId);
               let ok = baseEligible.has(c.uniqueId);
-              if (ok && tabFull && !selected) ok = false;
               if (ok && sharedSchools && !selected) {
                 ok = cardSchools(c).some((s) => sharedSchools.has(s));
               }
@@ -3999,7 +4045,19 @@ class VobacaApp {
                 if (tile.dataset.canPick !== '1' && !this.pickerSelected.has(c.uniqueId)) return;
                 if (this.pickerSelected.has(c.uniqueId)) {
                   this.pickerSelected.delete(c.uniqueId);
-                } else if (this.pickerSelected.size < prompt.max) {
+                } else if (prompt.eachArea) {
+                  const need = prompt.perArea || 2;
+                  const tabIds = new Set(tabCards.map((x) => x.uniqueId));
+                  const pickedInThisTab = [...this.pickerSelected].filter((id) => tabIds.has(id));
+                  if (pickedInThisTab.length >= need) {
+                    this.pickerSelected.delete(pickedInThisTab[0]);
+                  }
+                  this.pickerSelected.add(c.uniqueId);
+                } else {
+                  if (this.pickerSelected.size >= prompt.max) {
+                    const oldest = this.pickerSelected.values().next().value;
+                    if (oldest !== undefined) this.pickerSelected.delete(oldest);
+                  }
                   this.pickerSelected.add(c.uniqueId);
                 }
                 refreshDynamicEligibility();
@@ -4032,6 +4090,7 @@ class VobacaApp {
         grid.innerHTML = '<div class="room-list-empty">Khu vực hiện đang trống.</div>';
       } else {
         const orderTileMap = new Map();
+        const tileMap = new Map();
         const refreshOrderBadges = () => {
           if (!isOrderBottom) return;
           const orderedIds = [...this.pickerSelected];
@@ -4057,6 +4116,7 @@ class VobacaApp {
             ${isEligible ? `<span class="court-picker-tag">${isOrderBottom ? 'XẾP' : tagLabel}</span>` : ''}
             <div class="court-picker-name" title="${this.escapeHtml(dispName)}">${this.escapeHtml(dispName)}</div>
           `;
+          tileMap.set(c.uniqueId, tile);
           if (isOrderBottom) orderTileMap.set(c.uniqueId, tile);
           tile.addEventListener('mouseenter', () => this.renderCardScout(c, 'preview'));
           if (isEligible && !isInspectOnly) {
@@ -4064,7 +4124,15 @@ class VobacaApp {
               if (this.pickerSelected.has(c.uniqueId)) {
                 this.pickerSelected.delete(c.uniqueId);
                 tile.classList.remove('selected');
-              } else if (this.pickerSelected.size < prompt.max) {
+              } else {
+                if (this.pickerSelected.size >= prompt.max) {
+                  if (isOrderBottom) return;
+                  const oldest = this.pickerSelected.values().next().value;
+                  if (oldest !== undefined) {
+                    this.pickerSelected.delete(oldest);
+                    tileMap.get(oldest)?.classList.remove('selected');
+                  }
+                }
                 this.pickerSelected.add(c.uniqueId);
                 tile.classList.add('selected');
                 // For order_bottom: when only 1 card remains unselected, auto-assign it as the last slot
@@ -5416,40 +5484,45 @@ class VobacaApp {
     this.renderShopShelf();
   }
 
+  bindSmoothHorizontalWheel(el) {
+    if (!el || el.dataset.wheelBound) return;
+    el.dataset.wheelBound = '1';
+    let targetScroll = 0;
+    let rafId = null;
+    let scrollEndTimer = null;
+    const stepScroll = () => {
+      const diff = targetScroll - el.scrollLeft;
+      if (Math.abs(diff) < 0.8) {
+        el.scrollLeft = targetScroll;
+        rafId = null;
+        return;
+      }
+      el.scrollLeft += diff * 0.22;
+      rafId = requestAnimationFrame(stepScroll);
+    };
+    el.addEventListener('wheel', (e) => {
+      if (e.shiftKey) return; // Reserve Shift+Wheel for card preview skill box scrolling
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (maxScroll <= 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        if (!rafId) targetScroll = el.scrollLeft;
+        targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + e.deltaY * 1.1));
+        el.classList.add('is-scrolling');
+        if (scrollEndTimer) clearTimeout(scrollEndTimer);
+        scrollEndTimer = setTimeout(() => {
+          el.classList.remove('is-scrolling');
+          scrollEndTimer = null;
+        }, 240);
+        if (!rafId) rafId = requestAnimationFrame(stepScroll);
+      }
+    }, { passive: false });
+  }
+
   renderShopShelf() {
     const grid = document.getElementById('shop-product-grid');
     if (!grid || !this.shop) return;
-    if (!grid.dataset.wheelBound) {
-      grid.dataset.wheelBound = '1';
-      let targetScroll = 0;
-      let rafId = null;
-      let scrollEndTimer = null;
-      const stepScroll = () => {
-        const diff = targetScroll - grid.scrollLeft;
-        if (Math.abs(diff) < 0.8) {
-          grid.scrollLeft = targetScroll;
-          rafId = null;
-          return;
-        }
-        grid.scrollLeft += diff * 0.22;
-        rafId = requestAnimationFrame(stepScroll);
-      };
-      grid.addEventListener('wheel', (e) => {
-        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-          e.preventDefault();
-          const maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
-          if (!rafId) targetScroll = grid.scrollLeft;
-          targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + e.deltaY * 1.1));
-          grid.classList.add('is-scrolling');
-          if (scrollEndTimer) clearTimeout(scrollEndTimer);
-          scrollEndTimer = setTimeout(() => {
-            grid.classList.remove('is-scrolling');
-            scrollEndTimer = null;
-          }, 240);
-          if (!rafId) rafId = requestAnimationFrame(stepScroll);
-        }
-      }, { passive: false });
-    }
+    this.bindSmoothHorizontalWheel(grid);
     grid.innerHTML = '';
     const coins = this.shop.getCoins();
 
@@ -6530,6 +6603,7 @@ class VobacaApp {
     bodyEl.innerHTML = '';
     const grid = document.createElement('div');
     grid.className = 'court-picker-grid';
+    this.bindSmoothHorizontalWheel(grid);
 
     if (cards.length === 0) {
       grid.innerHTML = '<div class="room-list-empty">Khu vực hiện đang trống.</div>';

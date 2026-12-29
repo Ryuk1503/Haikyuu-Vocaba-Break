@@ -147,6 +147,9 @@ async fn install_update(
     let cur_exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let cur_clone = cur_exe.clone();
     let expected = expected_sha256.trim().to_lowercase();
+    if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("Thiếu mã kiểm tra toàn vẹn SHA-256 hợp lệ.".to_string());
+    }
 
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let tmp_path = new_download_path(&cur_clone);
@@ -171,12 +174,10 @@ async fn install_update(
         out.flush().map_err(|e| format!("Lỗi lưu tệp: {e}"))?;
         drop(out);
 
-        if !expected.is_empty() {
-            let actual = sha256_file(&tmp_path)?;
-            if actual != expected {
-                let _ = fs::remove_file(&tmp_path);
-                return Err("Tệp tải về bị lỗi kiểm tra SHA-256.".to_string());
-            }
+        let actual = sha256_file(&tmp_path)?;
+        if actual != expected {
+            let _ = fs::remove_file(&tmp_path);
+            return Err("Tệp tải về bị lỗi kiểm tra SHA-256.".to_string());
         }
 
         if old_path.exists() {

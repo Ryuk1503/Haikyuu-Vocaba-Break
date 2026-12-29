@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Kho_thẻ-703_lá_(Set_1_-_4_%26_Promo)-F47A1F?style=flat-square" alt="703 Cards" />
+  <img src="https://img.shields.io/badge/Kho_thẻ-703_lá_(Set_1_--_4_%26_Promo)-F47A1F?style=flat-square" alt="703 Cards" />
   <img src="https://img.shields.io/badge/Ngôn_ngữ-Việt_hóa_100%25-22C55E?style=flat-square" alt="Vietnamese 100%" />
   <img src="https://img.shields.io/badge/Nền_tảng-Windows_%7C_Web-38BDF8?style=flat-square" alt="Windows & Web" />
 </p>

@@ -441,6 +441,71 @@ input, textarea, select, [contenteditable] { user-select: text; }
     border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     flex-shrink: 0;
 }
+.panel-ribbon-brand {
+    display: inline-flex;
+    align-items: stretch;
+    background: var(--orange);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+    flex-shrink: 0;
+}
+.panel-ribbon-back {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    padding: 0 8px 0 12px;
+    border: none;
+    background: rgba(9, 10, 13, 0.10);
+    color: var(--ink-on-orange);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, transform 0.12s ease;
+}
+.panel-ribbon-back::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2px;
+    background: rgba(9, 10, 13, 0.28);
+    transform: skewX(-20deg);
+    pointer-events: none;
+}
+.panel-ribbon-back:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+.panel-ribbon-back:active {
+    background: rgba(9, 10, 13, 0.22);
+    transform: scale(0.95);
+}
+.ribbon-back-svg {
+    width: 23px;
+    height: 17px;
+    display: block;
+    transform: skewX(-10deg);
+    overflow: visible;
+}
+.ribbon-back-svg .rb-chev-main {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ribbon-back-svg .rb-chev-echo {
+    opacity: 0.40;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+.panel-ribbon-back:hover .rb-chev-main {
+    transform: translateX(-3px);
+}
+.panel-ribbon-back:hover .rb-chev-echo {
+    opacity: 0.95;
+    transform: translateX(-5px);
+}
+.panel-ribbon-brand .panel-ribbon-title {
+    background: transparent;
+    clip-path: none;
+    padding: 9px 32px 9px 14px;
+}
 .panel-ribbon-title {
     display: inline-flex;
     align-items: center;

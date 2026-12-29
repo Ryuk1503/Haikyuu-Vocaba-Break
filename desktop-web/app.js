@@ -1299,7 +1299,7 @@ class VobacaApp {
     onlineModal.classList.toggle('modal-fullscreen', Boolean(isWaiting));
     onlineModal.classList.toggle('online-lobby-side', !isWaiting);
     const closeBtn = document.getElementById('btn-close-online-panel');
-    if (closeBtn) closeBtn.textContent = isWaiting ? 'Về Menu' : 'Đóng';
+    if (closeBtn) closeBtn.title = isWaiting ? 'Về Menu (Esc)' : 'Đóng (Esc)';
   }
 
   handleWsMessage(msg) {

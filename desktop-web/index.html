@@ -449,14 +449,16 @@
         <div class="deck-builder-shell">
             <div class="modal-content deck-builder-content">
                 <div class="panel-ribbon-head deck-builder-header">
-                    <span class="panel-ribbon-title">XÂY DỰNG BỘ BÀI</span>
+                    <div class="panel-ribbon-brand">
+                        <button type="button" class="panel-ribbon-back" id="btn-close-deck-builder" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                        <span class="panel-ribbon-title">XÂY DỰNG BỘ BÀI</span>
+                    </div>
                     <div class="deck-counters">
                         <div class="counter-chip counter-currency-chip" title="Bụi chế tạo"><img src="assets/items/item-card-dust.webp" class="currency-icon currency-icon-md" alt="Bụi" draggable="false"><strong class="currency-dust" id="db-dust-count">200</strong></div>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-db-dismantle-excess" title="Tách toàn bộ bản trùng quá 4 lá thành Bụi chế tạo">Tách dư</button>
                         <div class="counter-chip"><span>TỔNG</span><strong id="db-total-count">0</strong><small>/40</small></div>
                         <div class="counter-chip"><span>SỰ KIỆN</span><strong id="db-event-count">0</strong><small>/8</small></div>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-deck" title="Nhập bộ bài từ danh sách mã thẻ">Import</button>
-                        <button type="button" class="panel-close-btn" id="btn-close-deck-builder">Đóng</button>
                     </div>
                 </div>
                 <div class="deck-builder-body">
@@ -549,8 +551,10 @@
     <div class="modal" id="server-settings-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">CÀI ĐẶT</span>
-                <button type="button" class="panel-close-btn" id="btn-close-server-modal">Đóng</button>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-server-modal" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">CÀI ĐẶT</span>
+                </div>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill">
                 <div class="menu-window-stack settings-compact-stack">
@@ -601,8 +605,10 @@
     <div class="modal" id="notifications-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">THÔNG BÁO</span>
-                <button type="button" class="panel-close-btn" id="btn-close-notifications">Đóng</button>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-notifications" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">THÔNG BÁO</span>
+                </div>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill">
                 <div class="notif-list" id="notif-list">
@@ -616,7 +622,10 @@
     <div class="modal" id="checkin-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">SỰ KIỆN</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-checkin" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">SỰ KIỆN</span>
+                </div>
                 <div class="event-currency-pill hidden" id="event-campaign-currency-pill" title="Tiền tệ riêng sự kiện Đôi Cánh Quạ">
                     <svg class="event-feather-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20.5 3.5c-5.8.6-10.7 3.7-13.9 8.7l-2.6 4.1 1.4 1.4 3.4-2.1c4.5-1.1 8.4-4.1 10.6-8.4l-5.7 5.7-.9-.9 6.6-6.6c.5-.6.9-1.2 1.1-1.9z" fill="currentColor"/>
@@ -624,7 +633,6 @@
                     <span>LÔNG QUẠ</span>
                     <strong id="event-campaign-tokens">0</strong>
                 </div>
-                <button type="button" class="panel-close-btn" id="btn-close-checkin">Đóng</button>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill events-hub-body">
                 <aside class="events-banner-rail">
@@ -725,12 +733,14 @@
     <div class="modal play-side-panel" id="bot-setup-modal">
         <div class="modal-content menu-modal-window play-side-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">CHƠI VỚI BOT</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-bot-panel" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">CHƠI VỚI BOT</span>
+                </div>
                 <div class="bot-mode-tabs" id="bot-mode-tabs">
                     <button type="button" class="seg-btn active" data-bot-mode="free">Đấu tự do</button>
                     <button type="button" class="seg-btn" data-bot-mode="tournament">Đấu giải (8 đội)</button>
                 </div>
-                <button type="button" class="panel-close-btn" id="btn-close-bot-panel">Đóng</button>
             </div>
 
             <!-- TAB 1: FREE PLAY (16 Curated Bot Decks C/B/A/S) -->
@@ -795,12 +805,14 @@
     <div class="modal online-lobby-side" id="online-modal">
         <div class="modal-content menu-modal-window online-modal-window play-side-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-online-panel" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title" id="online-modal-title">PHÒNG ĐẤU ONLINE</span>
+                </div>
                 <div class="bot-mode-tabs" id="online-mode-tabs">
                     <button type="button" class="seg-btn active" data-online-mode="browse">Danh sách phòng</button>
                     <button type="button" class="seg-btn" data-online-mode="create">Tạo phòng</button>
                 </div>
-                <button type="button" class="panel-close-btn" id="btn-close-online-panel">Đóng</button>
             </div>
 
             <!-- VIEW 1: COMPACT ONLINE LOBBY (Deck Bar + Browse / Create Tabs) -->
@@ -981,10 +993,12 @@
     <div class="modal" id="admin-modal">
         <div class="modal-content menu-modal-window">
             <div class="panel-ribbon-head">
-                <span class="panel-ribbon-title">QUẢN TRỊ TÀI KHOẢN</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-admin" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">QUẢN TRỊ TÀI KHOẢN</span>
+                </div>
                 <div class="admin-head-actions">
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Làm mới</button>
-                    <button type="button" class="panel-close-btn" id="btn-close-admin">Đóng</button>
                 </div>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill admin-modal-body">
@@ -1016,7 +1030,10 @@
     <div class="modal modal-fullscreen" id="shop-modal">
         <div class="modal-content shop-modal-window" id="shop-modal-window">
             <div class="panel-ribbon-head shop-modal-head">
-                <span class="panel-ribbon-title" id="shop-modal-title">CỬA HÀNG</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-shop" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title" id="shop-modal-title">CỬA HÀNG</span>
+                </div>
                 <div class="shop-currency-bar">
                     <button type="button" class="shop-stat-pill shop-inv-shortcut" id="btn-shop-open-inventory">
                         <span>TÚI ĐỒ</span>
@@ -1024,7 +1041,6 @@
                     </button>
                     <div class="shop-stat-pill shop-currency-pill" title="VB Coin"><img src="assets/items/item-vb-coin.webp" class="currency-icon" alt="VB Coin" draggable="false"><strong class="currency-coin" id="shop-coins-count">1.500</strong></div>
                     <div class="shop-stat-pill shop-currency-pill" title="Bụi chế tạo"><img src="assets/items/item-card-dust.webp" class="currency-icon" alt="Bụi" draggable="false"><strong class="currency-dust" id="shop-dust-count">200</strong></div>
-                    <button type="button" class="panel-close-btn" id="btn-close-shop">Quay lại</button>
                 </div>
             </div>
 
@@ -1115,7 +1131,10 @@
     <div class="modal modal-fullscreen" id="inventory-modal">
         <div class="modal-content inventory-screen-window" id="inventory-screen-window">
             <div class="panel-ribbon-head shop-modal-head">
-                <span class="panel-ribbon-title">TÚI ĐỒ</span>
+                <div class="panel-ribbon-brand">
+                    <button type="button" class="panel-ribbon-back" id="btn-close-inventory" title="Quay lại (Esc)" aria-label="Quay lại"><svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+                    <span class="panel-ribbon-title">TÚI ĐỒ</span>
+                </div>
                 <div class="inv-filter-tabs" id="inv-filter-tabs">
                     <button type="button" class="seg-btn active" data-inv-filter="all">TẤT CẢ</button>
                     <button type="button" class="seg-btn" data-inv-filter="pack">GÓI THẺ</button>
@@ -1124,7 +1143,6 @@
                 <div class="shop-currency-bar">
                     <div class="shop-stat-pill shop-currency-pill" title="VB Coin"><img src="assets/items/item-vb-coin.webp" class="currency-icon" alt="VB Coin" draggable="false"><strong class="currency-coin" id="inv-coins-count">1.500</strong></div>
                     <div class="shop-stat-pill shop-currency-pill" title="Bụi chế tạo"><img src="assets/items/item-card-dust.webp" class="currency-icon" alt="Bụi" draggable="false"><strong class="currency-dust" id="inv-dust-count">200</strong></div>
-                    <button type="button" class="panel-close-btn" id="btn-close-inventory">Quay lại</button>
                 </div>
             </div>
             <div class="inventory-screen-body">

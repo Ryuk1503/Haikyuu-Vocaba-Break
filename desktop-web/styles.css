@@ -2039,11 +2039,11 @@ input, textarea, select, [contenteditable] { user-select: text; }
     padding-top: 10px;
 }
 
-/* FIT & FIXED UNIFORM DIMENSIONS across all Court Dialogs (never shrinks or balloons with content!) */
+/* FIT & FIXED WIDTH across all Court Dialogs; compact height for simple choices, fixed height for card pickers */
 .court-dialog {
     pointer-events: auto;
     width: min(588px, calc(100% - 20px));
-    height: min(356px, calc(100% - 14px));
+    height: auto;
     max-height: calc(100% - 14px);
     background: #101217;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -2056,8 +2056,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
     overflow: hidden;
     animation: courtDialogIn 0.14s var(--ease);
 }
-.court-dialog.is-picker,
-.court-dialog.is-stat-choice {
+.court-dialog.is-picker {
     width: min(588px, calc(100% - 20px));
     height: min(356px, calc(100% - 14px));
 }
@@ -2280,135 +2279,46 @@ input, textarea, select, [contenteditable] { user-select: text; }
 }
 
 /* ==========================================================================
-   DIRECT IN-PLACE SELECTION (HAND CARDS & COURT CHARACTERS — NO POPUP MODAL)
+   DIRECT IN-PLACE SELECTION (HAND CARDS & COURT CHARACTERS — ORANGE BORDER ONLY)
    ========================================================================== */
-.direct-pick-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 4px 12px 2px;
-    padding: 7px 14px;
-    background: linear-gradient(90deg, rgba(244, 122, 31, 0.22) 0%, rgba(16, 18, 24, 0.96) 42%, rgba(16, 18, 24, 0.96) 100%);
-    border: 1px solid rgba(244, 122, 31, 0.72);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-    flex-shrink: 0;
-    z-index: 50;
-}
-.direct-pick-banner.hidden { display: none !important; }
-.direct-pick-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex: 1;
-}
-.direct-pick-tag {
-    flex-shrink: 0;
-    padding: 3px 12px 3px 10px;
-    background: var(--orange);
-    color: #090A0D;
-    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 900;
-    font-style: italic;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-}
-.direct-pick-text {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #F3F5F8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.direct-pick-count {
-    flex-shrink: 0;
-    padding: 2px 8px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(244, 122, 31, 0.5);
-    color: #FACC15;
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    font-style: italic;
-}
-.direct-pick-count.hidden { display: none !important; }
-.direct-pick-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-}
-.direct-pick-actions .tactical-footer-btn {
-    padding: 6px 14px;
-}
-.direct-pick-actions .tactical-footer-btn span {
-    font-size: 0.84rem;
-}
-
 .my-hand-tray.is-direct-hand-pick .card.direct-pick-eligible {
     cursor: pointer;
-    box-shadow: 0 0 0 2px #38BDF8, 0 0 16px rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 0 2.5px var(--orange), 0 0 16px rgba(244, 122, 31, 0.55);
     transform: translateY(-4px);
     transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 .my-hand-tray.is-direct-hand-pick .card.direct-pick-eligible:hover {
     transform: translateY(-10px) scale(1.04);
-    box-shadow: 0 0 0 2.5px #FACC15, 0 0 20px rgba(250, 204, 21, 0.65);
+    box-shadow: 0 0 0 3px var(--orange-hover), 0 0 22px rgba(244, 122, 31, 0.82);
     z-index: 20;
 }
 .my-hand-tray.is-direct-hand-pick .card.direct-pick-selected {
     transform: translateY(-14px) scale(1.05) !important;
-    box-shadow: 0 0 0 3px var(--orange), 0 0 22px rgba(244, 122, 31, 0.85) !important;
+    box-shadow: 0 0 0 3px #FF9B3D, 0 0 24px rgba(244, 122, 31, 0.95) !important;
     z-index: 25;
 }
 .my-hand-tray.is-direct-hand-pick .card.direct-pick-ineligible {
     filter: brightness(0.32) grayscale(0.55);
     cursor: not-allowed;
 }
-.direct-pick-badge {
-    display: none;
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%) skewX(-8deg);
-    background: var(--orange);
-    color: #090A0D;
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    padding: 1px 8px;
-    border-radius: 2px;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.8);
-    pointer-events: none;
-    z-index: 4;
-}
-.card.direct-pick-selected .direct-pick-badge,
-.card.direct-court-target .direct-pick-badge {
-    display: inline-block;
-}
 .mat-zone.zone-direct-target {
     opacity: 1 !important;
     border-color: var(--orange) !important;
-    box-shadow: inset 0 0 18px rgba(244, 122, 31, 0.34), 0 0 14px rgba(244, 122, 31, 0.42) !important;
+    box-shadow: inset 0 0 18px rgba(244, 122, 31, 0.32), 0 0 14px rgba(244, 122, 31, 0.42) !important;
     cursor: pointer;
 }
 .card.direct-court-target {
     cursor: pointer !important;
-    box-shadow: 0 0 0 2.5px #FACC15, 0 0 18px rgba(250, 204, 21, 0.75) !important;
+    box-shadow: 0 0 0 2.5px var(--orange), 0 0 18px rgba(244, 122, 31, 0.72) !important;
     animation: directCourtPulse 1.15s ease-in-out infinite;
 }
 .card.direct-court-target:hover {
     transform: scale(1.06);
-    box-shadow: 0 0 0 3px var(--orange), 0 0 24px rgba(244, 122, 31, 0.9) !important;
+    box-shadow: 0 0 0 3px var(--orange-hover), 0 0 24px rgba(244, 122, 31, 0.95) !important;
 }
 @keyframes directCourtPulse {
-    0%, 100% { box-shadow: 0 0 0 2px #FACC15, 0 0 14px rgba(250, 204, 21, 0.55); }
-    50% { box-shadow: 0 0 0 3px var(--orange), 0 0 24px rgba(244, 122, 31, 0.9); }
+    0%, 100% { box-shadow: 0 0 0 2px var(--orange), 0 0 12px rgba(244, 122, 31, 0.5); }
+    50% { box-shadow: 0 0 0 3px var(--orange-hover), 0 0 22px rgba(244, 122, 31, 0.9); }
 }
 
 .tactical-tile {

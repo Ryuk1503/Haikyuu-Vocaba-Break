@@ -176,6 +176,14 @@ export class VobacaEngine {
     return card.nameVi || card.name || '';
   }
 
+  statLabelVi(stat) {
+    return ({ serve: 'Giao', block: 'Chặn', receive: 'Đỡ', toss: 'Chuyền', set: 'Chuyền', attack: 'Đập' }[stat] || String(stat || '').toUpperCase());
+  }
+
+  zoneLabelVi(zone) {
+    return ({ serve: 'Khu Giao bóng', block: 'Khu Chặn bóng', receive: 'Khu Đỡ bóng', set: 'Khu Chuyền bóng', attack: 'Khu Đập bóng', event: 'Khu Sự kiện', drop: 'Khu bỏ bài' }[zone] || `Khu ${zone}`);
+  }
+
   matchesSchool(card, school) {
     if (!card || !school) return true;
     const targets = Array.isArray(school) ? school : [school];
@@ -617,7 +625,7 @@ export class VobacaEngine {
         if (d.pos && !this.matchesPos(card, d.pos)) continue;
         if (card.protectedStats === 'all' || card.protectedStats === d.stat) continue;
         card.statOverrides[d.stat] = d.value;
-        this.log(state, `Hiệu ứng đối thủ: đặt điểm ${d.stat.toUpperCase()} của “${card.name}” thành ${d.value}.`);
+        this.log(state, `Hiệu ứng đối thủ: đặt điểm ${this.statLabelVi(d.stat)} của “${card.name}” thành ${d.value}.`);
       } else if (d.type === 'draw_on_opp_block_orig_ge' && baseZone === 'block') {
         if ((Number(card.block) || 0) >= (d.minOrigBlock || 3)) {
           const oppPlayer = player === 1 ? 2 : 1;
@@ -1566,7 +1574,7 @@ export class VobacaEngine {
       const targetCard = this.findBuffTarget(state, p, meta.cardUniqueId, meta.target, meta.school, meta.cardName || meta.name, stat);
       if (targetCard) {
         targetCard.turnBuffs[stat] = (targetCard.turnBuffs[stat] || 0) + meta.amount;
-        this.log(state, `“${this.getCardName(targetCard)}” nhận +${meta.amount} điểm ${stat.toUpperCase()}.`);
+        this.log(state, `“${this.getCardName(targetCard)}” nhận +${meta.amount} điểm ${this.statLabelVi(stat)}.`);
       }
       if (!state.pendingPrompt) this.advancePromptQueue(state);
       return;
@@ -2044,7 +2052,7 @@ export class VobacaEngine {
             }
             if (totalAdd !== 0) {
               target.turnBuffs[eff.stat] = (target.turnBuffs[eff.stat] || 0) + totalAdd;
-              this.log(state, `“${this.getCardName(target)}” nhận +${totalAdd} điểm ${eff.stat.toUpperCase()}.`);
+              this.log(state, `“${this.getCardName(target)}” nhận +${totalAdd} điểm ${this.statLabelVi(eff.stat)}.`);
             }
           }
           break;
@@ -2056,7 +2064,7 @@ export class VobacaEngine {
             if (cur < (eff.maxStat ?? 99)) {
               const add = Math.min(eff.amount, (eff.maxStat ?? 99) - cur);
               target.turnBuffs[eff.stat] = (target.turnBuffs[eff.stat] || 0) + add;
-              this.log(state, `“${this.getCardName(target)}” nhận +${add} điểm ${eff.stat.toUpperCase()} (tối đa ${eff.maxStat}).`);
+              this.log(state, `“${this.getCardName(target)}” nhận +${add} điểm ${this.statLabelVi(eff.stat)} (tối đa ${eff.maxStat}).`);
             }
           }
           break;
@@ -2065,7 +2073,7 @@ export class VobacaEngine {
           const target = this.findBuffTarget(state, player, card.uniqueId, 'active_ally', null, null, eff.stat);
           if (target && (!eff.requirePos || this.matchesPos(target, eff.requirePos))) {
             target.statOverrides[eff.stat] = eff.value;
-            this.log(state, `Đặt điểm ${eff.stat.toUpperCase()} của “${this.getCardName(target)}” thành ${eff.value}.`);
+            this.log(state, `Đặt điểm ${this.statLabelVi(eff.stat)} của “${this.getCardName(target)}” thành ${eff.value}.`);
           }
           break;
         }
@@ -2679,7 +2687,7 @@ export class VobacaEngine {
           if (gList.length <= eff.count) {
             const removed = gList.splice(0, gList.length);
             state.drops[opp].push(...removed);
-            this.log(state, `Bỏ ${removed.length} Ý chí từ khu ${eff.zone} của ${state.playerNames[opp]} vào Khu bỏ bài.`);
+            this.log(state, `Bỏ ${removed.length} Ý chí từ ${this.zoneLabelVi(eff.zone)} của ${state.playerNames[opp]} vào Khu bỏ bài.`);
           } else {
             this.pushPrompt(state, {
               id: uid(),
@@ -2874,7 +2882,7 @@ export class VobacaEngine {
           const sum = (execCtx.paidCards || []).reduce((acc, pc) => acc + (Number(pc[eff.sourceStat]) || 0), 0);
           if (target && sum > 0) {
             target.turnBuffs[eff.stat] = (target.turnBuffs[eff.stat] || 0) + sum;
-            this.log(state, `“${this.getCardName(target)}” nhận +${sum} điểm ${eff.stat.toUpperCase()} từ tổng chỉ số Ý chí đã trả!`);
+            this.log(state, `“${this.getCardName(target)}” nhận +${sum} điểm ${this.statLabelVi(eff.stat)} từ tổng chỉ số Ý chí đã trả!`);
           }
           break;
         }
@@ -2932,7 +2940,7 @@ export class VobacaEngine {
             const target = this.findBuffTarget(state, player, card.uniqueId, eff.target || 'self', eff.school || null, null, eff.stat);
             if (target) {
               target.turnBuffs[eff.stat] = (target.turnBuffs[eff.stat] || 0) + bonus;
-              this.log(state, `Bỏ bộ bài gặp ${evCnt} Sự kiện -> “${this.getCardName(target)}” nhận +${bonus} điểm ${eff.stat.toUpperCase()}!`);
+              this.log(state, `Bỏ bộ bài gặp ${evCnt} Sự kiện -> “${this.getCardName(target)}” nhận +${bonus} điểm ${this.statLabelVi(eff.stat)}!`);
             }
           }
           if (eff.drawIfGe && evCnt >= eff.drawIfGe) {

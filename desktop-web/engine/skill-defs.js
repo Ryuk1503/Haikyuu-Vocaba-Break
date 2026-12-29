@@ -803,6 +803,7 @@ function parseSimpleEffects(en) {
     const stat = STAT_MAP[nextStatDebuff[4].charAt(0).toUpperCase() + nextStatDebuff[4].slice(1).toLowerCase()];
     const zone = nextStatDebuff[2].toLowerCase();
     const amount = Number(nextStatDebuff[3]);
+    const zoneLabelMap = { serve: 'Khu Giao bóng', block: 'Khu Chặn bóng', receive: 'Khu Đỡ bóng', set: 'Khu Chuyền bóng', attack: 'Khu Đập bóng' };
     debuffs.push({
       type: 'zone_enter_debuff',
       zone,
@@ -810,7 +811,7 @@ function parseSimpleEffects(en) {
       amount,
       centerOnly: /Center Blocker/i.test(nextStatDebuff[0]),
       pos: nextStatDebuff[1] || null,
-      label: `Khu ${zone.toUpperCase()} -${amount}`,
+      label: `${zoneLabelMap[zone] || ('Khu ' + zone.toUpperCase())} -${amount}`,
     });
   }
 

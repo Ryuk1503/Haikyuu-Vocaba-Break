@@ -2333,8 +2333,7 @@ class VobacaApp {
 
       const overlay = document.getElementById('court-overlay');
       const overlayActive = overlay && !overlay.classList.contains('hidden') && !this.courtPeeked;
-      const directBanner = document.getElementById('direct-pick-banner');
-      const directActive = directBanner && !directBanner.classList.contains('hidden');
+      const directActive = Boolean(this.getDirectPickMode(this.state?.pendingPrompt));
 
       if (directActive) {
         if (e.key === '1') {
@@ -2665,41 +2664,45 @@ class VobacaApp {
   }
 
   hideDirectPickBanner() {
-    document.getElementById('direct-pick-banner')?.classList.add('hidden');
+    // Direct-pick controls now live inside the bottom bar (#auto-action-controls) — no extra banner pushes the court!
   }
 
   updateDirectPickBanner(prompt, mode) {
-    const banner = document.getElementById('direct-pick-banner');
-    const tagEl = document.getElementById('direct-pick-tag');
-    const textEl = document.getElementById('direct-pick-text');
-    const countEl = document.getElementById('direct-pick-count');
-    const skipBtn = document.getElementById('btn-direct-pick-skip');
-    const confirmBtn = document.getElementById('btn-direct-pick-confirm');
-    if (!banner || !prompt) return;
+    const controlsEl = document.getElementById('auto-action-controls');
+    if (!controlsEl || !prompt) return;
 
     const min = prompt.min || 0;
     const max = prompt.max || 1;
     const n = this.directPickSelected.size;
     const isInstantCourtPick = mode === 'court' && min === 1 && max === 1;
 
-    if (tagEl) tagEl.textContent = mode === 'court' ? 'CHỌN NHÂN VẬT TRÊN SÂN' : 'CHỌN BÀI TRÊN TAY';
-    if (textEl) {
-      const cleanTxt = String(prompt.text || (mode === 'court' ? 'Click trực tiếp vào nhân vật trên sân.' : 'Click trực tiếp vào lá bài trên tay.')).replace(/\n+/g, ' ');
-      textEl.textContent = prompt.cardName ? `${prompt.cardName}: ${cleanTxt}` : cleanTxt;
+    controlsEl.innerHTML = '';
+    if (isInstantCourtPick) return;
+
+    if (min === 0) {
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.id = 'btn-direct-pick-skip';
+      skipBtn.className = 'btn btn-ghost btn-sm';
+      skipBtn.innerHTML = 'KHÔNG CHỌN <span class="hotkey-pill">2</span>';
+      skipBtn.addEventListener('click', () => {
+        this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [] });
+      });
+      controlsEl.appendChild(skipBtn);
     }
-    if (countEl) {
-      countEl.textContent = `${n} / ${max}`;
-      countEl.classList.toggle('hidden', isInstantCourtPick);
-    }
-    if (skipBtn) {
-      skipBtn.classList.toggle('hidden', min > 0);
-    }
-    if (confirmBtn) {
-      confirmBtn.classList.toggle('hidden', isInstantCourtPick);
-      confirmBtn.disabled = n < min || n > max;
-      confirmBtn.innerHTML = `<span>XÁC NHẬN (${n}/${max}) <em class="tactical-hotkey">1</em></span>`;
-    }
-    banner.classList.remove('hidden');
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.id = 'btn-direct-pick-confirm';
+    confirmBtn.className = 'btn btn-primary btn-sm';
+    confirmBtn.disabled = n < min || n > max;
+    confirmBtn.innerHTML = `XÁC NHẬN (${n}/${max}) <span class="hotkey-pill">1</span>`;
+    confirmBtn.addEventListener('click', () => {
+      const ids = [...this.directPickSelected];
+      if (ids.length < min || ids.length > max) return;
+      this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: ids });
+    });
+    controlsEl.appendChild(confirmBtn);
   }
 
   // =========================================================================
@@ -2836,10 +2839,6 @@ class VobacaApp {
     const attachDirectCourtClick = (cardEl, card) => {
       if (directMode !== 'court' || !directEligibleSet.has(card.uniqueId)) return false;
       cardEl.classList.add('direct-court-target');
-      const badge = document.createElement('span');
-      badge.className = 'direct-pick-badge';
-      badge.textContent = 'CHỌN';
-      cardEl.appendChild(badge);
       cardEl.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.skillBannerHoldUntil > Date.now() || this.coinFlipHoldUntil > Date.now()) return;
@@ -2875,10 +2874,6 @@ class VobacaApp {
           if (ok) {
             cardEl.classList.add('direct-pick-eligible');
             cardEl.classList.toggle('direct-pick-selected', this.directPickSelected.has(c.uniqueId));
-            const badge = document.createElement('span');
-            badge.className = 'direct-pick-badge';
-            badge.textContent = 'CHỌN';
-            cardEl.appendChild(badge);
             cardEl.title = 'Click trực tiếp để chọn / bỏ chọn lá này';
             cardEl.addEventListener('click', (e) => {
               e.stopPropagation();
@@ -6242,17 +6237,17 @@ class VobacaApp {
     const safe = this.escapeHtml(String(text || '').replace(/[\u2013\u2014\u2212]/g, '-'));
     const tokenRe = new RegExp(
       [
-        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ|Đập hàng sau|Chuyền đẹp A|Đánh chạm tay chắn|Tấn công đồng loạt(?:\\s*(?:&lt;[^&]+&gt;|<[^>]+>))?|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn)(?:\\s*\\([^)]+\\))?\\])',
-        '((?:bị\\s+)?[Vv]ô hiệu hóa(?:\\s+(?:kỹ năng|điểm))?|[Cc]ấm\\s+(?:Sự kiện|Đỡ|MB|S|thêm bài)[^.,!]*|không thể Chặn|không thể thêm bài[^.,!]*|bị\\s+-\\d+\\s+điểm|(?<!\\w)-\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công)|Chắn giữa\\s+-\\d+|Tối đa\\s+\\d+\\s+Chặn)',
-        '(\\+\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công))',
+        '(\\[(?:Chặn đứng|Chạm tay chặn|Chạm nhẹ|Đập hàng sau|Chuyền đẹp A|Đánh chạm tay chắn|Tấn công đồng loạt(?:\\s*(?:&lt;[^&]+&gt;|<[^>]+>))?|Bỏ nhỏ|Chuyền hai bỏ nhỏ|Đập chạm tay ra ngoài|Bước một chuẩn|Ra sân|Trên tay|Kích hoạt|1\\/Lượt)(?:\\s*\\([^)]+\\))?\\])',
+        '((?:bị\\s+)?[Vv]ô hiệu hóa(?:\\s+(?:kỹ năng|điểm)(?:\\s+[^.,!]+)?)?|[Cc]ấm\\s+(?:Sự kiện|Đỡ|MB|S|thêm bài)[^.,!]*|không thể Chặn|không thể thêm bài[^.,!]*|Chặn\\s*≤\\s*\\d+\\s*thất bại|Khu\\s+(?:Giao(?:\\s+bóng)?|Chặn(?:\\s+bóng)?|Đỡ(?:\\s+bóng)?|Chuyền(?:\\s+bóng)?|Đập(?:\\s+bóng)?|SERVE|BLOCK|RECEIVE|SET|ATTACK)\\s*-\\d+|bị\\s+-\\d+\\s+điểm|(?<!\\w)-\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công)|Chắn giữa\\s+-\\d+|Tối đa\\s+\\d+\\s+Chặn|[Đđ]ặt điểm\\s+(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công|SERVE|BLOCK|RECEIVE|TOSS|ATTACK)\\s+của)',
+        '(\\+\\d+\\s*(?:điểm\\s+)?(?:Giao|Chặn|Đỡ|Chuyền|Đập|Công|SERVE|BLOCK|RECEIVE|TOSS|ATTACK)|Khôi phục điểm\\s+[^.,!]+|không thể bị giảm)',
         '((?:\\u201c[^\\u201d]+\\u201d|&quot;[^&]+&quot;))',
         '(\\d+\\s+(?:lá\\s+)?Ý chí)',
-        '(\\[(?:Pha\\s+)?Giao(?:\\s+bóng)?\\])',
-        '(\\[(?:Pha\\s+)?Chặn(?:\\s+bóng)?\\])',
-        '(\\[(?:Pha\\s+)?Đỡ(?:\\s+bóng)?\\])',
-        '(\\[(?:Pha\\s+)?Chuyền(?:\\s+bóng|\\/Đập)?\\])',
-        '(\\[(?:Pha\\s+)?Đập(?:\\s+bóng)?\\])',
-        '(\\[(?:Pha\\s+)?Rút bài\\])',
+        '(\\[?(?:Pha|Khu)\\s+Giao(?:\\s+bóng)?\\]?)',
+        '(\\[?(?:Pha|Khu)\\s+Chặn(?:\\s+bóng)?\\]?)',
+        '(\\[?(?:Pha|Khu)\\s+Đỡ(?:\\s+bóng)?\\]?)',
+        '(\\[?(?:Pha|Khu)\\s+Chuyền(?:\\s+bóng|\\/Đập)?\\]?)',
+        '(\\[?(?:Pha|Khu)\\s+Đập(?:\\s+bóng)?\\]?)',
+        '(\\[?(?:Pha\\s+Rút bài|Khu\\s+Sự kiện|Khu\\s+bỏ bài|Rút bài)\\]?)',
       ].join('|'),
       'g',
     );

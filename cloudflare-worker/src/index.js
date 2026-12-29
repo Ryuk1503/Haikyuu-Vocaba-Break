@@ -261,7 +261,7 @@ export class GameRoomDO extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws, rawMessage) {
-    if (typeof rawMessage !== 'string' || rawMessage.length > 131072) return;
+    if (typeof rawMessage !== 'string' || rawMessage.length > 524288) return;
     let msg;
     try { msg = JSON.parse(rawMessage); } catch { return; }
     const meta = ws.deserializeAttachment() || {};

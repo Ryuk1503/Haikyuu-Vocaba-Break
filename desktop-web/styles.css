@@ -1594,25 +1594,178 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .opp-hand-cards .card:hover { transform: translateY(-2px); }
 
 .modifiers-bar {
+    height: 62px;
     background: var(--bg-surface);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 2px;
-    padding: 7px 10px;
+    padding: 6px 9px;
     flex-shrink: 0;
+    overflow-y: auto;
+    display: flex;
+    align-items: flex-start;
 }
-.modifier-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.modifiers-bar.is-empty {
+    align-items: center;
+    justify-content: center;
+}
+.modifiers-empty {
+    font-size: 0.7rem;
+    font-style: italic;
+    color: #5C6475;
+    user-select: none;
+}
+.modifier-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 5px;
+    width: 100%;
+}
+.modifiers-bar.is-empty .modifier-chips {
+    justify-content: center;
+    align-content: center;
+}
 .modifier-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.68rem;
     font-weight: 700;
-    padding: 2px 8px;
-    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
-    background: var(--orange-soft);
-    color: var(--orange-hover);
+    line-height: 1.25;
+    padding: 2px 7px 2px 5px;
+    border-radius: 3px;
+    background: rgba(12, 14, 20, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #E2E8F0;
+    cursor: help;
+    user-select: none;
+    transition: opacity 0.14s ease, filter 0.12s ease, transform 0.12s ease;
 }
-.modifier-chip.is-offense { background: rgba(255, 106, 0, 0.22); color: #ffb36b; }
-.modifier-chip.is-defense { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
-.modifier-chip.is-protect { background: rgba(250, 204, 21, 0.2); color: #fde047; }
-.modifier-chip.is-debuff { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+.modifier-chip:hover {
+    filter: brightness(1.18);
+    transform: translateY(-1px);
+}
+.modifier-chip.is-pending {
+    opacity: 0.52;
+}
+.modifier-chip.is-pending:hover {
+    opacity: 0.96;
+}
+.modifier-chip .mc-arrow {
+    font-size: 0.62rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.modifier-chip .mc-arrow.is-up { color: #FF4D4D; }
+.modifier-chip .mc-arrow.is-down { color: #22C55E; }
+
+/* Exact card-text badge palette */
+.modifier-chip.tone-kw {
+    color: #D9F99D;
+    background: rgba(163, 230, 53, 0.14);
+    border-color: rgba(163, 230, 53, 0.5);
+}
+.modifier-chip.tone-serve {
+    color: #FACC15;
+    background: rgba(250, 204, 21, 0.10);
+    border-color: rgba(250, 204, 21, 0.42);
+}
+.modifier-chip.tone-block {
+    color: #C084FC;
+    background: rgba(192, 132, 252, 0.11);
+    border-color: rgba(192, 132, 252, 0.44);
+}
+.modifier-chip.tone-receive {
+    color: #4F8BFF;
+    background: rgba(79, 139, 255, 0.12);
+    border-color: rgba(79, 139, 255, 0.46);
+}
+.modifier-chip.tone-set {
+    color: #22C55E;
+    background: rgba(34, 197, 94, 0.11);
+    border-color: rgba(34, 197, 94, 0.44);
+}
+.modifier-chip.tone-attack {
+    color: #FF4D4D;
+    background: rgba(255, 77, 77, 0.12);
+    border-color: rgba(255, 77, 77, 0.46);
+}
+.modifier-chip.tone-draw {
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.10);
+    border-color: rgba(0, 229, 255, 0.42);
+}
+.modifier-chip.tone-drop {
+    color: #F472B6;
+    background: rgba(244, 114, 182, 0.11);
+    border-color: rgba(244, 114, 182, 0.44);
+}
+.modifier-chip.tone-guts {
+    color: #FB923C;
+    background: rgba(251, 146, 60, 0.12);
+    border-color: rgba(251, 146, 60, 0.46);
+}
+
+/* Instant floating tooltip when hovering modifier badges */
+.modifier-hover-tooltip {
+    position: fixed;
+    z-index: 9999;
+    max-width: 280px;
+    padding: 9px 12px;
+    background: #0D0F14;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 2px solid var(--orange);
+    border-radius: 2px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.modifier-hover-tooltip.hidden { display: none !important; }
+.modifier-hover-tooltip.tone-kw { border-top-color: #BEF264; }
+.modifier-hover-tooltip.tone-serve { border-top-color: #FACC15; }
+.modifier-hover-tooltip.tone-block { border-top-color: #C084FC; }
+.modifier-hover-tooltip.tone-receive { border-top-color: #4F8BFF; }
+.modifier-hover-tooltip.tone-set { border-top-color: #22C55E; }
+.modifier-hover-tooltip.tone-attack { border-top-color: #FF4D4D; }
+.modifier-hover-tooltip.tone-draw { border-top-color: #00E5FF; }
+.modifier-hover-tooltip.tone-drop { border-top-color: #F472B6; }
+.modifier-hover-tooltip.tone-guts { border-top-color: #FB923C; }
+.modifier-hover-tooltip .mht-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+    text-transform: uppercase;
+}
+.modifier-hover-tooltip .mht-tag .mc-arrow.is-up { color: #FF4D4D; }
+.modifier-hover-tooltip .mht-tag .mc-arrow.is-down { color: #22C55E; }
+.modifier-hover-tooltip .mht-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #F8FAFC;
+    line-height: 1.25;
+}
+.modifier-hover-tooltip .mht-desc {
+    font-size: 0.74rem;
+    line-height: 1.42;
+    color: #CBD5E1;
+}
+.modifier-hover-tooltip .mht-source {
+    margin-top: 2px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.7rem;
+    color: #94A3B8;
+}
+.modifier-hover-tooltip .mht-source strong {
+    color: #F8FAFC;
+}
 
 /* Match Log & Chat on Left */
 .log-chat-panel {

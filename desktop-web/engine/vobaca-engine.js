@@ -1814,7 +1814,6 @@ export class VobacaEngine {
         }
       }
       if (state.matchStats?.[player] && moved.length > 0) state.matchStats[player].gutsPaidCount += 1;
-      this.log(state, `${state.playerNames[player]} trả ${selectedIds.length} Ý chí.`);
     } else if (cost.type === 'pay_guts_each_areas') {
       const areas = cost.areas || [];
       for (const id of selectedIds) {
@@ -1829,7 +1828,6 @@ export class VobacaEngine {
         }
       }
       if (state.matchStats?.[player] && moved.length > 0) state.matchStats[player].gutsPaidCount += 1;
-      this.log(state, `${state.playerNames[player]} trả ${moved.length} Ý chí từ các khu vực.`);
     } else if (cost.type === 'drop_own_event') {
       for (const id of selectedIds) {
         const idx = state.events[player].findIndex((c) => c.uniqueId === id);
@@ -2360,7 +2358,7 @@ export class VobacaEngine {
         }
         case 'add_turn_aura': {
           if (!Array.isArray(state.rally.turnAuras)) state.rally.turnAuras = [];
-          state.rally.turnAuras.push({ ...eff });
+          state.rally.turnAuras.push({ ...eff, sourceName: this.getDisplayName(card) });
           break;
         }
         case 'mill_top_if_match': {
@@ -2728,9 +2726,10 @@ export class VobacaEngine {
           break;
         }
         case 'apply_opp_debuffs': {
+          const srcName = this.getDisplayName(card);
           for (const d of eff.debuffs) {
-            state.pendingDebuffs[opp].push(d);
-            this.log(state, `“${this.getDisplayName(card)}” áp hiệu ứng lượt sau: ${d.label}.`);
+            state.pendingDebuffs[opp].push({ ...d, sourceName: srcName, fromPlayer: player });
+            this.log(state, `“${srcName}” áp hiệu ứng lượt sau: ${d.label}.`);
           }
           break;
         }
@@ -2759,7 +2758,13 @@ export class VobacaEngine {
             this.log(state, `“${srcName}” kích hoạt [Chuyền hai bỏ nhỏ (${eff.value})]!`);
           } else if (kw === 'block_out') {
             state.rally.blockOutValue = eff.value;
-            state.pendingDebuffs[opp].push({ type: 'block_out', amount: eff.value, label: `[Đập chạm tay ra ngoài (${eff.value})]` });
+            state.pendingDebuffs[opp].push({
+              type: 'block_out',
+              amount: eff.value,
+              label: `[Đập chạm tay ra ngoài (${eff.value})]`,
+              sourceName: srcName,
+              fromPlayer: player,
+            });
             this.log(state, `“${srcName}” kích hoạt [Đập chạm tay ra ngoài (${eff.value})]!`);
           } else if (kw === 'a_pass') {
             state.rally.bonusOffense += eff.value;

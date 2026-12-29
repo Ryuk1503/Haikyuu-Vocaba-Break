@@ -1684,6 +1684,7 @@ class VobacaApp {
     this.clearBotTimer();
     this.cancelPointerDrag();
     this.clearVfxStage(true);
+    this.hideModifierTooltip();
     this.sfx.stopMatchAmbience();
     if (this.playMode === 'online') this.leaveOnlineRoom();
     this.hideCourtOverlay();
@@ -3049,33 +3050,307 @@ class VobacaApp {
     setSideStat(1, p1Actual);
     setSideStat(2, p2Actual);
 
-    // 2) Active Modifiers / Keywords on Left (hidden when empty)
+    // 2) Active & Next-Turn Modifiers / Keywords on Left (hidden when empty) with instant hover tooltip
     const modSec = document.getElementById('active-modifiers-section');
     const modBox = document.getElementById('active-modifiers-list');
+    const zoneVi = (z) => ({
+      serve: 'Khu Giao bóng',
+      block: 'Khu Chặn bóng',
+      receive: 'Khu Đỡ bóng',
+      set: 'Khu Chuyền bóng',
+      attack: 'Khu Đập bóng',
+      any: 'bất kỳ khu vực nào',
+    }[z] || `Khu ${String(z || '').toUpperCase()}`);
+    const statVi = (st) => ({
+      serve: 'Giao',
+      block: 'Chặn',
+      receive: 'Đỡ',
+      toss: 'Chuyền',
+      set: 'Chuyền',
+      attack: 'Đập',
+    }[st] || String(st || '').toUpperCase());
+    const phaseVi = (ph) => ({
+      serve: 'Giao bóng',
+      block: 'Chặn bóng',
+      draw: 'Rút bài',
+      receive: 'Đỡ bóng',
+      set: 'Chuyền bóng',
+      attack: 'Đập bóng',
+    }[ph] || String(ph || ''));
+
+    const describeDebuff = (d, targetLabel, isNextTurn) => {
+      const when = isNextTurn ? 'Ở lượt tiếp theo' : 'Trong lượt này';
+      switch (d.type) {
+        case 'zone_enter_debuff': {
+          const who = `${d.pos ? `nhân vật ${d.pos}` : 'nhân vật'}${d.centerOnly ? ' (Chắn giữa)' : ''}${d.fromHandOnly ? ' từ trên tay' : ''}`;
+          const cond = d.minOrigStat ? ` (chỉ số gốc ≥ ${d.minOrigStat})` : '';
+          return `${when}, ${who} của ${targetLabel} vào ${zoneVi(d.zone)}${cond} bị -${d.amount} điểm ${statVi(d.stat)}.`;
+        }
+        case 'zone_enter_set_stat': {
+          const who = `${d.pos ? `nhân vật ${d.pos}` : 'nhân vật'}${d.fromHandOnly ? ' từ trên tay' : ''}`;
+          return `${when}, ${who} của ${targetLabel} vào ${zoneVi(d.zone)} bị đặt điểm ${statVi(d.stat)} thành ${d.value}.`;
+        }
+        case 'block_out':
+          return `${when}, tổng điểm Chặn của ${targetLabel} bị giảm ${d.amount} trước cú Đập này.`;
+        case 'nullify_stuffed':
+          return `${when}, kỹ năng [Chặn đứng] của ${targetLabel} bị vô hiệu hóa.`;
+        case 'nullify_deflection':
+          return `${when}, kỹ năng [Chạm tay chặn] của ${targetLabel} bị vô hiệu hóa.`;
+        case 'nullify_center_blocker':
+          return `${when}, điểm Chặn của nhân vật Chắn giữa bên ${targetLabel} bị tính bằng 0.`;
+        case 'silence_center_blocker':
+          return `${when}, kỹ năng của nhân vật Chắn giữa bên ${targetLabel} bị vô hiệu hóa.`;
+        case 'silence_zones':
+          return `${when}, kỹ năng của nhân vật bên ${targetLabel} ra ${(d.zones || []).map(zoneVi).join(' & ')} bị vô hiệu hóa.`;
+        case 'silence_hand_traps':
+          return `${when}, kỹ năng [Trên tay] của ${targetLabel} trong Pha ${phaseVi(d.phase)} bị vô hiệu hóa.`;
+        case 'max_blockers':
+          return `${when}, ${targetLabel} chỉ được đặt tối đa ${d.max} nhân vật vào Khu Chặn bóng.`;
+        case 'min_block_defense':
+          return `${when}, nếu tổng điểm Chặn của ${targetLabel} ≤ ${(d.value || 7) - 1} thì Chặn thất bại.`;
+        case 'ban_orig_receive_ge':
+        case 'ban_receive_orig_ge':
+          return `${when}, ${targetLabel} không được đặt nhân vật có điểm Đỡ gốc ≥ ${d.value || d.minOrigReceive} vào Khu Đỡ bóng.`;
+        case 'ban_pos_zone':
+          return `${when}, ${targetLabel} không được đặt nhân vật vị trí ${d.pos} vào ${zoneVi(d.zone)}.`;
+        case 'ban_event_phase':
+          return `${when}, ${targetLabel} không được dùng thẻ Sự kiện trong Pha ${phaseVi(d.phase)}.`;
+        case 'no_draw_phase_add':
+          return `${when}, ${targetLabel} không thể thêm bài lên tay trong Pha Rút bài.`;
+        case 'mill_on_non_draw_add':
+          return `${when}, mỗi khi ${targetLabel} thêm bài lên tay ngoài Pha Rút bài phải bỏ lá trên cùng Bộ bài.`;
+        case 'draw_on_non_draw_add':
+          return `${when}, mỗi khi ${targetLabel} thêm bài lên tay ngoài Pha Rút bài, đối thủ được rút thêm bài.`;
+        case 'discard_on_non_draw_add':
+          return `${when}, mỗi khi ${targetLabel} thêm bài lên tay ngoài Pha Rút bài phải bỏ bài trên tay.`;
+        case 'draw_on_opp_block_orig_ge':
+          return `${when}, khi ${targetLabel} đặt nhân vật Chặn gốc ≥ ${d.minOrigBlock || 3} vào Khu Chặn bóng, đối thủ rút 1 lá.`;
+        case 'on_opp_lost_recover':
+          return `${when}, nếu ${targetLabel} thua set, đối thủ được kích hoạt hiệu ứng thu hồi bài từ Khu bỏ bài.`;
+        default:
+          return `${when}, ${targetLabel} chịu hiệu ứng: ${d.label}.`;
+      }
+    };
+
+    const zoneToTone = (z) => ({
+      serve: 'tone-serve',
+      block: 'tone-block',
+      receive: 'tone-receive',
+      set: 'tone-set',
+      toss: 'tone-set',
+      attack: 'tone-attack',
+      draw: 'tone-draw',
+      drop: 'tone-drop',
+    }[z] || 'tone-kw');
+
+    const debuffTone = (d) => {
+      if (!d) return 'tone-kw';
+      if (d.type === 'block_out' || d.type === 'nullify_stuffed' || d.type === 'nullify_deflection') return 'tone-kw';
+      if (d.type === 'zone_enter_debuff' || d.type === 'zone_enter_set_stat') return zoneToTone(d.stat || d.zone);
+      if (d.type === 'ban_pos_zone') return zoneToTone(d.zone);
+      if (d.type === 'ban_event_phase' || d.type === 'silence_hand_traps') return zoneToTone(d.phase || 'draw');
+      if (d.type === 'silence_zones') return zoneToTone((d.zones || [])[0] || 'receive');
+      if (d.type === 'max_blockers' || d.type === 'min_block_defense' || d.type === 'nullify_center_blocker' || d.type === 'silence_center_blocker' || d.type === 'draw_on_opp_block_orig_ge') return 'tone-block';
+      if (d.type === 'ban_orig_receive_ge' || d.type === 'ban_receive_orig_ge') return 'tone-receive';
+      if (d.type === 'no_draw_phase_add' || d.type === 'mill_on_non_draw_add' || d.type === 'draw_on_non_draw_add' || d.type === 'discard_on_non_draw_add') return 'tone-draw';
+      if (d.type === 'on_opp_lost_recover') return 'tone-drop';
+      return 'tone-kw';
+    };
+
     const chips = [];
-    const pushChip = (label, cls = '') => chips.push({ label, cls });
-    if (s.rally?.stuffedValue) pushChip(`Chặn đứng (${s.rally.stuffedValue})`, 'is-defense');
-    if (s.rally?.deflectionTotal) pushChip(`Chạm tay chặn (-${s.rally.deflectionTotal})`, 'is-defense');
-    if (s.rally?.feintValue !== null && s.rally?.feintValue !== undefined) pushChip(`Bỏ nhỏ (${s.rally.feintValue}) - Không thể Chặn`, 'is-offense');
-    if (s.rally?.setterDumpValue !== null && s.rally?.setterDumpValue !== undefined) pushChip(`Chuyền hai bỏ nhỏ (${s.rally.setterDumpValue})`, 'is-offense');
-    if (s.rally?.blockOutValue > 0) pushChip(`Đập chạm tay ra ngoài (-${s.rally.blockOutValue} Chặn)`, 'is-offense');
-    if (s.rally?.offenseProtected) pushChip('Bảo vệ điểm Công (Không thể giảm)', 'is-protect');
-    if (s.rally?.bonusOffense > 0) pushChip(`Bước một chuẩn (+${s.rally.bonusOffense} Công)`, 'is-offense');
+    // targetIsMe: true -> green ▼ (you / bottom court), false -> red ▲ (opponent / top court)
+    const pushChip = (label, tone = 'tone-kw', { targetIsMe = true, isPending = false, tip = {} } = {}) => {
+      chips.push({ label, tone, targetIsMe, isPending, tip });
+    };
+    const turnOwnerIsMe = p === p1Actual;
+    const turnOwnerTag = turnOwnerIsMe ? 'BẠN' : 'ĐỐI THỦ';
+
+    if (s.rally?.stuffedValue) {
+      pushChip(`[Chặn đứng (${s.rally.stuffedValue})]`, 'tone-kw', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: `Chặn đứng (${s.rally.stuffedValue})`,
+          desc: `Khi Chặn bóng thành công trong lượt này, điểm bật lại sang đối thủ sẽ là ${s.rally.stuffedValue} thay vì 0.`,
+        },
+      });
+    }
+    if (s.rally?.deflectionTotal) {
+      pushChip(`[Chạm tay chặn (${s.rally.deflectionTotal})]`, 'tone-kw', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: `Chạm tay chặn (-${s.rally.deflectionTotal})`,
+          desc: `Nếu Chặn chưa đủ điểm, có thể xác nhận Chạm tay chặn để giảm ${s.rally.deflectionTotal} điểm Công của đối thủ rồi chuyển sang Pha Rút & Đỡ bóng.`,
+        },
+      });
+    }
+    if (s.rally?.feintValue !== null && s.rally?.feintValue !== undefined) {
+      pushChip(`[Bỏ nhỏ (${s.rally.feintValue})]`, 'tone-kw', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: `Bỏ nhỏ (${s.rally.feintValue})`,
+          desc: `Điểm Tấn công cố định là ${s.rally.feintValue}. Ở lượt tiếp theo đối thủ không thể Chặn, buộc phải chuyển thẳng sang Đỡ bóng.`,
+        },
+      });
+    }
+    if (s.rally?.setterDumpValue !== null && s.rally?.setterDumpValue !== undefined) {
+      pushChip(`[Chuyền hai bỏ nhỏ (${s.rally.setterDumpValue})]`, 'tone-kw', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: `Chuyền hai bỏ nhỏ (${s.rally.setterDumpValue})`,
+          desc: `Kết thúc ngay Pha Chuyền bóng và tấn công đối thủ bằng ${s.rally.setterDumpValue} điểm Công (bỏ qua Pha Đập bóng).`,
+        },
+      });
+    }
+    if (s.rally?.offenseProtected) {
+      pushChip('Bảo vệ điểm Công', 'tone-attack', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: 'Bảo vệ điểm Công',
+          desc: 'Điểm Tấn công trong pha này không thể bị giảm bởi Chạm tay chặn hay kỹ năng của đối thủ.',
+        },
+      });
+    }
+    if (s.rally?.bonusOffense > 0) {
+      pushChip(`[Bước một chuẩn (${s.rally.bonusOffense})]`, 'tone-kw', {
+        targetIsMe: turnOwnerIsMe,
+        tip: {
+          tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+          title: `Bước một chuẩn (+${s.rally.bonusOffense})`,
+          desc: `Tăng thêm +${s.rally.bonusOffense} vào tổng điểm Tấn công trong lượt này.`,
+        },
+      });
+    }
     if (s.incoming && s.incoming.fromPlayer !== p) {
-      if (s.incoming.feint) pushChip(`Bỏ nhỏ (${s.incoming.power}đ - Không thể Chặn)`, 'is-debuff');
-      if (s.incoming.noReduce) pushChip('Điểm Công đối thủ không thể bị giảm', 'is-protect');
-      if (s.incoming.blockOut > 0) pushChip(`Đập chạm tay ra ngoài (-${s.incoming.blockOut} Chặn)`, 'is-debuff');
+      if (s.incoming.feint) {
+        pushChip(`[Bỏ nhỏ (${s.incoming.power})]`, 'tone-kw', {
+          targetIsMe: turnOwnerIsMe,
+          tip: {
+            tag: `ĐANG HIỆU LỰC - ${turnOwnerTag}`,
+            title: `Bỏ nhỏ (${s.incoming.power}đ - Không thể Chặn)`,
+            desc: `Cú đánh này là Bỏ nhỏ với ${s.incoming.power} điểm Công, không thể Chặn bóng.`,
+          },
+        });
+      }
+      if (s.incoming.noReduce) {
+        const atkIsMe = s.incoming.fromPlayer === p1Actual;
+        pushChip('Bảo vệ điểm Công', 'tone-attack', {
+          targetIsMe: atkIsMe,
+          tip: {
+            tag: `ĐANG HIỆU LỰC - ${atkIsMe ? 'BẠN' : 'ĐỐI THỦ'}`,
+            title: 'Bảo vệ điểm Công',
+            desc: 'Điểm Tấn công trong pha này không thể bị giảm bởi kỹ năng hay Chạm tay chặn.',
+          },
+        });
+      }
     }
     for (const aura of s.rally?.turnAuras || []) {
-      if (aura.byBackAttackOnly) pushChip(`Đập hàng sau +${aura.amount || 1} Đập`, 'is-offense');
-      else if (aura.chooseParam) pushChip(`${aura.school || ''} ra sân: Chọn +${aura.amount || 1}`.trim(), 'is-offense');
-      else if (aura.cardName && aura.amount) pushChip(`${aura.cardName} +${aura.amount}`, 'is-offense');
-      else if (aura.zone && aura.amount) pushChip(`Khu ${aura.zone.toUpperCase()} +${aura.amount}`, 'is-defense');
+      const src = aura.sourceName || '';
+      if (aura.byBackAttackOnly) {
+        pushChip(`[Đập hàng sau] +${aura.amount || 1}`, 'tone-kw', {
+          targetIsMe: turnOwnerIsMe,
+          tip: {
+            tag: `HIỆU ỨNG LƯỢT NAY - ${turnOwnerTag}`,
+            title: `Đập hàng sau +${aura.amount || 1} Đập`,
+            desc: `Nhân vật nhảy vào Khu Đập bóng nhờ [Đập hàng sau] trong lượt này nhận +${aura.amount || 1} điểm Đập.`,
+            source: src,
+          },
+        });
+      } else if (aura.chooseParam) {
+        const lbl = `${aura.school || 'Nhân vật'}: Chọn +${aura.amount || 1}`;
+        pushChip(lbl, 'tone-guts', {
+          targetIsMe: turnOwnerIsMe,
+          tip: {
+            tag: `HIỆU ỨNG LƯỢT NAY - ${turnOwnerTag}`,
+            title: lbl,
+            desc: `Khi nhân vật ${aura.school || ''} ra sân trong lượt này, chọn 1 chỉ số để nhận +${aura.amount || 1}.`,
+            source: src,
+          },
+        });
+      } else if (aura.cardName && aura.amount) {
+        const stTxt = aura.stat ? ` ${statVi(aura.stat)}` : '';
+        pushChip(`${aura.cardName} +${aura.amount}${stTxt}`, zoneToTone(aura.stat), {
+          targetIsMe: turnOwnerIsMe,
+          tip: {
+            tag: `HIỆU ỨNG LƯỢT NAY - ${turnOwnerTag}`,
+            title: `${aura.cardName} +${aura.amount}${stTxt}`,
+            desc: `Nhân vật tên “${aura.cardName}” ra sân trong lượt này nhận +${aura.amount}${stTxt}.`,
+            source: src,
+          },
+        });
+      } else if (aura.zone && aura.amount) {
+        const stTxt = aura.stat ? ` điểm ${statVi(aura.stat)}` : '';
+        pushChip(`${zoneVi(aura.zone)} +${aura.amount}`, zoneToTone(aura.stat || aura.zone), {
+          targetIsMe: turnOwnerIsMe,
+          tip: {
+            tag: `HIỆU ỨNG LƯỢT NAY - ${turnOwnerTag}`,
+            title: `${zoneVi(aura.zone)} +${aura.amount}${stTxt}`,
+            desc: `Nhân vật đặt vào ${zoneVi(aura.zone)} trong lượt này nhận +${aura.amount}${stTxt}.`,
+            source: src,
+          },
+        });
+      }
     }
-    for (const d of s.activeDebuffs?.[p] || []) pushChip(d.label, 'is-debuff');
-    if (modSec) modSec.classList.toggle('hidden', chips.length === 0);
+
+    // Active debuffs (currently affecting YOU or OPPONENT right now)
+    for (const [targetP, isMe] of [[p1Actual, true], [p2Actual, false]]) {
+      const targetName = isMe ? 'bạn' : (this.playerNames[targetP] || 'đối thủ');
+      const shortTag = isMe ? 'BẠN' : 'ĐỐI THỦ';
+      for (const d of s.activeDebuffs?.[targetP] || []) {
+        pushChip(d.label, debuffTone(d), {
+          targetIsMe: isMe,
+          isPending: false,
+          tip: {
+            tag: `ĐANG HIỆU LỰC - ${shortTag}`,
+            title: d.label,
+            desc: describeDebuff(d, targetName, false),
+            source: d.sourceName || '',
+          },
+        });
+      }
+    }
+
+    // Next-turn pending debuffs (same card-text color, subtly dimmed — hover for details)
+    for (const [targetP, isMe] of [[p1Actual, true], [p2Actual, false]]) {
+      const targetName = isMe ? 'bạn' : (this.playerNames[targetP] || 'đối thủ');
+      const shortTag = isMe ? 'BẠN' : 'ĐỐI THỦ';
+      for (const d of s.pendingDebuffs?.[targetP] || []) {
+        pushChip(d.label, debuffTone(d), {
+          targetIsMe: isMe,
+          isPending: true,
+          tip: {
+            tag: `HIỆU ỨNG LƯỢT SAU - ${shortTag}`,
+            title: d.label,
+            desc: describeDebuff(d, targetName, true),
+            source: d.sourceName || '',
+          },
+        });
+      }
+    }
+
+    if (modSec) modSec.classList.toggle('is-empty', chips.length === 0);
     if (modBox) {
-      modBox.innerHTML = chips.map((c) => `<span class="modifier-chip${c.cls ? ' ' + c.cls : ''}">${this.escapeHtml(c.label)}</span>`).join('');
+      this.hideModifierTooltip();
+      modBox.innerHTML = '';
+      if (chips.length === 0) {
+        modBox.innerHTML = '<span class="modifiers-empty">Không có hiệu ứng</span>';
+      } else {
+        for (const c of chips) {
+          const span = document.createElement('span');
+          span.className = `modifier-chip ${c.tone}${c.isPending ? ' is-pending' : ''}`;
+          const arrowHtml = c.targetIsMe
+            ? '<span class="mc-arrow is-down" aria-hidden="true">▼</span>'
+            : '<span class="mc-arrow is-up" aria-hidden="true">▲</span>';
+          span.innerHTML = `${arrowHtml}<span>${this.escapeHtml(c.label)}</span>`;
+          span.addEventListener('mouseenter', () => this.showModifierTooltip(span, c));
+          span.addEventListener('mouseleave', () => this.hideModifierTooltip());
+          modBox.appendChild(span);
+        }
+      }
     }
 
     // 3) Bottom Prompt & Action Bar ("Prompt ở cuối") + Centered Court Tactical Overlay
@@ -6232,6 +6507,41 @@ class VobacaApp {
   }
 
   hideContextMenus() {}
+
+  showModifierTooltip(anchorEl, chip) {
+    let tipEl = document.getElementById('modifier-hover-tooltip');
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.id = 'modifier-hover-tooltip';
+      tipEl.className = 'modifier-hover-tooltip hidden';
+      document.body.appendChild(tipEl);
+    }
+    const tip = chip.tip || {};
+    const arrowHtml = chip.targetIsMe
+      ? '<span class="mc-arrow is-down" aria-hidden="true">▼</span>'
+      : '<span class="mc-arrow is-up" aria-hidden="true">▲</span>';
+    tipEl.className = `modifier-hover-tooltip${chip.tone ? ' ' + chip.tone : ''}`;
+    tipEl.innerHTML = `
+      ${tip.tag ? `<div class="mht-tag">${arrowHtml}<span>${this.escapeHtml(tip.tag)}</span></div>` : ''}
+      <div class="mht-title">${this.escapeHtml(tip.title || chip.label)}</div>
+      ${tip.desc ? `<div class="mht-desc">${this.escapeHtml(tip.desc)}</div>` : ''}
+      ${tip.source ? `<div class="mht-source">Nguồn: <strong>${this.escapeHtml(tip.source)}</strong></div>` : ''}
+    `;
+
+    const rect = anchorEl.getBoundingClientRect();
+    const tw = tipEl.offsetWidth || 260;
+    const th = tipEl.offsetHeight || 88;
+    let left = rect.left;
+    if (left + tw > window.innerWidth - 12) left = Math.max(12, window.innerWidth - tw - 12);
+    let top = rect.bottom + 8;
+    if (top + th > window.innerHeight - 12) top = Math.max(12, rect.top - th - 8);
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
+  }
+
+  hideModifierTooltip() {
+    document.getElementById('modifier-hover-tooltip')?.classList.add('hidden');
+  }
 
   formatLogHtml(text) {
     const safe = this.escapeHtml(String(text || '').replace(/[\u2013\u2014\u2212]/g, '-'));

@@ -150,9 +150,11 @@
                         <div class="opp-hand-cards" id="p2-hand" data-drop-type="hand" data-player="2"></div>
                     </div>
 
-                    <!-- Active Modifiers (Hidden when empty) -->
-                    <div class="modifiers-bar hidden" id="active-modifiers-section">
-                        <div class="modifier-chips" id="active-modifiers-list"></div>
+                    <!-- Active & Next-Turn Modifiers (Fixed FIT height - never shifts log panel) -->
+                    <div class="modifiers-bar" id="active-modifiers-section">
+                        <div class="modifier-chips" id="active-modifiers-list">
+                            <span class="modifiers-empty">Không có hiệu ứng</span>
+                        </div>
                     </div>
 
                     <!-- Match Log & Chat (Left-protruding Orange-Black Ribbon Header) -->

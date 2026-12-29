@@ -1369,7 +1369,7 @@ export class VobacaEngine {
       player,
       cardName: this.getDisplayName(card),
       cardArtwork: card.artwork,
-      text: def.vi || def.en,
+      text: def.vi || card.skillVi || def.en || card.skill || '',
       confirmLabel,
       skipLabel: 'Bỏ qua',
       onResolve: {
@@ -2159,7 +2159,9 @@ export class VobacaEngine {
             player,
             cardName: this.getDisplayName(card),
             cardArtwork: card.artwork,
-            text: '',
+            text: eligible.length > 0
+              ? 'Chọn tối đa 1 lá sáng viền để thêm lên tay; các lá còn lại đặt xuống đáy bộ bài.'
+              : 'Không có lá phù hợp trong các lá vừa xem - bấm ĐÓNG & TIẾP TỤC để đặt xuống đáy bộ bài.',
             sourceLabel: 'XEM BỘ BÀI',
             candidates: top,
             eligibleIds: eligible.map((c) => c.uniqueId),
@@ -2187,7 +2189,9 @@ export class VobacaEngine {
             player,
             cardName: this.getDisplayName(card),
             cardArtwork: card.artwork,
-            text: '',
+            text: eligible.length > 0
+              ? 'Chọn tối đa 1 nhân vật Tập huấn Miyagi (WS/MB/S/Li) để thêm lên tay.'
+              : 'Không có nhân vật Tập huấn Miyagi (WS/MB/S/Li) phù hợp - bấm ĐÓNG & TIẾP TỤC để đặt xuống đáy bộ bài.',
             sourceLabel: 'XEM 5 LÁ (TẬP HUẤN MIYAGI)',
             candidates: top,
             eligibleIds: eligible.map((c) => c.uniqueId),
@@ -2208,7 +2212,7 @@ export class VobacaEngine {
             player,
             cardName: this.getDisplayName(card),
             cardArtwork: card.artwork,
-            text: '',
+            text: 'Lá bài vừa lật từ đỉnh bộ bài - bấm ĐÓNG & TIẾP TỤC.',
             sourceLabel: 'LÁ VỪA LẬT',
             candidates: top,
             eligibleIds: [],

@@ -2675,10 +2675,9 @@ class VobacaApp {
     const min = prompt.min || 0;
     const max = prompt.max || 1;
     const n = this.directPickSelected.size;
-    const isInstantCourtPick = mode === 'court' && min === 1 && max === 1;
+    const isInstantSinglePick = max === 1;
 
     controlsEl.innerHTML = '';
-    if (isInstantCourtPick) return;
 
     if (min === 0) {
       const skipBtn = document.createElement('button');
@@ -2691,6 +2690,8 @@ class VobacaApp {
       });
       controlsEl.appendChild(skipBtn);
     }
+
+    if (isInstantSinglePick) return;
 
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
@@ -2844,7 +2845,7 @@ class VobacaApp {
         e.stopPropagation();
         if (this.skillBannerHoldUntil > Date.now() || this.coinFlipHoldUntil > Date.now()) return;
         this.playUiClick?.();
-        if ((activePrompt.min || 0) === 1 && (activePrompt.max || 1) === 1) {
+        if ((activePrompt.max || 1) === 1) {
           this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [card.uniqueId] });
           return;
         }
@@ -2875,16 +2876,19 @@ class VobacaApp {
           if (ok) {
             cardEl.classList.add('direct-pick-eligible');
             cardEl.classList.toggle('direct-pick-selected', this.directPickSelected.has(c.uniqueId));
-            cardEl.title = 'Click trực tiếp để chọn / bỏ chọn lá này';
+            cardEl.title = (activePrompt.max || 1) === 1
+              ? 'Click trực tiếp để chọn ngay lá này'
+              : 'Click trực tiếp để chọn / bỏ chọn lá này';
             cardEl.addEventListener('click', (e) => {
               e.stopPropagation();
               if (this.skillBannerHoldUntil > Date.now() || this.coinFlipHoldUntil > Date.now()) return;
               this.playUiClick?.();
+              if ((activePrompt.max || 1) === 1) {
+                this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [c.uniqueId] });
+                return;
+              }
               if (this.directPickSelected.has(c.uniqueId)) {
                 this.directPickSelected.delete(c.uniqueId);
-              } else if ((activePrompt.max || 1) === 1) {
-                this.directPickSelected.clear();
-                this.directPickSelected.add(c.uniqueId);
               } else if (this.directPickSelected.size < (activePrompt.max || 1)) {
                 this.directPickSelected.add(c.uniqueId);
               }
@@ -3732,6 +3736,8 @@ class VobacaApp {
     const footerEl = document.getElementById('court-dialog-footer');
 
     dialog.classList.remove('is-picker', 'is-stat-choice');
+    dialog.style.minWidth = '';
+    dialog.style.minHeight = '';
     footerEl.classList.add('hidden');
     footerEl.innerHTML = '';
 
@@ -3789,6 +3795,8 @@ class VobacaApp {
     const bodyEl = document.getElementById('court-dialog-body');
     const footerEl = document.getElementById('court-dialog-footer');
 
+    dialog.style.minWidth = '';
+    dialog.style.minHeight = '';
     bodyEl.innerHTML = '';
     footerEl.innerHTML = '';
 
@@ -3817,7 +3825,11 @@ class VobacaApp {
             : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> | <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
 
       let descEl = null;
-      const initialDesc = prompt.text || (prompt.mode === 'peek' && !isInspectOnly ? 'Chọn lá muốn thêm lên tay:' : '');
+      const initialDesc = prompt.text || (
+        isInspectOnly
+          ? 'Không có lá phù hợp để chọn - bấm ĐÓNG & TIẾP TỤC.'
+          : (prompt.mode === 'peek' ? 'Chọn lá hợp lệ muốn thêm lên tay:' : '')
+      );
       if (initialDesc) {
         descEl = document.createElement('div');
         descEl.className = 'court-dialog-desc';
@@ -4087,11 +4099,28 @@ class VobacaApp {
       bodyEl.appendChild(grid);
       footerEl.append(skipBtn, confirmBtn);
       updatePickerState();
+      if (areaTabs && areaTabs.length > 1) {
+        // Measure largest tab once and lock min-width / min-height so switching to smaller tabs never shrinks the dialog
+        const origIdx = activeIdx;
+        let maxW = 0;
+        let maxH = 0;
+        for (let i = 0; i < areaTabs.length; i++) {
+          renderAreaTab(i, false);
+          const rect = dialog.getBoundingClientRect();
+          if (rect.width > maxW) maxW = rect.width;
+          if (rect.height > maxH) maxH = rect.height;
+        }
+        renderAreaTab(origIdx, false);
+        if (maxW > 0) dialog.style.minWidth = `${Math.ceil(maxW)}px`;
+        if (maxH > 0) dialog.style.minHeight = `${Math.ceil(maxH)}px`;
+      }
       this.applyCourtPeekState();
       return;
     }
 
     dialog.classList.remove('is-picker', 'is-stat-choice');
+    dialog.style.minWidth = '';
+    dialog.style.minHeight = '';
     footerEl.classList.add('hidden');
 
     if (prompt.kind === 'confirm') {
@@ -4152,6 +4181,31 @@ class VobacaApp {
       const grid = document.createElement('div');
       grid.className = 'tactical-grid' + (isStatChoice ? ' cols-stats-row' : (opts.length > 2 ? ' cols-multi' : ''));
       const isCoinChoice = rType === 'opening_coin_toss';
+
+      // For choose_param: highlight ONLY the stat matching the target character's current court zone in orange; others stay dark (still clickable)
+      let highlightStat = null;
+      if (isStatChoice && this.state?.zones) {
+        const targetUid = prompt.onResolve?.cardUniqueId;
+        const pZones = this.state.zones[prompt.player] || {};
+        const zoneToStat = {
+          serve: 'serve',
+          'block-left': 'block',
+          'block-center': 'block',
+          'block-right': 'block',
+          receive: 'receive',
+          set: 'toss',
+          attack: 'attack',
+        };
+        if (targetUid) {
+          for (const [zKey, zCard] of Object.entries(pZones)) {
+            if (zCard && zCard.uniqueId === targetUid) {
+              highlightStat = zoneToStat[zKey] || null;
+              break;
+            }
+          }
+        }
+      }
+
       opts.forEach((opt, idx) => {
         const coinIcon = isCoinChoice
           ? (opt.id === 'tails' ? 'assets/items/coin-tails.webp' : 'assets/items/coin-heads.webp')
@@ -4159,12 +4213,17 @@ class VobacaApp {
         const coinCls = isCoinChoice
           ? (opt.id === 'tails' ? 'coin-tile is-tails' : 'coin-tile is-heads')
           : '';
+        const tileVariant = isCoinChoice
+          ? 'secondary'
+          : isStatChoice
+            ? (opt.id === highlightStat ? 'primary' : 'secondary')
+            : 'primary';
         grid.appendChild(this.makeTacticalTile({
           label: opt.label,
           desc: isCoinChoice ? '' : (opt.desc || ''),
           normalDesc: Boolean(!isCoinChoice && opt.desc),
           hotkey: idx + 1,
-          variant: isCoinChoice ? 'secondary' : 'primary',
+          variant: tileVariant,
           iconSrc: coinIcon,
           extraClass: coinCls,
           disabled: Boolean(opt.disabled),
@@ -6462,6 +6521,8 @@ class VobacaApp {
     this.activeOverlayKey = key;
 
     dialog.classList.add('is-picker');
+    dialog.style.minWidth = '';
+    dialog.style.minHeight = '';
     footerEl.classList.remove('hidden');
     titleEl.textContent = title;
     subEl.innerHTML = `<span>${this.escapeHtml(owner)}</span> | <span class="sub-accent">${cards.length} LÁ</span>`;

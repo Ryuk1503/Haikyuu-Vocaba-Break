@@ -2203,10 +2203,12 @@ input, textarea, select, [contenteditable] { user-select: text; }
     padding-top: 10px;
 }
 
-/* FIT & FIXED WIDTH across all Court Dialogs; compact height for simple choices, fixed height for card pickers */
+/* Auto-adjust width & height cleanly; multi-tab dialogs lock to their largest tab via JS */
 .court-dialog {
     pointer-events: auto;
-    width: min(588px, calc(100% - 20px));
+    width: auto;
+    min-width: 340px;
+    max-width: min(600px, calc(100% - 20px));
     height: auto;
     max-height: calc(100% - 14px);
     background: #101217;
@@ -2221,8 +2223,9 @@ input, textarea, select, [contenteditable] { user-select: text; }
     animation: courtDialogIn 0.14s var(--ease);
 }
 .court-dialog.is-picker {
-    width: min(588px, calc(100% - 20px));
-    height: min(356px, calc(100% - 14px));
+    min-width: 360px;
+    max-width: min(600px, calc(100% - 20px));
+    height: auto;
 }
 @keyframes courtDialogIn {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
@@ -2693,15 +2696,15 @@ input, textarea, select, [contenteditable] { user-select: text; }
     color: inherit;
 }
 
-/* Card Picker Row inside Court Dialog (Fixed height & strictly 1 horizontal row!) */
+/* Card Picker Row inside Court Dialog (Auto-fits content on 1 horizontal row!) */
 .court-picker-grid {
-    flex: 1;
+    flex: 0 1 auto;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     justify-content: safe center;
     gap: 7px;
-    min-height: 128px;
+    min-height: 120px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 8px 6px;

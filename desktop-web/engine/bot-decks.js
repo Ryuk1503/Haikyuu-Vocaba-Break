@@ -6,10 +6,10 @@
  */
 
 export const BOT_TIER_META = {
-  C: { label: 'BẬC C · KHỞI ĐỘNG', short: 'C', rank: 1 },
-  B: { label: 'BẬC B · NÂNG CAO', short: 'B', rank: 2 },
-  A: { label: 'BẬC A · CẬN META', short: 'A', rank: 3 },
-  S: { label: 'BẬC S · META MÙA 4', short: 'S', rank: 4 },
+  C: { label: 'BẬC C - KHỞI ĐỘNG', short: 'C', rank: 1 },
+  B: { label: 'BẬC B - NÂNG CAO', short: 'B', rank: 2 },
+  A: { label: 'BẬC A - CẬN META', short: 'A', rank: 3 },
+  S: { label: 'BẬC S - META MÙA 4', short: 'S', rank: 4 },
 };
 
 export const BOT_DECKS = [
@@ -58,7 +58,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_b_date_tech_wall',
-    name: 'Date Tech · Bức Tường Sắt (HV-P02)',
+    name: 'Date Tech - Bức Tường Sắt (HV-P02)',
     school: 'Date Tech',
     tier: 'C',
     style: 'Chuyên Chặn bóng 3 người & Chặn đứng mùa cũ',
@@ -71,7 +71,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_b_karasuno_serve_block',
-    name: 'Karasuno · Giao & Chặn (HV-P01/02)',
+    name: 'Karasuno - Giao & Chặn (HV-P01/02)',
     school: 'Karasuno',
     tier: 'C',
     style: 'Tsukishima Chặn đứng 6 kết hợp Yamaguchi giao phá chuyền',
@@ -89,7 +89,7 @@ export const BOT_DECKS = [
   // =========================================================================
   {
     id: 'bot_b_fukurodani_bokuto',
-    name: 'Fukurodani · Ý Chí Lẻ Bokuto (HV-P01)',
+    name: 'Fukurodani - Ý Chí Lẻ Bokuto (HV-P01)',
     school: 'Fukurodani',
     tier: 'B',
     style: 'Tích Ý chí lẻ kích Bokuto SR +5 Công bùng nổ',
@@ -103,7 +103,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_aoba_johsai_control',
-    name: 'Aoba Johsai · Phá Tay Oikawa (HV-P01/02)',
+    name: 'Aoba Johsai - Phá Tay Oikawa (HV-P01/02)',
     school: 'Aoba Johsai',
     tier: 'B',
     style: 'Oikawa SR + Kyotani ép bỏ bài, đè nhịp đối thủ',
@@ -117,7 +117,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_nekoma_connected',
-    name: 'Nekoma · Kết Nối Bền Bỉ (HV-P01)',
+    name: 'Nekoma - Kết Nối Bền Bỉ (HV-P01)',
     school: 'Nekoma',
     tier: 'B',
     style: 'Kenma gọi Lev từ Ý chí, Yaku & Staying Connected đỡ 7 điểm',
@@ -130,7 +130,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_inarizaki_drop6',
-    name: 'Inarizaki · 6 Tên Khu Bỏ Bài (HV-P02)',
+    name: 'Inarizaki - 6 Tên Khu Bỏ Bài (HV-P02)',
     school: 'Inarizaki',
     tier: 'B',
     style: 'Đẩy nhanh 6 tên Khu bỏ bài kích Suna, Aran & Osamu PR',
@@ -143,7 +143,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_b_kakugawa_hyakuzawa',
-    name: 'Kakugawa · Gã Khổng Lồ 2m (HV-P04)',
+    name: 'Kakugawa - Gã Khổng Lồ 2m (HV-P04)',
     school: 'Kakugawa',
     tier: 'B',
     style: 'Trả Ý chí Hyakuzawa không kỹ năng để nổ +7 Đập cùng Komaki & Makado',
@@ -156,7 +156,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_b_johzenji_playground',
-    name: 'Johzenji · Bóng Chuyền Tự Do (HV-P04)',
+    name: 'Johzenji - Bóng Chuyền Tự Do (HV-P04)',
     school: 'Johzenji',
     tier: 'B',
     style: 'Terushima & Higashiyama xả đỉnh bộ bài kích Đập +8 / Bỏ nhỏ 7, Hana tái chế deck',
@@ -173,7 +173,7 @@ export const BOT_DECKS = [
   // =========================================================================
   {
     id: 'bot_s_karasuno_freak_quick',
-    name: 'Karasuno · Freak Quick (HV-P01)',
+    name: 'Karasuno - Freak Quick (HV-P01)',
     school: 'Karasuno',
     tier: 'A',
     style: 'Hinata SR/R + Kageyama SR + Slide Attack & Four Set',
@@ -186,7 +186,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_shiratorizawa_ushijima',
-    name: 'Shiratorizawa · Đại Pháo Ushijima (HV-P02)',
+    name: 'Shiratorizawa - Đại Pháo Ushijima (HV-P02)',
     school: 'Shiratorizawa',
     tier: 'A',
     style: 'Ushijima SR/R sức công hủy diệt + Tendo Chặn đứng 8 + Shirabu',
@@ -199,7 +199,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_inarizaki_twins_meta',
-    name: 'Inarizaki · Song Sinh PERFECTO! (HV-P02)',
+    name: 'Inarizaki - Song Sinh PERFECTO! (HV-P02)',
     school: 'Inarizaki',
     tier: 'A',
     style: 'Atsumu SR + Osamu SR + PERFECTO! & Reverse!! cấm Event Chặn',
@@ -212,7 +212,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_nekoma_iron_cat',
-    name: 'Nekoma · Tường Mèo Tối Thượng (HV-P01)',
+    name: 'Nekoma - Tường Mèo Tối Thượng (HV-P01)',
     school: 'Nekoma',
     tier: 'A',
     style: 'Kuroo SR + Kenma SR + Lev R/D02 + Yaku & Shibayama phòng ngự toàn diện',
@@ -225,7 +225,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_wakutani_little_giant',
-    name: 'Wakutani South · Người Khổng Lồ Tí Hon (HV-P04)',
+    name: 'Wakutani South - Người Khổng Lồ Tí Hon (HV-P04)',
     school: 'Wakutani South',
     tier: 'A',
     style: 'Takeru Nakashima Đập chạm tay ra ngoài + Ý chí Wakunan đỡ cứng 6 điểm',
@@ -238,7 +238,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_a_miyagi_pseudo_youth',
-    name: 'Tập Huấn Miyagi · Pseudo-Youth (HV-P03/04)',
+    name: 'Tập Huấn Miyagi - Pseudo-Youth (HV-P03/04)',
     school: 'Pseudo-Youth',
     tier: 'A',
     style: 'Hinata Nhặt bóng nạp Khu Sự kiện 6-8 lá kích Tsukishima, Goshiki & Hyakuzawa',
@@ -256,7 +256,7 @@ export const BOT_DECKS = [
   // =========================================================================
   {
     id: 'bot_s_youth_national',
-    name: 'Youth · Tuyển Quốc Gia (HV-P03/04)',
+    name: 'Youth - Tuyển Quốc Gia (HV-P03/04)',
     school: 'Youth',
     tier: 'S',
     style: 'Hoshiumi + BOOM! 10đ, Kageyama & Komori Đập hàng sau 9đ bất tử, Sakusa nạp Sự kiện',
@@ -270,7 +270,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_karasuno_sync_attack',
-    name: 'Karasuno · Tấn Công Đồng Loạt (HV-P04)',
+    name: 'Karasuno - Tấn Công Đồng Loạt (HV-P04)',
     school: 'Karasuno',
     tier: 'S',
     style: 'Sugawara Tấn công đồng loạt +3, Hai Chuyền hai & Kageyama gọi Hinata từ Khu bỏ bài',
@@ -284,7 +284,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_aoba_johsai_sense',
-    name: 'Aoba Johsai · Tài Năng & Cảm Quan (HV-P04)',
+    name: 'Aoba Johsai - Tài Năng & Cảm Quan (HV-P04)',
     school: 'Aoba Johsai',
     tier: 'S',
     style: 'Oikawa kéo Iwaizumi từ Ý chí + khóa Chặn 1 người 8+ Đập & Hanamaki Bước một chuẩn',
@@ -298,7 +298,7 @@ export const BOT_DECKS = [
   },
   {
     id: 'bot_s_inarizaki_spot_on',
-    name: 'Inarizaki · Đúng Vị Trí, Đúng Góc Độ (HV-P03/04)',
+    name: 'Inarizaki - Đúng Vị Trí, Đúng Góc Độ (HV-P03/04)',
     school: 'Inarizaki',
     tier: 'S',
     style: 'Atsumu Giao 6 + Đúng vị trí tìm PERFECTO!, Kita khiên chống giảm & Suna chắn biên',

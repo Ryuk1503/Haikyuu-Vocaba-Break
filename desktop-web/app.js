@@ -281,7 +281,7 @@ class VobacaApp {
         opt.value = d.id;
         const { total } = this.computeDeckStats(d.cards);
         const playable = this.validatePlayableDeck(d).ok;
-        opt.textContent = playable ? d.name : `${d.name} (Chưa hoàn thiện · ${total}/40)`;
+        opt.textContent = playable ? d.name : `${d.name} (Chưa hoàn thiện - ${total}/40)`;
         if (!playable) opt.disabled = true;
         sel.appendChild(opt);
       }
@@ -294,11 +294,11 @@ class VobacaApp {
     const sel = document.getElementById('bot-opp-select');
     if (!sel) return;
     sel.innerHTML = `
-      <option value="auto">Ngẫu nhiên (${BOT_DECKS.length} Deck · Tất cả bậc)</option>
-      <option value="rand_C">Ngẫu nhiên · Bậc C (Khởi động)</option>
-      <option value="rand_B">Ngẫu nhiên · Bậc B (Nâng cao)</option>
-      <option value="rand_A">Ngẫu nhiên · Bậc A (Cận Meta)</option>
-      <option value="rand_S">Ngẫu nhiên · Bậc S (Boss Vô địch)</option>
+      <option value="auto">Ngẫu nhiên (${BOT_DECKS.length} Deck - Tất cả bậc)</option>
+      <option value="rand_C">Ngẫu nhiên - Bậc C (Khởi động)</option>
+      <option value="rand_B">Ngẫu nhiên - Bậc B (Nâng cao)</option>
+      <option value="rand_A">Ngẫu nhiên - Bậc A (Cận Meta)</option>
+      <option value="rand_S">Ngẫu nhiên - Bậc S (Boss Vô địch)</option>
     `;
     for (const tier of ['C', 'B', 'A', 'S']) {
       const grp = document.createElement('optgroup');
@@ -326,7 +326,7 @@ class VobacaApp {
 
   updateLobbyDeckMeta() {
     const { total, events } = this.computeDeckStats(this.getSelectedDeck().cards);
-    const txt = `${total} lá · ${events} Sự kiện`;
+    const txt = `${total} lá | ${events} Sự kiện`;
     for (const id of ['deck-info', 'online-deck-info']) {
       const el = document.getElementById(id);
       if (el) el.textContent = txt;
@@ -1204,7 +1204,7 @@ class VobacaApp {
             <span>${this.escapeHtml(r.roomName || `Phòng của ${r.hostName}`)}</span>
             ${r.hasPassword ? '<span class="room-lock-tag">MẬT KHẨU</span>' : ''}
           </div>
-          <div class="room-item-sub">Chủ phòng: ${this.escapeHtml(r.hostName)} · #${this.escapeHtml(r.roomId)}</div>
+          <div class="room-item-sub">Chủ phòng: ${this.escapeHtml(r.hostName)} | #${this.escapeHtml(r.roomId)}</div>
         </div>
         <div class="room-item-actions">
           <span class="room-count-pill">${r.playerCount}/2</span>
@@ -1522,11 +1522,11 @@ class VobacaApp {
     wrap.innerHTML = `
       <div class="tour-bracket-cols">
         <div class="tour-col">
-          <div class="tour-col-head">TỨ KẾT · VÒNG 1</div>
+          <div class="tour-col-head">TỨ KẾT | VÒNG 1</div>
           ${t.qf.map((m, i) => renderMatchBox(m, t.stage === 'qf' && i === 0)).join('')}
         </div>
         <div class="tour-col">
-          <div class="tour-col-head">BÁN KẾT · VÒNG 2</div>
+          <div class="tour-col-head">BÁN KẾT | VÒNG 2</div>
           ${t.sf.map((m, i) => renderMatchBox(m, t.stage === 'sf' && i === 0)).join('')}
         </div>
         <div class="tour-col tour-col-finals">
@@ -1544,11 +1544,11 @@ class VobacaApp {
 
     if (t.stage === 'finished') {
       const pr = TOURNAMENT_PRIZES[t.placement] || TOURNAMENT_PRIZES[8];
-      if (statusEl) statusEl.innerHTML = `<strong>${pr.badge}</strong> · ${pr.title} (+${pr.coins} VB Coin${pr.freePromoPack ? ' + 1 Promo Pack' : ''})`;
+      if (statusEl) statusEl.innerHTML = `<strong>${pr.badge}</strong> - ${pr.title} (+${pr.coins} VB Coin${pr.freePromoPack ? ' + 1 Promo Pack' : ''})`;
       if (playBtn) playBtn.innerHTML = '<span>ĐĂNG KÝ GIẢI MỚI →</span>';
     } else if (opp) {
       const stageTxt = this.tournamentMgr.getStageLabel(t.stage);
-      if (statusEl) statusEl.innerHTML = `<strong>${stageTxt}</strong> · Đối thủ: <strong>[${opp.tier}] ${this.escapeHtml(opp.name)}</strong>`;
+      if (statusEl) statusEl.innerHTML = `<strong>${stageTxt}</strong> - Đối thủ: <strong>[${opp.tier}] ${this.escapeHtml(opp.name)}</strong>`;
       if (playBtn) playBtn.innerHTML = `<span>ĐẤU ${t.stage === 'qf' ? 'TỨ KẾT' : (t.stage === 'sf' ? 'BÁN KẾT' : (t.stage === 'final' ? 'CHUNG KẾT' : 'TRANH HẠNG BA'))} →</span>`;
     }
   }
@@ -1565,7 +1565,7 @@ class VobacaApp {
     document.getElementById('bot-setup-modal')?.classList.remove('show');
     this.inTournamentMatch = true;
     const badge = this.tournamentMgr.getStageLabel(this.activeTournament.stage).split(' ')[0];
-    this.startLocalMatch(opp.deck.id, `GIẢI · ${badge}`);
+    this.startLocalMatch(opp.deck.id, `GIẢI | ${badge}`);
   }
 
   async claimTournamentFreePromoPack() {
@@ -1869,7 +1869,7 @@ class VobacaApp {
       this.sfx.playCardPlace();
       this.showPhaseBanner(
         'CHẠM TAY CHẶN!',
-        `GIẢM CÔNG CÒN ${after.incomingPower} · CHUYỂN SANG ĐỠ`,
+        `GIẢM CÔNG CÒN ${after.incomingPower} - CHUYỂN SANG ĐỠ`,
         Math.round(680 * speedScale),
       );
       this.extraBotDelayMs = Math.round(320 * speedScale);
@@ -1926,7 +1926,7 @@ class VobacaApp {
         <div class="vfx-coin-face front"><strong>NGỬA</strong><small>HEADS</small></div>
         <div class="vfx-coin-face back"><strong>SẤP</strong><small>TAILS</small></div>
       </div>
-      <div class="vfx-coin-verdict">${resLabel} · ${this.escapeHtml(winnerName)} ĐI TRƯỚC!</div>
+      <div class="vfx-coin-verdict">${resLabel} - ${this.escapeHtml(winnerName)} ĐI TRƯỚC!</div>
     `;
     stage.appendChild(el);
     this.sfx.playSkillTrigger();
@@ -2782,7 +2782,7 @@ class VobacaApp {
     const phaseText = PHASE_VI[s.phase] || String(s.phase).toUpperCase();
     const topPill = document.getElementById('top-phase-pill');
     if (topPill) {
-      topPill.textContent = `${phaseText} · ${this.playerNames[activeTurnPlayer] || `P${activeTurnPlayer}`}`;
+      topPill.textContent = `${phaseText} | ${this.playerNames[activeTurnPlayer] || `P${activeTurnPlayer}`}`;
     }
 
     // Compute legal hand actions in Auto-Skill mode
@@ -3036,13 +3036,13 @@ class VobacaApp {
     const pushChip = (label, cls = '') => chips.push({ label, cls });
     if (s.rally?.stuffedValue) pushChip(`Chặn đứng (${s.rally.stuffedValue})`, 'is-defense');
     if (s.rally?.deflectionTotal) pushChip(`Chạm tay chặn (-${s.rally.deflectionTotal})`, 'is-defense');
-    if (s.rally?.feintValue !== null && s.rally?.feintValue !== undefined) pushChip(`Bỏ nhỏ (${s.rally.feintValue}) · Không thể Chặn`, 'is-offense');
+    if (s.rally?.feintValue !== null && s.rally?.feintValue !== undefined) pushChip(`Bỏ nhỏ (${s.rally.feintValue}) - Không thể Chặn`, 'is-offense');
     if (s.rally?.setterDumpValue !== null && s.rally?.setterDumpValue !== undefined) pushChip(`Chuyền hai bỏ nhỏ (${s.rally.setterDumpValue})`, 'is-offense');
     if (s.rally?.blockOutValue > 0) pushChip(`Đập chạm tay ra ngoài (-${s.rally.blockOutValue} Chặn)`, 'is-offense');
     if (s.rally?.offenseProtected) pushChip('Bảo vệ điểm Công (Không thể giảm)', 'is-protect');
     if (s.rally?.bonusOffense > 0) pushChip(`Bước một chuẩn (+${s.rally.bonusOffense} Công)`, 'is-offense');
     if (s.incoming && s.incoming.fromPlayer !== p) {
-      if (s.incoming.feint) pushChip(`Bỏ nhỏ (${s.incoming.power}đ · Không thể Chặn)`, 'is-debuff');
+      if (s.incoming.feint) pushChip(`Bỏ nhỏ (${s.incoming.power}đ - Không thể Chặn)`, 'is-debuff');
       if (s.incoming.noReduce) pushChip('Điểm Công đối thủ không thể bị giảm', 'is-protect');
       if (s.incoming.blockOut > 0) pushChip(`Đập chạm tay ra ngoài (-${s.incoming.blockOut} Chặn)`, 'is-debuff');
     }
@@ -3287,10 +3287,10 @@ class VobacaApp {
           if (totEl) totEl.textContent = `+${totalCoins.toLocaleString('vi-VN')} VB COIN${tourPrize?.freePromoPack ? ' + 1 PROMO PACK!' : ''}`;
           if (tourPrize) {
             if (titleEl) titleEl.textContent = tourPrize.title;
-            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''} · +${eventDrop} Lông Quạ${tourPrize.freePromoPack ? ' · Promo Pack đã cất Túi đồ' : ''}`;
+            if (detEl) detEl.textContent = `${tourPrize.badge} +${tourPrize.coins}${setBonus > 0 ? ` - ${mySets} Set +${setBonus}` : ''} - +${eventDrop} Lông Quạ${tourPrize.freePromoPack ? ' - Promo Pack đã cất Túi đồ' : ''}`;
           } else {
             const nextStage = this.tournamentMgr.getStageLabel(this.activeTournament.stage);
-            if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` · ${mySets} Set +${setBonus}` : ''}) · +${eventDrop} Lông Quạ`;
+            if (detEl) detEl.textContent = `Tiến vào ${nextStage} (+80${setBonus > 0 ? ` - ${mySets} Set +${setBonus}` : ''}) - +${eventDrop} Lông Quạ`;
           }
         } else {
           const isOnline = this.playMode === 'online';
@@ -3313,7 +3313,7 @@ class VobacaApp {
           const parts = [`${isVictory ? 'Thắng' : 'Hoàn thành'} ${isOnline ? 'Online' : 'Bot'} +${base}`];
           if (setBonus > 0) parts.push(`${mySets} Set +${setBonus}`);
           parts.push(`+${eventDrop} Lông Quạ`);
-          if (detEl) detEl.textContent = parts.join(' · ');
+          if (detEl) detEl.textContent = parts.join(' - ');
         }
       }
       rewardEl.classList.remove('hidden');
@@ -3489,12 +3489,12 @@ class VobacaApp {
           ? 'XẾP THỨ TỰ ĐÁY BỘ BÀI'
           : (prompt.sourceLabel || 'CHỌN THẺ').toUpperCase();
       subEl.innerHTML = isMulligan
-        ? `<span>CHỌN LÁ MUỐN ĐỔI</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`
+        ? `<span>CHỌN LÁ MUỐN ĐỔI</span> | <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`
         : isInspectOnly
-          ? `<span>${this.escapeHtml(prompt.cardName || 'XEM THẺ')}</span> · <span class="sub-accent" id="overlay-pick-counter">CHẾ ĐỘ XEM</span>`
+          ? `<span>${this.escapeHtml(prompt.cardName || 'XEM THẺ')}</span> | <span class="sub-accent" id="overlay-pick-counter">CHẾ ĐỘ XEM</span>`
           : isOrderBottom
-            ? `<span>${this.escapeHtml(prompt.cardName || 'XẾP BỘ BÀI')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ XẾP 0 / ${prompt.max}</span>`
-            : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> · <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
+            ? `<span>${this.escapeHtml(prompt.cardName || 'XẾP BỘ BÀI')}</span> | <span class="sub-accent" id="overlay-pick-counter">ĐÃ XẾP 0 / ${prompt.max}</span>`
+            : `<span>${this.escapeHtml(prompt.cardName || 'KỸ NĂNG')}</span> | <span class="sub-accent" id="overlay-pick-counter">ĐÃ CHỌN 0 / ${prompt.max}</span>`;
 
       let descEl = null;
       const initialDesc = prompt.text || (prompt.mode === 'peek' && !isInspectOnly ? 'Chọn lá muốn thêm lên tay:' : '');
@@ -3846,7 +3846,7 @@ class VobacaApp {
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'tactical-footer-btn secondary tactical-confirm-btn';
-        closeBtn.innerHTML = '<span>KHÔNG CÓ NHÁNH HỢP LỆ · ĐÓNG <em class="tactical-hotkey">1</em></span>';
+        closeBtn.innerHTML = '<span>KHÔNG CÓ NHÁNH HỢP LỆ - ĐÓNG <em class="tactical-hotkey">1</em></span>';
         closeBtn.addEventListener('click', () => this.dispatchAutoAction({ type: 'resolvePrompt', choice: '__none__' }));
         footerEl.appendChild(closeBtn);
       }
@@ -3867,7 +3867,7 @@ class VobacaApp {
       .replace(/\b1st\b/gi, 'Năm 1')
       .replace(/\b2nd\b/gi, 'Năm 2')
       .replace(/\b3rd\b/gi, 'Năm 3')
-      .replace(/[·・･]/g, ' · ');
+      .replace(/\s*[·・･|]\s*/g, ' | ');
     const posMap = {
       'Former Head Coach': 'Cựu HLV trưởng',
       'Head Coach': 'HLV trưởng',
@@ -3880,7 +3880,7 @@ class VobacaApp {
       'Ball Boy, WS': 'Nhặt bóng, WS',
     };
     const posVi = posMap[card.position] || card.position;
-    return [typeLabel, rawAff, posVi].filter(Boolean).join(' · ');
+    return [typeLabel, rawAff, posVi].filter(Boolean).join(' | ');
   }
 
   renderCardScout(card, prefix = 'preview') {
@@ -3899,7 +3899,7 @@ class VobacaApp {
     if (full) full.innerHTML = `<img src="${card.artwork}" alt="${this.escapeHtml(dispName)}">`;
     if (codeEl) {
       const code = (card.cardNo || '').replace('-EN', '');
-      codeEl.textContent = [code, card.rarity].filter(Boolean).join(' · ');
+      codeEl.textContent = [code, card.rarity].filter(Boolean).join(' | ');
     }
     if (nameEl) {
       const baseDisp = card.nameVi || card.name;
@@ -3909,7 +3909,7 @@ class VobacaApp {
     if (metaEl) {
       const isEv = card.type === 'event';
       const typeLabel = isEv ? 'SỰ KIỆN' : 'NHÂN VẬT';
-      const detail = this.formatAffiliationVi(card).replace(/^(?:Sự kiện|Nhân vật)\s*·?\s*/i, '');
+      const detail = this.formatAffiliationVi(card).replace(/^(?:Sự kiện|Nhân vật)\s*[·|]?\s*/i, '');
       metaEl.innerHTML = `<span class="preview-type-pill${isEv ? ' is-event' : ''}">${typeLabel}</span>${detail ? `<span class="preview-meta-text">${this.escapeHtml(detail)}</span>` : ''}`;
     }
 
@@ -4767,7 +4767,7 @@ class VobacaApp {
       statusEl.textContent = st.completed
         ? 'ĐÃ HOÀN THÀNH 7 / 7 NGÀY'
         : (st.claimedToday
-          ? `ĐÃ ĐIỂM DANH HÔM NAY · ${st.claimedCount} / 7`
+          ? `ĐÃ ĐIỂM DANH HÔM NAY | ${st.claimedCount} / 7`
           : `TIẾN ĐỘ ${st.claimedCount} / 7 NGÀY`);
     }
     if (claimBtn) {
@@ -4799,7 +4799,7 @@ class VobacaApp {
     if (r.coins > 0) parts.push(`+${r.coins.toLocaleString('vi-VN')} VB Coin`);
     if (r.dust > 0) parts.push(`+${r.dust.toLocaleString('vi-VN')} Bụi`);
     if (r.promoPack) parts.push('+1 Promo Pack (đã cất Túi đồ)');
-    this.toast(`Điểm danh Ngày ${res.day}: ${parts.join(' · ')}!`);
+    this.toast(`Điểm danh Ngày ${res.day}: ${parts.join(' - ')}!`);
 
     if (res.promoPack) {
       const hydrated = this.shop.hydrateServerPackResult(res.promoPack, 0, true);
@@ -4822,7 +4822,7 @@ class VobacaApp {
         id: itemId,
         category: 'pack',
         title: prod.title,
-        sub: `${prod.code} · ${prod.packSize} lá / gói`,
+        sub: `${prod.code} | ${prod.packSize} lá / gói`,
         image: prod.packImage || this.shop?.getProductCoverArtwork(prod) || '',
         openLabel: 'MỞ 1 PACK',
         canBatch: true,
@@ -4932,7 +4932,7 @@ class VobacaApp {
       const parts = [];
       if (res.reward.coins > 0) parts.push(`+${res.reward.coins.toLocaleString('vi-VN')} VB Coin`);
       if (res.reward.dust > 0) parts.push(`+${res.reward.dust.toLocaleString('vi-VN')} Bụi`);
-      this.toast(`Đã nhận ${parts.join(' · ')}!`);
+      this.toast(`Đã nhận ${parts.join(' - ')}!`);
       this.renderInventoryModal();
     }
   }
@@ -5016,10 +5016,10 @@ class VobacaApp {
         </div>
         <div class="shop-product-actions">
           <button type="button" class="btn btn-secondary shop-buy-pack" ${coins < prod.packPrice ? 'disabled' : ''}>
-            1 PACK · ${prod.packPrice.toLocaleString('vi-VN')}
+            1 PACK | ${prod.packPrice.toLocaleString('vi-VN')}
           </button>
           <button type="button" class="btn btn-primary shop-buy-box" ${coins < prod.boxPrice ? 'disabled' : ''}>
-            ${prod.boxPacks} PACK · ${prod.boxPrice.toLocaleString('vi-VN')}
+            ${prod.boxPacks} PACK | ${prod.boxPrice.toLocaleString('vi-VN')}
           </button>
         </div>
       `;
@@ -5310,7 +5310,7 @@ class VobacaApp {
     document.getElementById('pack-counter-badge')?.classList.add('hidden');
 
     const titleEl = document.getElementById('shop-modal-title');
-    if (titleEl) titleEl.textContent = `${sess.product.code} · TỔNG KẾT`;
+    if (titleEl) titleEl.textContent = `${sess.product.code} | TỔNG KẾT`;
 
     const container = document.getElementById('pack-reveal-cards');
     if (!container) return;
@@ -5370,8 +5370,8 @@ class VobacaApp {
     btn.classList.remove('hidden');
     btn.disabled = this.shop.getCoins() < cost;
     btn.textContent = sess.isBox
-      ? `Mở tiếp ${sess.packCount} Pack · ${cost.toLocaleString('vi-VN')}`
-      : `Mở tiếp · ${cost.toLocaleString('vi-VN')}`;
+      ? `Mở tiếp ${sess.packCount} Pack | ${cost.toLocaleString('vi-VN')}`
+      : `Mở tiếp | ${cost.toLocaleString('vi-VN')}`;
   }
 
   clearPackFlipTimers() {
@@ -5409,12 +5409,12 @@ class VobacaApp {
     }
     const craftBtn = document.getElementById('btn-db-craft-card');
     if (craftBtn) {
-      craftBtn.textContent = `Chế tạo · ${info.craft} Bụi`;
+      craftBtn.textContent = `Chế tạo | ${info.craft} Bụi`;
       craftBtn.disabled = dust < info.craft;
     }
     const disBtn = document.getElementById('btn-db-dismantle-card');
     if (disBtn) {
-      disBtn.textContent = `Tách · +${info.dismantle}`;
+      disBtn.textContent = `Tách | +${info.dismantle}`;
       disBtn.disabled = owned <= inDeck || owned <= 0;
     }
   }
@@ -5651,7 +5651,7 @@ class VobacaApp {
     const parts = [`Đã import ${total} lá`];
     if (missing > 0) parts.push(`thiếu ${missing} lá`);
     if (unmatched > 0) parts.push(`bỏ qua ${unmatched} dòng`);
-    this.toast(parts.join(' · ') + '!', missing > 0);
+    this.toast(parts.join(' - ') + '!', missing > 0);
   }
 
   openDeckBuilder() {
@@ -5663,7 +5663,7 @@ class VobacaApp {
       opt.value = d.id;
       const { total } = this.computeDeckStats(d.cards);
       const playable = this.validatePlayableDeck(d).ok;
-      opt.textContent = playable ? d.name : `${d.name} (Nháp · ${total}/40)`;
+      opt.textContent = playable ? d.name : `${d.name} (Nháp - ${total}/40)`;
       loadSel.appendChild(opt);
     }
     const hasExisting = current.id !== 'new';
@@ -5727,7 +5727,7 @@ class VobacaApp {
         </div>
         <div class="pool-card-name">${this.escapeHtml(dispName)}</div>
         <div class="pool-card-controls">
-          <span class="pool-card-sub">${card.cardNo.replace('-EN', '')} · ${card.rarity}</span>
+          <span class="pool-card-sub">${card.cardNo.replace('-EN', '')} | ${card.rarity}</span>
         </div>
       `;
       el.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
@@ -5805,7 +5805,7 @@ class VobacaApp {
     const dust = this.shop ? this.shop.getDust() : 0;
     btn.classList.remove('hidden');
     btn.disabled = dust < totalDust;
-    btn.textContent = `Chế tạo thiếu (${totalCards} · ${totalDust.toLocaleString('vi-VN')} Bụi)`;
+    btn.textContent = `Chế tạo thiếu (${totalCards} | ${totalDust.toLocaleString('vi-VN')} Bụi)`;
   }
 
   async craftAllMissingInDeck() {
@@ -5854,7 +5854,7 @@ class VobacaApp {
         <div class="deck-row-thumb"><img src="${card.artwork}" alt="${this.escapeHtml(dispName)}" draggable="false"></div>
         <div class="deck-row-info">
           <div class="deck-row-name">${this.escapeHtml(dispName)}</div>
-          <div class="deck-row-meta">${card.school} · ${card.type === 'event' ? 'Sự kiện' : (card.position || 'Nhân vật')}</div>
+          <div class="deck-row-meta">${card.school} | ${card.type === 'event' ? 'Sự kiện' : (card.position || 'Nhân vật')}</div>
         </div>
         <span class="deck-row-count">×${qty}</span>
       `;
@@ -6011,7 +6011,7 @@ class VobacaApp {
     let cards = [];
     let faceDown = false;
     if (kind === 'guts') {
-      title = `Ý CHÍ · ${zoneViMap[subZone] || String(subZone || '').toUpperCase()}`;
+      title = `Ý CHÍ | ${zoneViMap[subZone] || String(subZone || '').toUpperCase()}`;
       cards = s.guts[actualPlayer]?.[subZone] || [];
     } else if (kind === 'drop') {
       title = 'KHU BỎ BÀI';
@@ -6047,7 +6047,7 @@ class VobacaApp {
     dialog.classList.add('is-picker');
     footerEl.classList.remove('hidden');
     titleEl.textContent = title;
-    subEl.innerHTML = `<span>${this.escapeHtml(owner)}</span> · <span class="sub-accent">${cards.length} LÁ</span>`;
+    subEl.innerHTML = `<span>${this.escapeHtml(owner)}</span> | <span class="sub-accent">${cards.length} LÁ</span>`;
 
     bodyEl.innerHTML = '';
     const grid = document.createElement('div');

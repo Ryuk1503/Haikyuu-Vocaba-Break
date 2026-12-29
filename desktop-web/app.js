@@ -21,7 +21,9 @@ const STORAGE_KEYS = {
   CUSTOM_DECKS: 'vobaca_custom_decks_en',
   DELETED_PRESETS: 'vobaca_deleted_presets_en',
   SELECTED_DECK: 'vobaca_selected_deck_en',
+  UPDATE_UPTODATE_AT: 'vobaca_update_uptodate_at',
 };
+const UPDATE_UPTODATE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 const STARTER_DECKS = [
   {
@@ -218,7 +220,13 @@ class VobacaApp {
       this.updateCurrencyUI();
       this.updateCheckInBadge();
       if (window.__TAURI__?.core?.invoke) {
-        this.openLaunchUpdateModal();
+        const showModal = await this.shouldShowLaunchUpdateModal();
+        if (showModal) {
+          this.openLaunchUpdateModal();
+        } else {
+          await this.bootstrapAuthSession();
+          this.runSilentBackgroundUpdateCheck();
+        }
       } else {
         await this.bootstrapAuthSession();
       }
@@ -377,6 +385,7 @@ class VobacaApp {
       if (e.target.id === 'admin-modal') document.getElementById('admin-modal').classList.remove('show');
     });
     document.getElementById('btn-admin-refresh')?.addEventListener('click', () => this.refreshAdminUsers());
+    document.getElementById('btn-admin-force-update')?.addEventListener('click', () => this.triggerAdminForceUpdateCheck());
     document.getElementById('btn-admin-set-currency')?.addEventListener('click', () => this.runAdminCurrencyAction('set_currency'));
     document.getElementById('btn-admin-add-currency')?.addEventListener('click', () => this.runAdminCurrencyAction('add_currency'));
     document.getElementById('btn-admin-reset-day1')?.addEventListener('click', () => this.runAdminSimpleAction('reset_day1', 'Đã reset tài khoản về Ngày 1 (150 Coin)!'));
@@ -707,6 +716,45 @@ class VobacaApp {
   // =========================================================================
   // SERVER-AUTHORITATIVE ACCOUNT, AUTH & ADMIN API
   // =========================================================================
+  async shouldShowLaunchUpdateModal() {
+    const lastUpToDateAt = Number(localStorage.getItem(STORAGE_KEYS.UPDATE_UPTODATE_AT)) || 0;
+    if (!lastUpToDateAt || (Date.now() - lastUpToDateAt) >= UPDATE_UPTODATE_COOLDOWN_MS) {
+      return true;
+    }
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(`${this.serverUrl}/api/health`, { signal: ctrl.signal });
+      clearTimeout(t);
+      const data = await res.json().catch(() => ({}));
+      const forceAt = Number(data?.forceUpdateCheckAt) || 0;
+      if (forceAt > lastUpToDateAt) return true;
+    } catch {}
+    return false;
+  }
+
+  async runSilentBackgroundUpdateCheck() {
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (!invoke) return;
+    try {
+      const info = await invoke('check_for_update');
+      if (info && info.available && info.download_url) {
+        this.pendingAppUpdate = info;
+        document.getElementById('menu-update-chip')?.classList.remove('hidden');
+      }
+    } catch {}
+  }
+
+  async triggerAdminForceUpdateCheck() {
+    const btn = document.getElementById('btn-admin-force-update');
+    if (btn) btn.disabled = true;
+    const res = await this.apiCall('/api/admin/force-update-check', 'POST', {});
+    if (btn) btn.disabled = false;
+    if (!res.ok) return this.toast(res.error || 'Không thể gửi lệnh ép kiểm tra cập nhật.', true);
+    localStorage.removeItem(STORAGE_KEYS.UPDATE_UPTODATE_AT);
+    this.toast('Đã kích hoạt! Mọi bản .exe sẽ hiện lại bảng kiểm tra cập nhật ở lần mở tới.');
+  }
+
   openLaunchUpdateModal() {
     const statusEl = document.getElementById('update-check-status');
     const checkBtn = document.getElementById('btn-update-check-now');
@@ -750,6 +798,9 @@ class VobacaApp {
         checkBtn?.classList.add('hidden');
         installBtn?.classList.remove('hidden');
       } else {
+        try {
+          localStorage.setItem(STORAGE_KEYS.UPDATE_UPTODATE_AT, String(Date.now()));
+        } catch {}
         if (statusEl) {
           statusEl.className = 'update-check-status is-ok';
           statusEl.textContent = 'Bạn đang sử dụng phiên bản mới nhất!';

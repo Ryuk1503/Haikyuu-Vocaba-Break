@@ -4,7 +4,7 @@
  * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { handleAccountRequest, getAuthUser, checkRateLimit, timingSafeEqualHex } from './account-api.js';
+import { handleAccountRequest, getAuthUser, checkRateLimit, timingSafeEqualHex, getForceUpdateCheckAt } from './account-api.js';
 
 const ALLOWED_ORIGINS = new Set([
   'https://ryuk1503.github.io',
@@ -48,7 +48,8 @@ export default {
     const respond = (data, status = 200) => jsonResponse(data, status, request);
     const url = new URL(request.url);
     if (url.pathname === '/api/health') {
-      return respond({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v3-d1' });
+      const forceUpdateCheckAt = await getForceUpdateCheckAt(env.DB);
+      return respond({ ok: true, engine: 'haikyuu-vobaca-break-cf-free-v3-d1', forceUpdateCheckAt });
     }
     if (
       url.pathname.startsWith('/api/auth/') ||

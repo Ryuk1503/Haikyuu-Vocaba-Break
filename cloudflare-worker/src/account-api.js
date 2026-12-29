@@ -639,6 +639,16 @@ function commitRollToUser(user, productId, rawCards, packCount, isBox) {
   return { productId, isBox, packCount, packSize: product.packSize, pulls };
 }
 
+export async function getForceUpdateCheckAt(db) {
+  if (!db) return 0;
+  try {
+    const row = await db.prepare("SELECT value FROM app_config WHERE key = 'force_update_check_at'").first();
+    return Number(row?.value) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function handleAccountRequest(request, env, jsonResponse) {
   if (!env.DB) {
     return jsonResponse({ ok: false, error: 'Database chưa được cấu hình.' }, 500);
@@ -1361,6 +1371,17 @@ export async function handleAccountRequest(request, env, jsonResponse) {
         };
       });
       return jsonResponse({ ok: true, users: list });
+    }
+
+    if (path === '/api/admin/force-update-check' && method === 'POST') {
+      const now = Date.now();
+      await env.DB.prepare(
+        'CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)'
+      ).run();
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO app_config (key, value, updated_at) VALUES ('force_update_check_at', ?, ?)"
+      ).bind(String(now), now).run();
+      return jsonResponse({ ok: true, forceUpdateCheckAt: now });
     }
 
     const userMatch = path.match(/^\/api\/admin\/users\/(\d+)$/);

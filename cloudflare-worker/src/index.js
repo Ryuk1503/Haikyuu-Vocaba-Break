@@ -97,11 +97,13 @@ export class LobbyDO extends DurableObject {
     const rooms = (await this.ctx.storage.get('rooms')) || {};
     const now = Date.now();
 
+    const respond = (data, status = 200) => jsonResponse(data, status, request);
+
     // Clear all rooms endpoint (DELETE /api/rooms or POST /api/rooms?action=clearAll)
     if (request.method === 'DELETE' || url.searchParams.get('action') === 'clearAll') {
       const count = Object.keys(rooms).length;
       await this.ctx.storage.put('rooms', {});
-      return jsonResponse({ ok: true, cleared: count });
+      return respond({ ok: true, cleared: count });
     }
 
     // Prune stale rooms (> 30 min without activity, empty, or already started)
@@ -118,7 +120,7 @@ export class LobbyDO extends DurableObject {
       const openRooms = Object.values(rooms)
         .filter((r) => !r.started && r.playerCount > 0 && r.playerCount < 2 && !r.isPrivate)
         .sort((a, b) => b.createdAt - a.createdAt);
-      return jsonResponse({ ok: true, rooms: openRooms });
+      return respond({ ok: true, rooms: openRooms });
     }
 
     if (request.method === 'POST') {
@@ -141,7 +143,7 @@ export class LobbyDO extends DurableObject {
           };
         }
         await this.ctx.storage.put('rooms', rooms);
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       const hostName = String(body.hostName || 'Player 1').trim().slice(0, 24) || 'Player 1';
@@ -172,10 +174,10 @@ export class LobbyDO extends DurableObject {
         updatedAt: now,
       };
       await this.ctx.storage.put('rooms', rooms);
-      return jsonResponse({ ok: true, roomId, roomName, isPrivate, hasPassword: Boolean(password) });
+      return respond({ ok: true, roomId, roomName, isPrivate, hasPassword: Boolean(password) });
     }
 
-    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
+    return respond({ ok: false, error: 'Method not allowed' }, 405);
   }
 }
 
@@ -244,11 +246,11 @@ export class GameRoomDO extends DurableObject {
       room.started = false;
       room.autoState = null;
       await this.saveRoomData(room);
-      return jsonResponse({ ok: true });
+      return jsonResponse({ ok: true }, 200, request);
     }
 
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return jsonResponse({ ok: false, error: 'Expected WebSocket upgrade' }, 426);
+      return jsonResponse({ ok: false, error: 'Expected WebSocket upgrade' }, 426, request);
     }
 
     const roomId = url.pathname.split('/').pop().toUpperCase();

@@ -563,41 +563,6 @@ export class ShopSystem {
     return { ok: true, card, dustGained: dismantle, ownedAfter: this.getOwnedCount(cardId) };
   }
 
-  previewExcessDismantle(maxKeep = 4) {
-    let cardsCount = 0;
-    let dustGained = 0;
-    for (const [cardId, qty] of Object.entries(this.profile.collection)) {
-      if (qty > maxKeep) {
-        const card = this.cardMap.get(cardId);
-        if (!card) continue;
-        const extra = qty - maxKeep;
-        cardsCount += extra;
-        dustGained += extra * getRarityInfo(card.rarity).dismantle;
-      }
-    }
-    return { cardsCount, dustGained };
-  }
-
-  dismantleAllExcess(maxKeep = 4) {
-    let cardsCount = 0;
-    let dustGained = 0;
-    for (const [cardId, qty] of Object.entries(this.profile.collection)) {
-      if (qty > maxKeep) {
-        const card = this.cardMap.get(cardId);
-        if (!card) continue;
-        const extra = qty - maxKeep;
-        this.profile.collection[cardId] = maxKeep;
-        cardsCount += extra;
-        dustGained += extra * getRarityInfo(card.rarity).dismantle;
-      }
-    }
-    if (cardsCount > 0) {
-      this.profile.dust += dustGained;
-      this.saveProfile();
-    }
-    return { cardsCount, dustGained };
-  }
-
   // =========================================================================
   // MATCH COIN REWARDS & TOURNAMENT PRIZES
   // =========================================================================

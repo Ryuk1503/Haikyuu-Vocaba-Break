@@ -827,7 +827,7 @@ export async function handleAccountRequest(request, env, jsonResponse) {
   }
 
   // =========================================================================
-  // SHOP: BUY PACK / BOX, CRAFT, CRAFT MISSING, DISMANTLE, DISMANTLE EXCESS
+  // SHOP: BUY PACK / BOX, CRAFT, CRAFT MISSING, DISMANTLE
   // =========================================================================
   if (path === '/api/shop/buy' && method === 'POST') {
     const body = await request.json().catch(() => ({}));
@@ -934,29 +934,6 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     user.dust += dustGained;
     await saveUserState(env.DB, user);
     return jsonResponse({ ok: true, dustGained, account: serializeClientAccount(user) });
-  }
-
-  if (path === '/api/shop/dismantle-excess' && method === 'POST') {
-    const maxKeep = 4;
-    let cardsCount = 0;
-    let dustGained = 0;
-    for (const [cid, qty] of Object.entries(user.collection)) {
-      const n = Number(qty) || 0;
-      const keep = Math.max(maxKeep, STARTER_COLLECTION[cid] || 0);
-      if (n > keep) {
-        const card = CARD_MAP.get(cid);
-        if (!card) continue;
-        const extra = n - keep;
-        user.collection[cid] = keep;
-        cardsCount += extra;
-        dustGained += extra * getRarityInfo(card.rarity).dismantle;
-      }
-    }
-    if (cardsCount > 0) {
-      user.dust += dustGained;
-      await saveUserState(env.DB, user);
-    }
-    return jsonResponse({ ok: true, cardsCount, dustGained, account: serializeClientAccount(user) });
   }
 
   // =========================================================================

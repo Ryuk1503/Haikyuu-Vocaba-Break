@@ -442,37 +442,32 @@ input, textarea, select, [contenteditable] { user-select: text; }
     flex-shrink: 0;
 }
 .panel-ribbon-brand {
+    position: relative;
     display: inline-flex;
-    align-items: stretch;
+    align-items: center;
+    gap: 8px;
+    padding: 0 32px 0 14px;
+    border: none;
     background: var(--orange);
+    color: var(--ink-on-orange);
     clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
     flex-shrink: 0;
 }
 .panel-ribbon-back {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    padding: 0 4px 0 12px;
-    border: none;
-    background: transparent;
-    color: var(--ink-on-orange);
     cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 0.16s ease, transform 0.12s ease;
+    transition: filter 0.16s ease;
 }
 .panel-ribbon-back:hover {
-    background: rgba(9, 10, 13, 0.16);
+    filter: brightness(0.9);
 }
 .panel-ribbon-back:active {
-    background: rgba(9, 10, 13, 0.26);
-    transform: scale(0.95);
+    filter: brightness(0.82);
 }
 .ribbon-back-svg {
     width: 23px;
     height: 17px;
     display: block;
+    flex-shrink: 0;
     transform: skewX(-10deg);
     overflow: visible;
 }
@@ -492,7 +487,7 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .panel-ribbon-brand .panel-ribbon-title {
     background: transparent;
     clip-path: none;
-    padding: 9px 32px 9px 8px;
+    padding: 9px 0;
 }
 .panel-ribbon-title {
     display: inline-flex;

@@ -4556,13 +4556,6 @@ class VobacaApp {
     }
     const dbCol = document.getElementById('db-collection-summary');
     if (dbCol) dbCol.textContent = `Sở hữu ${progTxt}`;
-
-    const excess = this.shop.previewExcessDismantle(4);
-    const dbExcessBtn = document.getElementById('btn-db-dismantle-excess');
-    if (dbExcessBtn) {
-      dbExcessBtn.disabled = excess.cardsCount <= 0;
-      dbExcessBtn.textContent = excess.cardsCount > 0 ? `Tách dư (+${excess.dustGained})` : 'Tách dư';
-    }
   }
 
   bindShopEvents() {
@@ -5928,22 +5921,6 @@ class VobacaApp {
     this.packFlipTimers = [];
   }
 
-  async handleDismantleExcess() {
-    if (!this.shop || this.shopBusy) return;
-    this.shopBusy = true;
-    const res = await this.apiCall('/api/shop/dismantle-excess', 'POST', {});
-    this.shopBusy = false;
-    if (!res.ok) return this.toast(res.error || 'Không tách được thẻ dư.', true);
-    if (res.cardsCount <= 0) return this.toast('Không có thẻ nào dư quá 4 bản.');
-    if (res.account) this.applyServerAccount(res.account);
-    this.sfx.playCraftDust();
-    if (document.getElementById('deck-builder-modal')?.classList.contains('show')) {
-      this.renderDeckBuilderPool();
-      if (this.dbPreviewCard) this.updateDeckBuilderCraftBar(this.dbPreviewCard);
-    }
-    this.toast(`Đã tách ${res.cardsCount} thẻ dư → +${res.dustGained.toLocaleString('vi-VN')} Bụi!`);
-  }
-
   updateDeckBuilderCraftBar(card) {
     if (!card || !this.shop) return;
     const owned = this.shop.getOwnedCount(card.cardId);
@@ -6012,7 +5989,6 @@ class VobacaApp {
       document.getElementById(id)?.addEventListener('input', () => this.renderDeckBuilderPool());
       document.getElementById(id)?.addEventListener('change', () => this.renderDeckBuilderPool());
     }
-    document.getElementById('btn-db-dismantle-excess')?.addEventListener('click', () => this.handleDismantleExcess());
     document.getElementById('btn-db-craft-card')?.addEventListener('click', () => {
       if (!this.dbPreviewCard) return;
       this.craftCardById(this.dbPreviewCard.cardId);

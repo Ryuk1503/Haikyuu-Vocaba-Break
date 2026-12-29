@@ -4207,20 +4207,26 @@ class VobacaApp {
     });
     document.getElementById('pack-rare-spotlight')?.addEventListener('click', () => this.closeRareSpotlight());
 
-    // 1) Bulletproof window-level horizontal swipe-to-rip across real foil pack (100% WebView2 + Browser safe!)
-    const packWrap = document.getElementById('pack-foil-wrap');
-    if (packWrap) {
-      packWrap.addEventListener('pointerdown', (e) => {
+    // 1) Press-anywhere & slice-across-seam foil tear (hold outside pack, cuts progressively along tear line!)
+    const openingView = document.getElementById('shop-opening-view');
+    if (openingView) {
+      openingView.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !this.activePackSession || this.activePackSession.ripped) return;
+        const ripStage = document.getElementById('pack-rip-stage');
+        if (!ripStage || ripStage.classList.contains('hidden')) return;
+        if (e.target.closest('button')) return;
         e.preventDefault();
-        const rect = packWrap.getBoundingClientRect();
+        const sess = this.activePackSession;
+        if (typeof sess.tearPct !== 'number') sess.tearPct = 0;
+        if (typeof sess.tearDir !== 'number') sess.tearDir = 0;
         this.packTearDrag = {
-          startX: e.clientX,
+          startedOnPack: Boolean(e.target.closest('#pack-foil-wrap')),
           lastX: e.clientX,
+          lastY: e.clientY,
           totalDist: 0,
-          width: Math.max(140, rect.width),
+          touchedSeam: false,
         };
-        packWrap.classList.add('is-tearing');
+        this.updatePackTearProgress(e.clientX, e.clientY, e.clientX, e.clientY);
       });
     }
 
@@ -4241,25 +4247,15 @@ class VobacaApp {
     }
 
     window.addEventListener('pointermove', (e) => {
-      // Handle pack swipe-to-rip
+      // Handle progressive foil tear strictly along the horizontal tear seam
       if (this.packTearDrag && this.activePackSession && !this.activePackSession.ripped) {
         const d = this.packTearDrag;
-        const dx = e.clientX - d.startX;
-        d.totalDist += Math.abs(e.clientX - d.lastX);
+        const prevX = d.lastX;
+        const prevY = d.lastY;
+        d.totalDist += Math.hypot(e.clientX - prevX, e.clientY - prevY);
         d.lastX = e.clientX;
-        const pct = Math.min(100, Math.round((Math.max(Math.abs(dx), d.totalDist * 0.85) / (d.width * 0.48)) * 100));
-        const fill = document.getElementById('pack-tear-fill');
-        const sliceTop = document.getElementById('pack-foil-slice-top');
-        if (fill) fill.style.width = `${pct}%`;
-        if (sliceTop) {
-          const shift = Math.max(-18, Math.min(18, dx * 0.14));
-          sliceTop.style.transform = `translate(${shift}px, ${-pct * 0.08}px) rotate(${shift * 0.28}deg)`;
-        }
-        if (pct >= 100) {
-          this.packTearDrag = null;
-          document.getElementById('pack-foil-wrap')?.classList.remove('is-tearing');
-          this.triggerPackRip();
-        }
+        d.lastY = e.clientY;
+        this.updatePackTearProgress(prevX, prevY, e.clientX, e.clientY);
         return;
       }
 
@@ -4277,14 +4273,9 @@ class VobacaApp {
         const d = this.packTearDrag;
         this.packTearDrag = null;
         document.getElementById('pack-foil-wrap')?.classList.remove('is-tearing');
-        // Quick tap on pack (<10px) also tears open cleanly!
-        if (d.totalDist < 10 && this.activePackSession && !this.activePackSession.ripped) {
+        // Quick tap directly on pack without dragging still opens cleanly when untouched
+        if (d.startedOnPack && !d.touchedSeam && d.totalDist < 8 && this.activePackSession && !this.activePackSession.ripped && !(this.activePackSession.tearPct > 0)) {
           this.triggerPackRip();
-        } else {
-          const fill = document.getElementById('pack-tear-fill');
-          const sliceTop = document.getElementById('pack-foil-slice-top');
-          if (fill) fill.style.width = '0%';
-          if (sliceTop) sliceTop.style.transform = '';
         }
       }
       if (this.packSweepActive) {
@@ -4294,6 +4285,84 @@ class VobacaApp {
     };
     window.addEventListener('pointerup', endPackGestures);
     window.addEventListener('pointercancel', endPackGestures);
+  }
+
+  applyPackTearVisual(pct, dir) {
+    const fill = document.getElementById('pack-tear-fill');
+    const sliceTop = document.getElementById('pack-foil-slice-top');
+    const fromRight = dir === -1;
+    if (fill) {
+      fill.classList.toggle('from-right', fromRight);
+      fill.style.width = `${pct.toFixed(1)}%`;
+      fill.classList.toggle('is-active', pct > 0.5 && pct < 100);
+    }
+    if (sliceTop) {
+      if (pct <= 0.5) {
+        sliceTop.style.transformOrigin = '';
+        sliceTop.style.transform = '';
+      } else {
+        // Pivot on the uncut edge so the cut side physically peels open up to the cursor!
+        sliceTop.style.transformOrigin = fromRight ? '0% 11.5%' : '100% 11.5%';
+        const angle = (fromRight ? -1 : 1) * (pct * 0.14);
+        const liftY = -(pct * 0.07);
+        const shiftX = (fromRight ? -1 : 1) * (pct * 0.08);
+        sliceTop.style.transform = `translate(${shiftX.toFixed(1)}px, ${liftY.toFixed(1)}px) rotate(${angle.toFixed(2)}deg)`;
+      }
+    }
+  }
+
+  updatePackTearProgress(prevX, prevY, curX, curY) {
+    const sess = this.activePackSession;
+    const d = this.packTearDrag;
+    if (!sess || sess.ripped || !d) return;
+    const seam = document.getElementById('pack-foil-seam');
+    const wrap = document.getElementById('pack-foil-wrap');
+    if (!seam || !wrap) return;
+
+    const r = seam.getBoundingClientRect();
+    if (r.width < 10) return;
+
+    const midY = (r.top + r.bottom) * 0.5;
+    const yTol = 32; // Straight horizontal tear corridor around the seam
+    const segMinX = Math.min(prevX, curX);
+    const segMaxX = Math.max(prevX, curX);
+
+    // Must stay along the straight horizontal tear line corridor (dragging elsewhere does NOT cut!)
+    const hitsBandY = Math.abs(curY - midY) <= yTol;
+    const hitsBandX = segMaxX >= r.left && segMinX <= r.right;
+    if (!hitsBandY || !hitsBandX) return;
+
+    d.touchedSeam = true;
+    wrap.classList.add('is-tearing');
+
+    // Lock tear direction on first entry into the seam (left->right or right->left)
+    if (!sess.tearDir) {
+      const dx = curX - prevX;
+      if (Math.abs(dx) > 0.5) {
+        sess.tearDir = dx > 0 ? 1 : -1;
+      } else {
+        const rel = (curX - r.left) / r.width;
+        sess.tearDir = rel > 0.5 ? -1 : 1;
+      }
+    }
+
+    // Compute exact cursor reach along the seam from the active cut edge
+    const rawPct = sess.tearDir === 1
+      ? ((curX - r.left) / r.width) * 100
+      : ((r.right - curX) / r.width) * 100;
+    const clampedPct = Math.max(0, Math.min(100, rawPct));
+
+    // Progressive physical cut: advances monotonically up to cursor reach
+    if (clampedPct > (sess.tearPct || 0)) {
+      sess.tearPct = clampedPct;
+      this.applyPackTearVisual(sess.tearPct, sess.tearDir);
+    }
+
+    if (sess.tearPct >= 95) {
+      this.packTearDrag = null;
+      wrap.classList.remove('is-tearing');
+      this.triggerPackRip(sess.tearDir);
+    }
   }
 
   sweepFlipAtPoint(clientX, clientY) {
@@ -5129,6 +5198,8 @@ class VobacaApp {
     sess.ripped = false;
     sess.showingSummary = false;
     sess.flippedSet = new Set();
+    sess.tearPct = 0;
+    sess.tearDir = 0;
 
     document.getElementById('pack-rip-stage')?.classList.remove('hidden');
     document.getElementById('pack-reveal-stage')?.classList.add('hidden');
@@ -5152,30 +5223,45 @@ class VobacaApp {
     if (imgBot) imgBot.src = imgSrc;
 
     const sliceTop = document.getElementById('pack-foil-slice-top');
-    if (sliceTop) sliceTop.style.transform = '';
+    if (sliceTop) {
+      sliceTop.style.transform = '';
+      sliceTop.style.transformOrigin = '';
+    }
     const fill = document.getElementById('pack-tear-fill');
-    if (fill) fill.style.width = '0%';
+    if (fill) {
+      fill.style.width = '0%';
+      fill.classList.remove('from-right', 'is-active');
+    }
 
     const curPack = this.getCurrentPackCards();
     const packMaxTier = curPack.reduce((m, r) => Math.max(m, r.rarityInfo.tier), 0);
     const wrap = document.getElementById('pack-foil-wrap');
     if (wrap) {
-      wrap.classList.remove('is-ripping', 'is-tearing', 'tier-3', 'tier-4');
+      wrap.classList.remove('is-ripping', 'is-ripping-left', 'is-tearing', 'tier-3', 'tier-4');
       if (packMaxTier >= 4) wrap.classList.add('tier-4');
       else if (packMaxTier >= 3) wrap.classList.add('tier-3');
     }
   }
 
-  triggerPackRip() {
+  triggerPackRip(dir = 1) {
     const sess = this.activePackSession;
     if (!sess || sess.ripped) return;
     sess.ripped = true;
+    sess.tearPct = 100;
     this.sfx.playPackRip();
 
     const wrap = document.getElementById('pack-foil-wrap');
     const fill = document.getElementById('pack-tear-fill');
-    if (fill) fill.style.width = '100%';
-    if (wrap) wrap.classList.add('is-ripping');
+    if (fill) {
+      fill.classList.toggle('from-right', dir === -1);
+      fill.classList.remove('is-active');
+      fill.style.width = '100%';
+    }
+    if (wrap) {
+      wrap.classList.remove('is-tearing');
+      wrap.classList.toggle('is-ripping-left', dir === -1);
+      wrap.classList.add('is-ripping');
+    }
 
     const tid = setTimeout(() => {
       document.getElementById('pack-rip-stage')?.classList.add('hidden');

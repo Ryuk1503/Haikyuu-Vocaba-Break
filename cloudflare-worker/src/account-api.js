@@ -1350,13 +1350,41 @@ export async function handleAccountRequest(request, env, jsonResponse) {
     }
 
     if (path === '/api/admin/users' && method === 'GET') {
+      const now = Date.now();
+      const todayKey = getVietnamDateKey(now);
       const { results } = await env.DB.prepare(
-        `SELECT id, username, display_name, role, coins, dust, collection_json, checkin_json, created_at, updated_at
+        `SELECT id, username, display_name, role, coins, dust, collection_json, stats_json, checkin_json, custom_decks_json, selected_deck_id, created_at, updated_at
          FROM users ORDER BY id ASC LIMIT 200`
       ).all();
+      const { results: sessRows } = await env.DB.prepare(
+        'SELECT user_id, COUNT(*) AS cnt FROM sessions WHERE expires_at > ? GROUP BY user_id'
+      ).bind(now).all();
+      const sessMap = new Map();
+      let totalActiveSessions = 0;
+      for (const s of sessRows || []) {
+        const c = Number(s.cnt) || 0;
+        sessMap.set(Number(s.user_id), c);
+        totalActiveSessions += c;
+      }
+      let newToday = 0;
       const list = (results || []).map((r) => {
         const col = parseJsonSafe(r.collection_json, {});
+        const st = parseJsonSafe(r.stats_json, {});
         const ci = parseJsonSafe(r.checkin_json, {});
+        const decks = parseJsonSafe(r.custom_decks_json, []);
+        const totalCards = Object.values(col).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
+        const inv = (ci && typeof ci.inventory === 'object' && !Array.isArray(ci.inventory)) ? ci.inventory : {};
+        const inventoryCount = Object.values(inv).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
+        const redeemedCodes = (st && typeof st.redeemedCodes === 'object' && !Array.isArray(st.redeemedCodes))
+          ? Object.keys(st.redeemedCodes)
+          : [];
+        const customDecks = Array.isArray(decks)
+          ? decks.map((d) => ({
+              name: String(d?.name || 'Deck'),
+              count: Object.values(d?.cards || {}).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0),
+            }))
+          : [];
+        if (r.created_at && getVietnamDateKey(Number(r.created_at)) === todayKey) newToday += 1;
         return {
           id: r.id,
           username: r.username,
@@ -1365,12 +1393,31 @@ export async function handleAccountRequest(request, env, jsonResponse) {
           coins: r.coins,
           dust: r.dust,
           uniqueCards: Object.keys(col).length,
+          totalCards,
           checkinStreak: Number(ci.streak) || 0,
+          packsOpened: Number(st.packsOpened) || 0,
+          boxesOpened: Number(st.boxesOpened) || 0,
+          crafted: Number(st.crafted) || 0,
+          matchesToday: st.dailyRewards?.date === todayKey ? (Number(st.dailyRewards.count) || 0) : 0,
+          eventTokens: Number(ci.campaign?.tokens) || 0,
+          inventoryCount,
+          redeemedCodes,
+          customDecks,
+          selectedDeckId: r.selected_deck_id || '',
+          activeSessions: sessMap.get(Number(r.id)) || 0,
           createdAt: r.created_at,
           updatedAt: r.updated_at,
         };
       });
-      return jsonResponse({ ok: true, users: list });
+      return jsonResponse({
+        ok: true,
+        summary: {
+          totalUsers: list.length,
+          activeSessions: totalActiveSessions,
+          newToday,
+        },
+        users: list,
+      });
     }
 
     if (path === '/api/admin/force-update-check' && method === 'POST') {

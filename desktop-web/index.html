@@ -22,6 +22,9 @@
                 <span class="status-dot" id="server-status-dot"></span>
                 <span id="server-status-label">Đang kết nối Server...</span>
             </div>
+            <button type="button" class="menu-status-chip menu-admin-chip hidden" id="menu-admin-chip" title="Quản trị hệ thống (chỉ Admin trên bản .exe)">
+                <span>ADMIN</span>
+            </button>
             <button type="button" class="menu-status-chip menu-room-chip hidden" id="menu-active-room-chip" title="Quay lại phòng chờ Online đang tham gia">
                 <span class="status-dot online"></span>
                 <span id="menu-active-room-label">PHÒNG #------</span>
@@ -979,9 +982,9 @@
         </div>
     </div>
 
-    <!-- ADMIN ACCOUNT MANAGER MODAL (Fixed unified 820x540 Menu Window) -->
-    <div class="modal" id="admin-modal">
-        <div class="modal-content menu-modal-window">
+    <!-- ADMIN ACCOUNT MANAGER FULLSCREEN -->
+    <div class="modal modal-fullscreen" id="admin-modal">
+        <div class="modal-content menu-modal-window admin-fullscreen-window">
             <div class="panel-ribbon-head">
                 <button type="button" class="panel-ribbon-brand panel-ribbon-back" id="btn-close-admin" title="Quay lại (Esc)" aria-label="Quay lại">
                     <svg class="ribbon-back-svg" viewBox="0 0 28 20" fill="none" aria-hidden="true"><path class="rb-chev-main" d="M13.5 3L5.5 10L13.5 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/><path class="rb-chev-echo" d="M22.5 4.2L15.8 10L22.5 15.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg>
@@ -993,6 +996,11 @@
                 </div>
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill admin-modal-body">
+                <div class="admin-summary-strip" id="admin-summary-strip">
+                    <div class="admin-summary-chip"><span>TỔNG TÀI KHOẢN</span><strong id="admin-sum-users">-</strong></div>
+                    <div class="admin-summary-chip"><span>PHIÊN HOẠT ĐỘNG</span><strong id="admin-sum-sessions">-</strong></div>
+                    <div class="admin-summary-chip"><span>MỚI HÔM NAY</span><strong id="admin-sum-today">-</strong></div>
+                </div>
                 <div class="admin-user-list" id="admin-user-list"></div>
                 <div class="admin-editor-bar hidden" id="admin-editor-bar">
                     <div class="admin-editor-top">
@@ -1002,8 +1010,10 @@
                             <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-admin-reset-zero">Reset 0</button>
                             <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-reset-pass">Đổi MK</button>
                             <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-admin-delete-user">Xóa</button>
+                            <button type="button" class="admin-detail-close" id="btn-admin-close-detail" title="Đóng chi tiết" aria-label="Đóng chi tiết">&times;</button>
                         </div>
                     </div>
+                    <div class="admin-user-detail" id="admin-user-detail"></div>
                     <div class="admin-editor-inputs">
                         <label class="admin-num-field"><span>VB COIN</span><input type="number" id="admin-coins-input" class="text-input" min="0" step="50"></label>
                         <label class="admin-num-field"><span>BỤI</span><input type="number" id="admin-dust-input" class="text-input" min="0" step="50"></label>

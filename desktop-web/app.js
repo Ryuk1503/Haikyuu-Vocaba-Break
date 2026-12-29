@@ -392,6 +392,10 @@ class VobacaApp {
     document.getElementById('btn-admin-reset-zero')?.addEventListener('click', () => this.runAdminSimpleAction('reset_zero', 'Đã reset tài khoản về 0!'));
     document.getElementById('btn-admin-reset-pass')?.addEventListener('click', () => this.runAdminResetPassword());
     document.getElementById('btn-admin-delete-user')?.addEventListener('click', () => this.deleteSelectedAdminUser());
+    document.getElementById('btn-admin-close-detail')?.addEventListener('click', () => {
+      this.adminSelectedUserId = null;
+      this.renderAdminUsers();
+    });
 
     // Primary 4 Left-Protruding Buttons
     document.getElementById('btn-menu-play')?.addEventListener('click', () => {
@@ -1014,6 +1018,8 @@ class VobacaApp {
     this.updateCheckInBadge();
     this.updateInventoryBadge();
     this.syncPlayerBadgeAndSpeedUI();
+    const isDesktopAdmin = Boolean(window.__TAURI__?.core?.invoke) && account.role === 'admin';
+    document.getElementById('menu-admin-chip')?.classList.toggle('hidden', !isDesktopAdmin);
   }
 
   syncAccountMetaToServer() {
@@ -1033,9 +1039,17 @@ class VobacaApp {
   }
 
   async openAdminModal() {
-    if (this.authAccount?.role !== 'admin') return;
+    if (!window.__TAURI__?.core?.invoke || this.authAccount?.role !== 'admin') return;
     document.getElementById('admin-modal')?.classList.add('show');
     await this.refreshAdminUsers();
+  }
+
+  formatAdminTime(ts) {
+    const n = Number(ts) || 0;
+    if (!n) return '-';
+    const d = new Date(n);
+    const pad = (v) => String(v).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
   async refreshAdminUsers() {
@@ -1047,6 +1061,13 @@ class VobacaApp {
       return;
     }
     this.adminUsers = res.users || [];
+    const sum = res.summary || {};
+    const uEl = document.getElementById('admin-sum-users');
+    const sEl = document.getElementById('admin-sum-sessions');
+    const tEl = document.getElementById('admin-sum-today');
+    if (uEl) uEl.textContent = String(sum.totalUsers ?? this.adminUsers.length);
+    if (sEl) sEl.textContent = String(sum.activeSessions ?? 0);
+    if (tEl) tEl.textContent = String(sum.newToday ?? 0);
     this.renderAdminUsers();
   }
 
@@ -1064,6 +1085,7 @@ class VobacaApp {
       row.className = 'admin-user-row' + (u.id === this.adminSelectedUserId ? ' is-selected' : '');
       row.innerHTML = `
         <div class="admin-user-id">
+          <span class="admin-id-num">#${u.id}</span>
           ${u.role === 'admin' ? '<span class="admin-role-tag">ADMIN</span>' : ''}
           <strong>@${this.escapeHtml(u.username)}</strong>
           <span>${this.escapeHtml(u.displayName)}</span>
@@ -1072,6 +1094,7 @@ class VobacaApp {
         <span class="admin-stat-dust">${Number(u.dust).toLocaleString('vi-VN')} Bụi</span>
         <span class="admin-stat-meta">${u.uniqueCards} thẻ</span>
         <span class="admin-stat-meta">ĐD ${u.checkinStreak}/7</span>
+        <span class="admin-stat-meta">${this.formatAdminTime(u.updatedAt)}</span>
       `;
       row.addEventListener('click', () => this.selectAdminUser(u.id));
       listEl.appendChild(row);
@@ -1091,7 +1114,30 @@ class VobacaApp {
     if (!bar) return;
     bar.classList.remove('hidden');
     const lbl = document.getElementById('admin-selected-user');
-    if (lbl) lbl.textContent = `@${u.username} (${u.displayName})`;
+    if (lbl) lbl.textContent = `#${u.id} @${u.username} (${u.displayName})`;
+    const detailEl = document.getElementById('admin-user-detail');
+    if (detailEl) {
+      const codesTxt = (u.redeemedCodes && u.redeemedCodes.length > 0) ? u.redeemedCodes.join(', ') : 'Chưa nhập';
+      const decksTxt = (u.customDecks && u.customDecks.length > 0)
+        ? u.customDecks.map((d) => `${d.name} (${d.count})`).join(', ')
+        : 'Chưa tạo';
+      detailEl.innerHTML = `
+        <div class="admin-detail-grid">
+          <div><span>Tạo lúc:</span> <strong>${this.formatAdminTime(u.createdAt)}</strong></div>
+          <div><span>Hoạt động:</span> <strong>${this.formatAdminTime(u.updatedAt)}</strong></div>
+          <div><span>Phiên online:</span> <strong>${u.activeSessions ?? 0}</strong></div>
+          <div><span>Bộ sưu tập:</span> <strong>${u.uniqueCards} loại (${u.totalCards ?? u.uniqueCards} lá)</strong></div>
+          <div><span>Pack / Box:</span> <strong>${u.packsOpened ?? 0} / ${u.boxesOpened ?? 0}</strong></div>
+          <div><span>Chế tạo / Túi:</span> <strong>${u.crafted ?? 0} / ${u.inventoryCount ?? 0}</strong></div>
+          <div><span>Trận hôm nay:</span> <strong>${u.matchesToday ?? 0}/40</strong></div>
+          <div><span>Lông Quạ:</span> <strong>${u.eventTokens ?? 0}</strong></div>
+        </div>
+        <div class="admin-detail-extra">
+          <div><span>Promo đã dùng:</span> <strong>${this.escapeHtml(codesTxt)}</strong></div>
+          <div><span>Deck tự tạo:</span> <strong>${this.escapeHtml(decksTxt)}</strong></div>
+        </div>
+      `;
+    }
     const cInp = document.getElementById('admin-coins-input');
     const dInp = document.getElementById('admin-dust-input');
     if (cInp) cInp.value = String(u.coins);

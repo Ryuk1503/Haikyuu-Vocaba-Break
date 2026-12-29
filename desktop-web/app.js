@@ -1915,32 +1915,59 @@ class VobacaApp {
     if (!stage || !coin) return;
     stage.querySelectorAll('.vfx-coin-overlay').forEach((n) => n.remove());
     if (this.coinFlipTimer) clearTimeout(this.coinFlipTimer);
+    if (this.coinFlipFadeTimer) clearTimeout(this.coinFlipFadeTimer);
 
     const isTails = coin.result === 'tails';
-    const resLabel = isTails ? 'SẤP' : 'NGỬA';
     const winnerName = this.playerNames[coin.winner] || `P${coin.winner}`;
+    const resultIcon = isTails ? 'assets/items/coin-tails.webp' : 'assets/items/coin-heads.webp';
     const el = document.createElement('div');
-    el.className = 'vfx-coin-overlay';
+    el.className = `vfx-coin-overlay${isTails ? ' is-tails' : ''}`;
     el.innerHTML = `
-      <div class="vfx-coin-disc${isTails ? ' is-tails' : ''}">
-        <div class="vfx-coin-face front"><strong>NGỬA</strong><small>HEADS</small></div>
-        <div class="vfx-coin-face back"><strong>SẤP</strong><small>TAILS</small></div>
+      <div class="vfx-coin-stage">
+        <div class="vfx-coin-aura"></div>
+        <div class="vfx-coin-shadow"></div>
+        <div class="vfx-coin-rig">
+          <div class="vfx-coin-disc${isTails ? ' is-tails' : ''}">
+            <div class="vfx-coin-face front">
+              <img src="assets/items/coin-heads.webp" alt="">
+              <span class="vfx-coin-glint"></span>
+            </div>
+            <div class="vfx-coin-edge e1"></div>
+            <div class="vfx-coin-edge e2"></div>
+            <div class="vfx-coin-edge e3"></div>
+            <div class="vfx-coin-edge e4"></div>
+            <div class="vfx-coin-face back">
+              <img src="assets/items/coin-tails.webp" alt="">
+              <span class="vfx-coin-glint"></span>
+            </div>
+          </div>
+        </div>
+        <div class="vfx-coin-ring"></div>
       </div>
-      <div class="vfx-coin-verdict">${resLabel} - ${this.escapeHtml(winnerName)} ĐI TRƯỚC!</div>
+      <div class="vfx-coin-verdict">
+        <img class="vfx-coin-verdict-icon" src="${resultIcon}" alt="">
+        <span>${this.escapeHtml(winnerName)} ĐI TRƯỚC!</span>
+      </div>
     `;
     stage.appendChild(el);
     this.sfx.playSkillTrigger();
 
-    this.coinFlipHoldUntil = Date.now() + 1650;
-    this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, 1700);
+    const totalMs = 1980;
+    this.coinFlipHoldUntil = Date.now() + totalMs;
+    this.extraBotDelayMs = Math.max(this.extraBotDelayMs || 0, totalMs + 80);
+    this.coinFlipFadeTimer = setTimeout(() => {
+      el.classList.add('is-leaving');
+    }, totalMs - 240);
     this.coinFlipTimer = setTimeout(() => {
       el.remove();
       this.coinFlipHoldUntil = 0;
+      this.coinFlipTimer = null;
+      this.coinFlipFadeTimer = null;
       if (this.state) {
         if (this.getDirectPickMode(this.state.pendingPrompt)) this.renderBoard();
         else this.renderCenterAndBottomPrompt();
       }
-    }, 1650);
+    }, totalMs);
   }
 
   showSkillCutInBanner(banner) {
@@ -3375,14 +3402,15 @@ class VobacaApp {
     restorePill.classList.toggle('hidden', !this.courtPeeked);
   }
 
-  makeTacticalTile({ label, desc, hotkey, variant = 'primary', normalDesc = false, disabled = false, onClick }) {
+  makeTacticalTile({ label, desc, hotkey, variant = 'primary', normalDesc = false, disabled = false, iconSrc = '', extraClass = '', onClick }) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `tactical-tile ${variant}` + (disabled ? ' is-disabled' : '');
+    btn.className = `tactical-tile ${variant}` + (extraClass ? ` ${extraClass}` : '') + (disabled ? ' is-disabled' : '');
     btn.disabled = Boolean(disabled);
     if (hotkey && !disabled) btn.dataset.hotkey = String(hotkey);
     btn.innerHTML = `
       <span class="tactical-tile-inner">
+        ${iconSrc ? `<img class="tactical-tile-coin" src="${iconSrc}" alt="">` : ''}
         <span class="tactical-tile-head">
           <span class="tactical-tile-label">${this.escapeHtml(label)}</span>
           ${hotkey ? `<span class="tactical-hotkey">${hotkey}</span>` : ''}
@@ -3829,13 +3857,22 @@ class VobacaApp {
       dialog.classList.toggle('is-stat-choice', isStatChoice);
       const grid = document.createElement('div');
       grid.className = 'tactical-grid' + (isStatChoice ? ' cols-stats-row' : (opts.length > 2 ? ' cols-multi' : ''));
+      const isCoinChoice = rType === 'opening_coin_toss';
       opts.forEach((opt, idx) => {
+        const coinIcon = isCoinChoice
+          ? (opt.id === 'tails' ? 'assets/items/coin-tails.webp' : 'assets/items/coin-heads.webp')
+          : '';
+        const coinCls = isCoinChoice
+          ? (opt.id === 'tails' ? 'coin-tile is-tails' : 'coin-tile is-heads')
+          : '';
         grid.appendChild(this.makeTacticalTile({
           label: opt.label,
-          desc: opt.desc || '',
-          normalDesc: Boolean(opt.desc),
+          desc: isCoinChoice ? (opt.id === 'tails' ? 'Mặt Bóng chuyền Bạc' : 'Mặt Quạ Vàng') : (opt.desc || ''),
+          normalDesc: Boolean(opt.desc || isCoinChoice),
           hotkey: idx + 1,
-          variant: 'primary',
+          variant: isCoinChoice ? 'secondary' : 'primary',
+          iconSrc: coinIcon,
+          extraClass: coinCls,
           disabled: Boolean(opt.disabled),
           onClick: () => this.dispatchAutoAction({ type: 'resolvePrompt', choice: opt.id }),
         }));

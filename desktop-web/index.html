@@ -558,9 +558,18 @@
             </div>
             <div class="panel-ribbon-body menu-modal-body-fill">
                 <div class="menu-window-stack settings-compact-stack">
-                    <div class="settings-field">
-                        <label class="settings-label" for="player-name-input">Tên người chơi</label>
-                        <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+                    <div class="settings-grid-2">
+                        <div class="settings-field">
+                            <label class="settings-label" for="player-name-input">Tên người chơi</label>
+                            <input type="text" id="player-name-input" class="text-input" placeholder="Nhập tên của bạn..." maxlength="24">
+                        </div>
+                        <div class="settings-field">
+                            <label class="settings-label" for="settings-promo-code-input">Promo Code</label>
+                            <div class="settings-promo-row">
+                                <input type="text" id="settings-promo-code-input" class="text-input code-input" placeholder="Nhập mã quà..." maxlength="32">
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-redeem-promo-code">NHẬN</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="settings-grid-2">
                         <div class="settings-field">
@@ -576,13 +585,6 @@
                                 <span class="settings-vol-val" id="settings-crowd-vol-val">100%</span>
                             </div>
                             <input type="range" id="settings-crowd-volume" class="settings-range" min="0" max="100" step="5" value="100">
-                        </div>
-                    </div>
-                    <div class="settings-field">
-                        <label class="settings-label" for="settings-promo-code-input">Promo Code (Quà gửi về mục Thông báo)</label>
-                        <div class="settings-promo-row">
-                            <input type="text" id="settings-promo-code-input" class="text-input code-input" placeholder="Nhập mã quà tặng..." maxlength="32">
-                            <button type="button" class="btn btn-primary btn-sm" id="btn-redeem-promo-code">NHẬN CODE</button>
                         </div>
                     </div>
                     <div class="settings-field">
@@ -761,7 +763,7 @@
                         <select id="bot-opp-select" class="select-input"></select>
                     </div>
                     <div class="bot-rules-note">
-                        Đầu trận tung đồng xu (bạn đoán <strong>Ngửa / Sấp</strong>) chọn người giao bóng trước, sau đó đổi bài khởi đầu. Thắng Bot nhận <strong>+150 VB Coin</strong> (+30 Coin mỗi set ăn được).
+                        Thắng Bot nhận <strong>+150 VB Coin</strong> (+30 Coin mỗi set ăn được).
                     </div>
                 </div>
                 <div class="menu-window-footer">

@@ -140,21 +140,26 @@ export class VobacaEngine {
   }
 
   pushOpeningMulligan(state, firstPlayer) {
-    const second = firstPlayer === 1 ? 2 : 1;
     state.phase = 'mulligan';
     state.turnPlayer = firstPlayer;
     this.pushPrompt(state, {
       id: uid(),
       kind: 'selectCards',
       mode: 'mulligan',
-      player: firstPlayer,
+      simultaneous: true,
+      player: 0,
+      pendingPlayers: [1, 2],
+      donePlayers: [],
+      candidatesByPlayer: {
+        1: [...state.hands[1]],
+        2: [...state.hands[2]],
+      },
       cardName: 'ĐỔI BÀI KHỞI ĐẦU',
       sourceLabel: 'MULLIGAN',
       text: 'Chọn các lá muốn đổi để trả về bộ bài, xáo và rút lại đúng số lá (hoặc giữ nguyên 6 lá).',
-      candidates: [...state.hands[firstPlayer]],
       min: 0,
-      max: state.hands[firstPlayer].length,
-      onResolve: { type: 'mulligan', nextPlayer: second },
+      max: Math.max(state.hands[1].length, state.hands[2].length),
+      onResolve: { type: 'mulligan_simultaneous' },
     });
   }
 
@@ -1403,6 +1408,45 @@ export class VobacaEngine {
         state.phase = 'serve';
       }
       if (!state.pendingPrompt) this.advancePromptQueue(state);
+      return;
+    }
+
+    if (meta.type === 'mulligan_simultaneous') {
+      const pending = Array.isArray(prompt.pendingPlayers) ? [...prompt.pendingPlayers] : [];
+      const actor = Number(action.player) || pending[0];
+      if (!pending.includes(actor)) {
+        // Restore prompt (duplicate / stale submit)
+        state.pendingPrompt = prompt;
+        return;
+      }
+
+      const selectedIds = action.selectedIds || [];
+      if (selectedIds.length > 0) {
+        const returned = [];
+        for (const id of selectedIds) {
+          const idx = state.hands[actor].findIndex((c) => c.uniqueId === id);
+          if (idx !== -1) returned.push(state.hands[actor].splice(idx, 1)[0]);
+        }
+        state.decks[actor].push(...returned);
+        state.decks[actor] = shuffle(state.decks[actor]);
+        this.drawCards(state, actor, returned.length);
+        this.log(state, `${state.playerNames[actor]} đổi ${returned.length} lá.`);
+      } else {
+        this.log(state, `${state.playerNames[actor]} giữ nguyên 6 lá.`);
+      }
+
+      prompt.pendingPlayers = pending.filter((pl) => pl !== actor);
+      prompt.donePlayers = [...(prompt.donePlayers || []), actor];
+      if (prompt.candidatesByPlayer) prompt.candidatesByPlayer[actor] = [];
+
+      if (prompt.pendingPlayers.length > 0) {
+        // Keep the SAME prompt instance & id so the other player's UI stays uninterrupted!
+        state.pendingPrompt = prompt;
+      } else {
+        state.phase = 'serve';
+        state.turnPlayer = state.servingPlayer;
+        if (!state.pendingPrompt) this.advancePromptQueue(state);
+      }
       return;
     }
 

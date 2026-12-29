@@ -1699,7 +1699,9 @@ class VobacaApp {
   scheduleBotIfNeeded() {
     this.clearBotTimer();
     if (this.rulesMode !== 'auto' || this.playMode !== 'bot' || !this.state || this.state.winner) return;
-    const actor = this.state.pendingPrompt ? this.state.pendingPrompt.player : this.state.turnPlayer;
+    const pr = this.state.pendingPrompt;
+    const botSimMulligan = Boolean(pr?.simultaneous && pr.pendingPlayers?.includes(2));
+    const actor = pr ? (botSimMulligan ? 2 : pr.player) : this.state.turnPlayer;
     if (actor !== 2) return;
 
     const waitMs = BOT_ACTION_DELAY_MS + (this.extraBotDelayMs || 0);
@@ -1919,7 +1921,6 @@ class VobacaApp {
 
     const isTails = coin.result === 'tails';
     const winnerName = this.playerNames[coin.winner] || `P${coin.winner}`;
-    const resultIcon = isTails ? 'assets/items/coin-tails.webp' : 'assets/items/coin-heads.webp';
     const el = document.createElement('div');
     el.className = `vfx-coin-overlay${isTails ? ' is-tails' : ''}`;
     el.innerHTML = `
@@ -1944,10 +1945,7 @@ class VobacaApp {
         </div>
         <div class="vfx-coin-ring"></div>
       </div>
-      <div class="vfx-coin-verdict">
-        <img class="vfx-coin-verdict-icon" src="${resultIcon}" alt="">
-        <span>${this.escapeHtml(winnerName)} ĐI TRƯỚC!</span>
-      </div>
+      <div class="vfx-coin-verdict">${this.escapeHtml(winnerName)} ĐI TRƯỚC!</div>
     `;
     stage.appendChild(el);
     this.sfx.playSkillTrigger();
@@ -3114,8 +3112,8 @@ class VobacaApp {
       document.getElementById('match-result-modal')?.classList.remove('show');
     }
 
-    const prompt = s.pendingPrompt;
-    if (prompt) {
+    const rawPrompt = s.pendingPrompt;
+    if (rawPrompt) {
       if (this.coinFlipHoldUntil > Date.now()) {
         this.hideCourtOverlay();
         this.hideDirectPickBanner();
@@ -3125,14 +3123,38 @@ class VobacaApp {
       if (this.skillBannerHoldUntil > Date.now()) {
         this.hideCourtOverlay();
         this.hideDirectPickBanner();
-        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang kích hoạt “${this.escapeHtml(prompt.cardName || '')}”...</span>`;
+        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang kích hoạt “${this.escapeHtml(rawPrompt.cardName || '')}”...</span>`;
         return;
       }
-      if (!this.canLocalUserControl(prompt.player)) {
+
+      // Resolve simultaneous prompt (e.g., both players mulligan at the same time)
+      let prompt = rawPrompt;
+      if (rawPrompt.simultaneous) {
+        const pending = rawPrompt.pendingPlayers || [];
+        const localPlayer = this.playMode === 'online'
+          ? this.myPlayer
+          : (pending.includes(1) ? 1 : (this.canLocalUserControl(2) && pending.includes(2) ? 2 : null));
+        if (!localPlayer || !pending.includes(localPlayer)) {
+          this.hideDirectPickBanner();
+          if (this.zoneInspectState) this.renderZoneInspectOverlay();
+          else this.hideCourtOverlay();
+          const waitTarget = pending[0];
+          const waitName = waitTarget ? (this.playerNames[waitTarget] || `P${waitTarget}`) : 'đối thủ';
+          promptBody.innerHTML = `<span class="bottom-prompt-main">Đã xong đổi bài - đang chờ ${this.escapeHtml(waitName)}...</span>`;
+          return;
+        }
+        const myCandidates = rawPrompt.candidatesByPlayer?.[localPlayer] || s.hands?.[localPlayer] || [];
+        prompt = {
+          ...rawPrompt,
+          player: localPlayer,
+          candidates: myCandidates,
+          max: myCandidates.length,
+        };
+      } else if (!this.canLocalUserControl(rawPrompt.player)) {
         this.hideDirectPickBanner();
         if (this.zoneInspectState) this.renderZoneInspectOverlay();
         else this.hideCourtOverlay();
-        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang chờ ${this.escapeHtml(this.playerNames[prompt.player])} xử lý “${this.escapeHtml(prompt.cardName)}”...</span>`;
+        promptBody.innerHTML = `<span class="bottom-prompt-main">Đang chờ ${this.escapeHtml(this.playerNames[rawPrompt.player])} xử lý “${this.escapeHtml(rawPrompt.cardName)}”...</span>`;
         return;
       }
 
@@ -3481,7 +3503,7 @@ class VobacaApp {
   }
 
   renderCourtPromptOverlay(prompt) {
-    const key = `prompt:${prompt.id}`;
+    const key = prompt.simultaneous ? `prompt:${prompt.id}:${prompt.player}` : `prompt:${prompt.id}`;
     const overlay = document.getElementById('court-overlay');
     overlay.classList.remove('hidden');
     if (this.activeOverlayKey === key) {
@@ -3787,7 +3809,9 @@ class VobacaApp {
         }
       });
       confirmBtn.addEventListener('click', () => {
-        this.dispatchAutoAction({ type: 'resolvePrompt', selectedIds: [...this.pickerSelected] });
+        const payload = { type: 'resolvePrompt', selectedIds: [...this.pickerSelected] };
+        if (prompt.simultaneous) payload.player = prompt.player;
+        this.dispatchAutoAction(payload);
       });
 
       bodyEl.appendChild(grid);
@@ -3867,8 +3891,8 @@ class VobacaApp {
           : '';
         grid.appendChild(this.makeTacticalTile({
           label: opt.label,
-          desc: isCoinChoice ? (opt.id === 'tails' ? 'Mặt Quạ Xám' : 'Mặt Bóng chuyền Vàng') : (opt.desc || ''),
-          normalDesc: Boolean(opt.desc || isCoinChoice),
+          desc: isCoinChoice ? '' : (opt.desc || ''),
+          normalDesc: Boolean(!isCoinChoice && opt.desc),
           hotkey: idx + 1,
           variant: isCoinChoice ? 'secondary' : 'primary',
           iconSrc: coinIcon,

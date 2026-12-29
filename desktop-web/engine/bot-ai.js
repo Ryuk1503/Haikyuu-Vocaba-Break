@@ -366,7 +366,11 @@ export function chooseBotAction(engine, state, botPlayer) {
   // =========================================================================
   const prompt = state.pendingPrompt;
   if (prompt) {
-    if (prompt.player !== botPlayer) return null;
+    if (prompt.simultaneous && prompt.mode === 'mulligan') {
+      if (!prompt.pendingPlayers?.includes(botPlayer)) return null;
+    } else if (prompt.player !== botPlayer) {
+      return null;
+    }
 
     if (prompt.kind === 'confirm') {
       const meta = prompt.onResolve || {};
@@ -440,7 +444,7 @@ export function chooseBotAction(engine, state, botPlayer) {
 
     if (prompt.kind === 'selectCards') {
       if (prompt.mode === 'mulligan') {
-        const hand = prompt.candidates || [];
+        const hand = (prompt.simultaneous ? prompt.candidatesByPlayer?.[botPlayer] : prompt.candidates) || state.hands[botPlayer] || [];
         const events = hand.filter((c) => c.type === 'event');
         const chars = hand.filter((c) => c.type === 'character');
         const toSwap = [];
@@ -465,7 +469,7 @@ export function chooseBotAction(engine, state, botPlayer) {
           const weak = chars.filter((c) => (Number(c.toss) || 0) === 0 && (Number(c.receive) || 0) <= 2 && (Number(c.attack) || 0) <= 2).slice(0, 1);
           for (const c of weak) toSwap.push(c.uniqueId);
         }
-        return { type: 'resolvePrompt', selectedIds: [...new Set(toSwap)] };
+        return { type: 'resolvePrompt', player: botPlayer, selectedIds: [...new Set(toSwap)] };
       }
 
       if (prompt.max === 0 || prompt.mode === 'inspect') {

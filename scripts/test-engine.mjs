@@ -39,18 +39,23 @@ const engine = new VobacaEngine(cards);
 const duoCard = cards.find((c) => c.skill && /treat its card name as/i.test(c.skill));
 const testDeck = { [duoCard.cardId]: 4, 'HV-D01-001-EN-D': 4, 'HV-D01-002-EN-D': 4, 'HV-D01-003-EN-D': 4, 'HV-D01-005-EN-D': 4, 'HV-D01-008-EN-D': 4, 'HV-D01-009-EN-D': 4, 'HV-D01-010-EN-D': 4, 'HV-D01-011-EN-D': 4, 'HV-D01-012-EN-D': 4 };
 const st = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1);
-if (st.phase !== 'mulligan' || st.pendingPrompt?.mode !== 'mulligan' || st.pendingPrompt.player !== 1) {
-  throw new Error('Opening mulligan prompt failed! Got: ' + JSON.stringify(st.pendingPrompt));
+if (st.phase !== 'mulligan' || st.pendingPrompt?.mode !== 'mulligan' || !st.pendingPrompt.simultaneous || st.pendingPrompt.pendingPlayers.length !== 2) {
+  throw new Error('Opening simultaneous mulligan prompt failed! Got: ' + JSON.stringify(st.pendingPrompt));
 }
-engine.applyAction(st, { type: 'resolvePrompt', selectedIds: [st.hands[1][0].uniqueId, st.hands[1][1].uniqueId] });
-if (st.hands[1].length !== 6 || st.pendingPrompt?.player !== 2) {
-  throw new Error('P1 mulligan did not redraw to 6 or advance to P2!');
+engine.applyAction(st, { type: 'resolvePrompt', player: 1, selectedIds: [st.hands[1][0].uniqueId, st.hands[1][1].uniqueId] });
+if (st.hands[1].length !== 6 || st.phase !== 'mulligan' || st.pendingPrompt?.pendingPlayers.join(',') !== '2') {
+  throw new Error('P1 simultaneous mulligan did not redraw to 6 or wait for P2!');
 }
-engine.applyAction(st, { type: 'resolvePrompt', selectedIds: [] });
+// Duplicate submit from P1 must be safely ignored
+engine.applyAction(st, { type: 'resolvePrompt', player: 1, selectedIds: [] });
+if (st.phase !== 'mulligan' || st.pendingPrompt?.pendingPlayers.join(',') !== '2') {
+  throw new Error('Duplicate mulligan submit from P1 was not ignored!');
+}
+engine.applyAction(st, { type: 'resolvePrompt', player: 2, selectedIds: [] });
 if (st.phase !== 'serve' || st.pendingPrompt !== null) {
-  throw new Error('Mulligan did not transition to serve phase!');
+  throw new Error('Simultaneous mulligan did not transition to serve phase!');
 }
-console.log('PASS: Mulligan phase (swap 2 -> redraw 6 -> P2 keep -> serve) passed cleanly!');
+console.log('PASS: Simultaneous Mulligan phase (P1 swap 2 -> P2 keep -> serve) passed cleanly!');
 
 const duoInstance = { ...duoCard, uniqueId: 'test-duo-1', effectiveName: duoCard.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
 st.hands[1].push(duoInstance);
@@ -210,7 +215,7 @@ engine.applyAction(bState, { type: 'playCard', cardUniqueId: 'bok-2' });
 if (bState.pendingPrompt !== null || engine.getCardStat(bState, 1, bState.zones[1].attack, 'attack', 'attack') !== 0) {
   throw new Error('Bokuto should NOT trigger when Guts becomes 4 (even) after entering!');
 }
-// Test 6: Opening Coin Toss (Sấp/Ngửa) + Full 2-Player Online Mulligan Sync (both first & second player swap cards!)
+// Test 6: Opening Coin Toss (Sấp/Ngửa) + Full 2-Player Simultaneous Online Mulligan Sync (out-of-order submit & privacy!)
 const sanitizeForPlayer = (state, viewer) => {
   const opp = viewer === 1 ? 2 : 1;
   const copy = JSON.parse(JSON.stringify(state));
@@ -218,8 +223,12 @@ const sanitizeForPlayer = (state, viewer) => {
   if (Array.isArray(copy.decks?.[opp])) copy.decks[opp] = { count: copy.decks[opp].length };
   if (Array.isArray(copy.scores?.[1])) copy.scores[1] = copy.scores[1].map(() => ({ hidden: true }));
   if (Array.isArray(copy.scores?.[2])) copy.scores[2] = copy.scores[2].map(() => ({ hidden: true }));
-  if (copy.pendingPrompt && copy.pendingPrompt.player !== viewer && Array.isArray(copy.pendingPrompt.candidates)) {
-    copy.pendingPrompt.candidates = [];
+  if (copy.pendingPrompt) {
+    if (copy.pendingPrompt.simultaneous && copy.pendingPrompt.candidatesByPlayer) {
+      copy.pendingPrompt.candidatesByPlayer = { [viewer]: copy.pendingPrompt.candidatesByPlayer[viewer] || [] };
+    } else if (copy.pendingPrompt.player !== viewer && Array.isArray(copy.pendingPrompt.candidates)) {
+      copy.pendingPrompt.candidates = [];
+    }
   }
   return copy;
 };
@@ -235,26 +244,28 @@ if (p2InitView.hands[2].some((c) => c.hidden || !c.artwork) || !p2InitView.hands
 engine.applyAction(coinState, { type: 'resolvePrompt', choice: 'heads' });
 const firstP = coinState.lastCoinToss.winner;
 const secondP = firstP === 1 ? 2 : 1;
-if (coinState.servingPlayer !== firstP || coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== firstP) {
-  throw new Error('Opening coin toss did not set winner & advance to first player mulligan!');
+if (coinState.servingPlayer !== firstP || coinState.phase !== 'mulligan' || !coinState.pendingPrompt?.simultaneous) {
+  throw new Error('Opening coin toss did not set winner & advance to simultaneous mulligan!');
 }
-// First player swaps 2 cards -> MUST advance to second player mulligan with all 6 real candidates!
+// BOTH players see their own 6 candidates and NEVER the opponent's!
 const pFirstView = sanitizeForPlayer(coinState, firstP);
-if (pFirstView.pendingPrompt.candidates.length !== 6 || pFirstView.pendingPrompt.candidates.some((c) => c.hidden || !c.artwork)) {
-  throw new Error('First player mulligan candidates missing artwork!');
-}
-engine.applyAction(coinState, { type: 'resolvePrompt', selectedIds: [coinState.hands[firstP][0].uniqueId, coinState.hands[firstP][1].uniqueId] });
-if (coinState.phase !== 'mulligan' || coinState.pendingPrompt?.player !== secondP || coinState.turnPlayer !== secondP) {
-  throw new Error('Second player did NOT receive mulligan after first player swapped!');
-}
 const pSecondView = sanitizeForPlayer(coinState, secondP);
-if (pSecondView.pendingPrompt.candidates.length !== 6 || pSecondView.pendingPrompt.candidates.some((c) => c.hidden || !c.artwork)) {
-  throw new Error('Second player mulligan candidates missing artwork!');
+if (pFirstView.pendingPrompt.candidatesByPlayer[firstP].length !== 6 || pFirstView.pendingPrompt.candidatesByPlayer[secondP] !== undefined) {
+  throw new Error('First player simultaneous mulligan view corrupted or leaked opponent hand!');
 }
-// Second player swaps 1 card -> MUST advance cleanly to serve phase with servingPlayer === firstP!
-engine.applyAction(coinState, { type: 'resolvePrompt', selectedIds: [coinState.hands[secondP][0].uniqueId] });
+if (pSecondView.pendingPrompt.candidatesByPlayer[secondP].length !== 6 || pSecondView.pendingPrompt.candidatesByPlayer[firstP] !== undefined) {
+  throw new Error('Second player simultaneous mulligan view corrupted or leaked opponent hand!');
+}
+// Second player submits FIRST (out of turn order!) -> firstP keeps exact same prompt.id & 6 candidates!
+const origPromptId = coinState.pendingPrompt.id;
+engine.applyAction(coinState, { type: 'resolvePrompt', player: secondP, selectedIds: [coinState.hands[secondP][0].uniqueId] });
+if (coinState.phase !== 'mulligan' || coinState.pendingPrompt?.id !== origPromptId || coinState.pendingPrompt.pendingPlayers.join(',') !== String(firstP)) {
+  throw new Error('Second player submitting first did not keep simultaneous mulligan open for first player!');
+}
+// First player now swaps 2 cards -> MUST advance cleanly to serve phase with servingPlayer === firstP!
+engine.applyAction(coinState, { type: 'resolvePrompt', player: firstP, selectedIds: [coinState.hands[firstP][0].uniqueId, coinState.hands[firstP][1].uniqueId] });
 if (coinState.phase !== 'serve' || coinState.pendingPrompt !== null || coinState.turnPlayer !== firstP || coinState.hands[1].length !== 6 || coinState.hands[2].length !== 6) {
-  throw new Error('Mulligan did not cleanly finish into Serve phase!');
+  throw new Error('Simultaneous mulligan did not cleanly finish into Serve phase!');
 }
 
 // Test 7: Official Interval draw order (draw up to 6 FIRST, THEN loser takes 1 Score -> loser has 7 cards!)
@@ -483,7 +494,7 @@ for (let m = 0; m < 30; m++) {
   const s = engine.createMatch(decks[m % 3], decks[(m + 1) % 3], { 1: 'Bot A', 2: 'Bot B' }, (m % 2) + 1);
   let steps = 0;
   while (!s.winner && steps < 400) {
-    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const actor = s.pendingPrompt ? (s.pendingPrompt.simultaneous ? s.pendingPrompt.pendingPlayers[0] : s.pendingPrompt.player) : s.turnPlayer;
     const act = chooseBotAction(engine, s, actor);
     if (!act) throw new Error(`Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
     engine.applyAction(s, act);
@@ -627,7 +638,7 @@ for (let m = 0; m < 10; m++) {
   const s = engine.createMatch(p03YouthDeck, p03PseudoDeck, { 1: 'Youth Bot', 2: 'Pseudo-Youth Bot' }, (m % 2) + 1);
   let steps = 0;
   while (!s.winner && steps < 450) {
-    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const actor = s.pendingPrompt ? (s.pendingPrompt.simultaneous ? s.pendingPrompt.pendingPlayers[0] : s.pendingPrompt.player) : s.turnPlayer;
     const act = chooseBotAction(engine, s, actor);
     if (!act) throw new Error(`HV-P03 Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
     engine.applyAction(s, act);
@@ -711,7 +722,7 @@ for (let m = 0; m < 10; m++) {
   const s = engine.createMatch(p04AobaDeck, p04JohWakuDeck, { 1: 'Aoba P04 Bot', 2: 'Johzenji/Wakunan Bot' }, (m % 2) + 1);
   let steps = 0;
   while (!s.winner && steps < 450) {
-    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const actor = s.pendingPrompt ? (s.pendingPrompt.simultaneous ? s.pendingPrompt.pendingPlayers[0] : s.pendingPrompt.player) : s.turnPlayer;
     const act = chooseBotAction(engine, s, actor);
     if (!act) throw new Error(`HV-P04 Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
     engine.applyAction(s, act);
@@ -820,7 +831,7 @@ for (let m = 0; m < 6; m++) {
   const s = engine.createMatch(prPromoDeckA, prPromoDeckB, { 1: 'Promo Karasuno', 2: 'Promo Pseudo-Youth' }, (m % 2) + 1);
   let steps = 0;
   while (!s.winner && steps < 450) {
-    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const actor = s.pendingPrompt ? (s.pendingPrompt.simultaneous ? s.pendingPrompt.pendingPlayers[0] : s.pendingPrompt.player) : s.turnPlayer;
     const act = chooseBotAction(engine, s, actor);
     if (!act) throw new Error(`HV-PR Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
     engine.applyAction(s, act);

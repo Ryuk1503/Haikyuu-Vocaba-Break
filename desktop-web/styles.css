@@ -1189,9 +1189,9 @@ input, textarea, select, [contenteditable] { user-select: text; }
 /* Metallic coin edge thickness slices so mid-flip feels truly 3D */
 .vfx-coin-edge {
     position: absolute;
-    inset: 4px;
+    inset: 5.5px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #FFEFA8 0%, #D98A1B 36%, #5B2A04 68%, #B8C7DC 100%);
+    background: linear-gradient(135deg, #F6DC88 0%, #C8841A 38%, #636B78 72%, #CBD3DF 100%);
     pointer-events: none;
 }
 .vfx-coin-edge.e1 { transform: translateZ(-2.8px); }
@@ -1228,8 +1228,8 @@ input, textarea, select, [contenteditable] { user-select: text; }
 .vfx-coin-verdict {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 24px 8px 16px;
+    justify-content: center;
+    padding: 8px 26px;
     background: var(--orange);
     color: var(--ink-on-orange);
     clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);

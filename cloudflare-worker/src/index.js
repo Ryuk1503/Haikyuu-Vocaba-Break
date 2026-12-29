@@ -414,7 +414,12 @@ export class GameRoomDO extends DurableObject {
     if (Array.isArray(copy.scores?.[1])) copy.scores[1] = copy.scores[1].map(() => ({ hidden: true }));
     if (Array.isArray(copy.scores?.[2])) copy.scores[2] = copy.scores[2].map(() => ({ hidden: true }));
     const scrubPrompt = (pr) => {
-      if (!pr || pr.player === viewer) return;
+      if (!pr) return;
+      if (pr.simultaneous && pr.candidatesByPlayer) {
+        pr.candidatesByPlayer = { [viewer]: pr.candidatesByPlayer[viewer] || [] };
+        return;
+      }
+      if (pr.player === viewer) return;
       if (Array.isArray(pr.candidates)) pr.candidates = [];
       if (Array.isArray(pr.areaTabs)) pr.areaTabs = [];
     };

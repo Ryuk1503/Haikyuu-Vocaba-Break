@@ -3867,7 +3867,7 @@ class VobacaApp {
           : '';
         grid.appendChild(this.makeTacticalTile({
           label: opt.label,
-          desc: isCoinChoice ? (opt.id === 'tails' ? 'Mặt Bóng chuyền Bạc' : 'Mặt Quạ Vàng') : (opt.desc || ''),
+          desc: isCoinChoice ? (opt.id === 'tails' ? 'Mặt Quạ Xám' : 'Mặt Bóng chuyền Vàng') : (opt.desc || ''),
           normalDesc: Boolean(opt.desc || isCoinChoice),
           hotkey: idx + 1,
           variant: isCoinChoice ? 'secondary' : 'primary',

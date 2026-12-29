@@ -721,3 +721,112 @@ for (let m = 0; m < 10; m++) {
   p04Done++;
 }
 console.log(`PASS: HV-P04 Auto-Skills (Sugawara 011, Terushima 039, Nakashima 046 Block Out, Two-Setter 083) & ${p04Done}/10 Set 4 matches passed cleanly!`);
+
+// 13) New JP Promo Auto-Skills (HV-PR-057..106)
+const makePrInst = (cardId, uid) => {
+  const base = cards.find((c) => c.cardId === cardId);
+  if (!base) throw new Error(`Missing Promo card ${cardId}`);
+  return { ...base, uniqueId: uid, effectiveName: base.name, turnBuffs: { serve: 0, block: 0, receive: 0, toss: 0, attack: 0 }, statOverrides: {} };
+};
+
+// 13a) Duo Libero dash stats on HV-PR-057 & HV-PR-059
+if (!engine.hasDashStat(makePrInst('HV-PR-057-P', 'pr57'), 'serve') || !engine.hasDashStat(makePrInst('HV-PR-059-P', 'pr59'), 'block')) {
+  throw new Error('HV-PR-057 / HV-PR-059 Duo Libero dashStats not enforced!');
+}
+
+// 13b) HV-PR-080 Shoyo Hinata: Set=Kageyama + pay 3 Shoyo Hinata Guts -> +6 Attack
+const pr80 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+pr80.phase = 'attack';
+pr80.turnPlayer = 1;
+pr80.zones[1].set = makePrInst('HV-PR-054-P', 'kag-set');
+pr80.guts[1].attack = [makePrInst('HV-PR-053-P', 'hg1'), makePrInst('HV-PR-053-P', 'hg2'), makePrInst('HV-PR-053-P', 'hg3')];
+pr80.hands[1] = [makePrInst('HV-PR-080-P', 'hinata-80')];
+engine.applyAction(pr80, { type: 'playCard', cardUniqueId: 'hinata-80' });
+engine.applyAction(pr80, { type: 'resolvePrompt', accepted: true });
+engine.applyAction(pr80, { type: 'resolvePrompt', selectedIds: ['hg1', 'hg2', 'hg3'] });
+if (engine.getCardStat(pr80, 1, pr80.zones[1].attack, 'attack', 'attack') !== 6) {
+  throw new Error(`HV-PR-080 Hinata Attack wrong! Got ${engine.getCardStat(pr80, 1, pr80.zones[1].attack, 'attack', 'attack')}, expected 6`);
+}
+
+// 13c) HV-PR-082 Taketora Yamamoto Hand Trap (Pay 3 Attack Guts -> Back Attack 5) + HV-PR-084 Event (+2 Attack)
+const pr82 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+pr82.phase = 'attack';
+pr82.turnPlayer = 1;
+pr82.zones[1].attack = makePrInst('HV-PR-058-P', 'nekoma-atk3');
+pr82.zones[1].attack.effectiveName = 'Tetsuro Kuroo';
+pr82.rally.playedInCurrentPhase = true;
+pr82.guts[1].attack = [makePrInst('HV-PR-075-P', 'ng1'), makePrInst('HV-PR-075-P', 'ng2'), makePrInst('HV-PR-075-P', 'ng3')];
+pr82.hands[1] = [makePrInst('HV-PR-082-P', 'yama-82'), makePrInst('HV-PR-084-P', 'ev-84')];
+if (!engine.getLegalHandActions(pr82, 1).some((a) => a.kind === 'hand_trap' && a.cardUniqueId === 'yama-82')) {
+  throw new Error('HV-PR-082 Yamamoto Hand Trap not legal!');
+}
+engine.applyAction(pr82, { type: 'useHandTrap', cardUniqueId: 'yama-82' });
+if (pr82.zones[1].attack?.uniqueId !== 'yama-82' || engine.getCardStat(pr82, 1, pr82.zones[1].attack, 'attack', 'attack') !== 5) {
+  throw new Error('HV-PR-082 Yamamoto did not Back Attack (5) from hand!');
+}
+engine.applyAction(pr82, { type: 'playCard', cardUniqueId: 'ev-84' });
+if (engine.getCardStat(pr82, 1, pr82.zones[1].attack, 'attack', 'attack') !== 7) {
+  throw new Error(`HV-PR-084 did not grant +2 Attack to skill-entered Yamamoto! Got ${engine.getCardStat(pr82, 1, pr82.zones[1].attack, 'attack', 'attack')}`);
+}
+
+// 13d) HV-PR-098 Tsukishima + HV-PR-099 Goshiki (per 3 events +1 Attack + Offense protection) + HV-PR-101 Event (recover Ball Boy)
+const pr99 = engine.createMatch(testDeck, testDeck, { 1: 'P1', 2: 'P2' }, 1, { mulligan: false });
+pr99.phase = 'attack';
+pr99.turnPlayer = 1;
+pr99.zones[1].set = makePrInst('HV-PR-098-P', 'tsuki-98');
+pr99.guts[1].set = [makePrInst('HV-P03-010-N', 'sg1'), makePrInst('HV-P03-010-N', 'sg2')];
+pr99.guts[1].attack = [makePrInst('HV-P03-010-N', 'ag1'), makePrInst('HV-P03-010-N', 'ag2')];
+for (let i = 0; i < 6; i++) pr99.events[1].push(makePrInst('HV-P03-081-R', 'ev-' + i));
+pr99.events[1].push(makePrInst('HV-P03-001-I', 'bb-ev'));
+pr99.hands[1] = [makePrInst('HV-PR-099-P', 'gosh-99'), makePrInst('HV-PR-101-P', 'ev-101')];
+engine.applyAction(pr99, { type: 'playCard', cardUniqueId: 'gosh-99' });
+// Goshiki enter prompt + Tsukishima watch_enter prompt
+engine.applyAction(pr99, { type: 'resolvePrompt', accepted: true });
+engine.applyAction(pr99, { type: 'resolvePrompt', accepted: true });
+if (pr99.pendingPrompt) engine.applyAction(pr99, { type: 'resolvePrompt', selectedIds: [] });
+if (pr99.pendingPrompt?.mode === 'order_bottom') {
+  engine.applyAction(pr99, { type: 'resolvePrompt', selectedIds: pr99.pendingPrompt.candidates.map((c) => c.uniqueId) });
+}
+// Base 2 + Goshiki (+1 + floor(7/3)=2 = +3) + Tsukishima (+2) = 7 Attack + offenseProtected
+const g99Atk = engine.getCardStat(pr99, 1, pr99.zones[1].attack, 'attack', 'attack');
+if (g99Atk !== 7 || !pr99.rally.offenseProtected) {
+  throw new Error(`HV-PR-098/099 combo failed! Attack=${g99Atk} (expected 7), protected=${pr99.rally.offenseProtected}`);
+}
+// Play HV-PR-101 (8th card in Event Area) -> +1 Attack (total 8) & recover Ball Boy from Event Area!
+engine.applyAction(pr99, { type: 'playCard', cardUniqueId: 'ev-101' });
+if (!pr99.pendingPrompt || !pr99.pendingPrompt.candidates.some((c) => c.uniqueId === 'bb-ev')) {
+  throw new Error('HV-PR-101 did not prompt to recover Ball Boy from Event Area at 8+ events!');
+}
+engine.applyAction(pr99, { type: 'resolvePrompt', selectedIds: ['bb-ev'] });
+if (!pr99.hands[1].some((c) => c.uniqueId === 'bb-ev')) {
+  throw new Error('HV-PR-101 did not add Ball Boy to hand!');
+}
+
+// 13e) 6 Bot-vs-Bot matches using Set 3-4 Promo-heavy decks!
+const prPromoDeckA = {
+  'HV-PR-080-P': 3, 'HV-PR-097-P': 3, 'HV-PR-106-P': 3, 'HV-PR-053-P': 4,
+  'HV-PR-054-P': 4, 'HV-PR-057-P': 3, 'HV-PR-071-P': 3, 'HV-PR-074-P': 3,
+  'HV-PR-096-P': 3, 'HV-PR-102-P': 3, 'HV-PR-063-P': 2, 'HV-PR-078-P': 2,
+  'HV-PR-085-PC': 1, 'HV-P01-078-EN-R': 3,
+};
+const prPromoDeckB = {
+  'HV-PR-098-P': 3, 'HV-PR-099-P': 4, 'HV-PR-101-P': 3, 'HV-P03-001-I': 4,
+  'HV-P03-003-S': 3, 'HV-P03-007-I': 3, 'HV-P03-009-S': 3, 'HV-P03-010-N': 3,
+  'HV-P03-011-I': 3, 'HV-P03-016-S': 3, 'HV-P04-074-S': 3,
+  'HV-P03-081-R': 3, 'HV-P03-082-R': 2,
+};
+let prDone = 0;
+for (let m = 0; m < 6; m++) {
+  const s = engine.createMatch(prPromoDeckA, prPromoDeckB, { 1: 'Promo Karasuno', 2: 'Promo Pseudo-Youth' }, (m % 2) + 1);
+  let steps = 0;
+  while (!s.winner && steps < 450) {
+    const actor = s.pendingPrompt ? s.pendingPrompt.player : s.turnPlayer;
+    const act = chooseBotAction(engine, s, actor);
+    if (!act) throw new Error(`HV-PR Bot stuck at step ${steps}, phase=${s.phase}, prompt=${JSON.stringify(s.pendingPrompt)}`);
+    engine.applyAction(s, act);
+    steps++;
+  }
+  if (!s.winner) throw new Error(`HV-PR Match ${m} did not finish within 450 steps!`);
+  prDone++;
+}
+console.log(`PASS: HV-PR Set 3-4 Promo Auto-Skills (080 Hinata, 082/084 Yamamoto, 098/099/101 Pseudo-Youth, Duo Libero dash) & ${prDone}/6 Promo Bot matches passed cleanly!`);

@@ -4,6 +4,7 @@
  */
 import { getHvP03SkillDef } from './hvp03-skills.js';
 import { getHvP04SkillDef } from './hvp04-skills.js';
+import { getHvPrSkillDef } from './hvpr-skills.js';
 
 const STAT_MAP = {
   Serve: 'serve',
@@ -832,6 +833,8 @@ export function compileCardSkill(card) {
   if (p03Def) return p03Def;
   const p04Def = getHvP04SkillDef(card);
   if (p04Def) return p04Def;
+  const prDef = getHvPrSkillDef(card);
+  if (prDef) return prDef;
 
   const en = (card.skillEn || card.skill || '').trim();
   if (!en) return null;

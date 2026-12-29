@@ -1,0 +1,200 @@
+{
+  "HV-PR-001": {
+    "name": "Shoyo Hinata",
+    "skillEn": "When this character enters on top of \"Shoyo Hinata\", choose 1 of this character's parameters and it gets +1.",
+    "skillVi": "Khi nhân vật này ra sân đè lên “Shoyo Hinata”, chọn 1 chỉ số của nhân vật này nhận +1."
+  },
+  "HV-PR-002": {
+    "name": "Tobio Kageyama",
+    "skillEn": "When this character enters on top of \"Tobio Kageyama\", choose 1 of this character's parameters and it gets +1.",
+    "skillVi": "Khi nhân vật này ra sân đè lên “Tobio Kageyama”, chọn 1 chỉ số của nhân vật này nhận +1."
+  },
+  "HV-PR-009": {
+    "name": "Oikawa · Iwaizumi",
+    "skillEn": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-013": {
+    "name": "Bokuto · Akaashi",
+    "skillEn": "When playing this card, treat its card name as \"Kotaro Bokuto\" or \"Keiji Akaashi\" instead of \"Bokuto · Akaashi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Kotaro Bokuto” hoặc “Keiji Akaashi” thay cho “Bokuto · Akaashi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-014": {
+    "name": "Kozume · Kuroo",
+    "skillEn": "When playing this card, treat its card name as \"Kenma Kozume\" or \"Tetsuro Kuroo\" instead of \"Kozume · Kuroo\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Kenma Kozume” hoặc “Tetsuro Kuroo” thay cho “Kozume · Kuroo” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-015": {
+    "name": "Oikawa · Iwaizumi",
+    "skillEn": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-053": { "name": "Shoyo Hinata" },
+  "HV-PR-054": { "name": "Tobio Kageyama" },
+  "HV-PR-055": { "name": "Kiyoomi Sakusa" },
+  "HV-PR-056": { "name": "Motoya Komori" },
+  "HV-PR-057": {
+    "name": "Good Landers.",
+    "nameVi": "Nhóm tiếp đất điêu luyện.",
+    "skillEn": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Yu Nishinoya\" instead of \"Good Landers.\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Yu Nishinoya” thay cho “Nhóm tiếp đất điêu luyện.” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-058": {
+    "name": "Kuroo · Yamamoto",
+    "skillEn": "When playing this card, treat its card name as \"Tetsuro Kuroo\" or \"Taketora Yamamoto\" instead of \"Kuroo · Yamamoto\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Tetsuro Kuroo” hoặc “Taketora Yamamoto” thay cho “Kuroo · Yamamoto” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-059": {
+    "name": "Miya · Komori",
+    "skillEn": "When playing this card, treat its card name as \"Atsumu Miya\" or \"Motoya Komori\" instead of \"Miya · Komori\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Atsumu Miya” hoặc “Motoya Komori” thay cho “Miya · Komori” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-060": {
+    "name": "Hinata · Koganegawa",
+    "skillEn": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Kanji Koganegawa\" instead of \"Hinata · Koganegawa\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Kanji Koganegawa” thay cho “Hinata · Koganegawa” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-061": {
+    "name": "Kunimi · Goshiki",
+    "skillEn": "When playing this card, treat its card name as \"Akira Kunimi\" or \"Tsutomu Goshiki\" instead of \"Kunimi · Goshiki\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Akira Kunimi” hoặc “Tsutomu Goshiki” thay cho “Kunimi · Goshiki” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-062": {
+    "name": "Haiba · Bokuto",
+    "skillEn": "When playing this card, treat its card name as \"Lev Haiba\" or \"Kotaro Bokuto\" instead of \"Haiba · Bokuto\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Lev Haiba” hoặc “Kotaro Bokuto” thay cho “Haiba · Bokuto” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-063": {
+    "name": "JUMP VICTORY CARNIVAL IS THE BEST!!",
+    "nameVi": "LỄ HỘI JUMP TUYỆT ĐỈNH!!",
+    "skillEn": "[Draw] [Turn 1] You may say \"Jump Victory Carnival is the best!!\" and make a peace sign to use this skill. You and your opponent may each draw 2 cards.",
+    "skillVi": "[Rút bài] [1/Lượt] Bạn có thể hô “Jump Victory Carnival tuyệt đỉnh!!” và giơ tay chữ V để dùng kỹ năng này. Bạn và đối thủ mỗi bên rút 2 lá."
+  },
+  "HV-PR-064": { "name": "Shoyo Hinata" },
+  "HV-PR-065": { "name": "Ryunosuke Tanaka" },
+  "HV-PR-066": { "name": "Toru Oikawa" },
+  "HV-PR-067": {
+    "name": "Tanaka · Sawamura",
+    "skillEn": "When playing this card, treat its card name as \"Ryunosuke Tanaka\" or \"Daichi Sawamura\" instead of \"Tanaka · Sawamura\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Ryunosuke Tanaka” hoặc “Daichi Sawamura” thay cho “Tanaka · Sawamura” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-068": {
+    "name": "Osamu Miya · Suna",
+    "skillEn": "When playing this card, treat its card name as \"Osamu Miya\" or \"Rintaro Suna\" instead of \"Osamu Miya · Suna\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Osamu Miya” hoặc “Rintaro Suna” thay cho “Osamu Miya · Suna” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-069": {
+    "name": "Oikawa · Kindaichi",
+    "skillEn": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Yutaro Kindaichi\" instead of \"Oikawa · Kindaichi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Yutaro Kindaichi” thay cho “Oikawa · Kindaichi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-070": {
+    "name": "Aone · Futakuchi",
+    "skillEn": "When playing this card, treat its card name as \"Takanobu Aone\" or \"Kenji Futakuchi\" instead of \"Aone · Futakuchi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Takanobu Aone” hoặc “Kenji Futakuchi” thay cho “Aone · Futakuchi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-071": { "name": "Koshi Sugawara" },
+  "HV-PR-072": { "name": "Toru Oikawa" },
+  "HV-PR-073": { "name": "Toru Oikawa" },
+  "HV-PR-074": { "name": "Shoyo Hinata" },
+  "HV-PR-075": { "name": "Kenma Kozume" },
+  "HV-PR-076": { "name": "Toru Oikawa" },
+  "HV-PR-077": { "name": "Kotaro Bokuto" },
+  "HV-PR-078": {
+    "name": "THE CHALLENGERS",
+    "nameVi": "NHỮNG KẺ THÁCH THỨC",
+    "skillEn": "[Draw] If you have 4 cards in your hand, add up to 1 1st-Year Guts card from 1 of your areas to your hand.",
+    "skillVi": "[Rút bài] Nếu trên tay bạn có đúng 4 lá, thêm tối đa 1 lá Ý chí Năm 1 từ 1 khu vực của bạn lên tay."
+  },
+  "HV-PR-079": { "name": "Tadashi Yamaguchi" },
+  "HV-PR-080": {
+    "name": "Shoyo Hinata",
+    "skillEn": "[Enter][Attack Area]\nIf your Set character is \"Tobio Kageyama\", you may pay 2 or 3 Guts to use this skill. If all cards paid were \"Shoyo Hinata\", this character gets +3 Attack Point, and gets an additional +X Attack Point, where X equals the number of cards paid.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật Chuyền bóng của bạn là “Tobio Kageyama”, bạn có thể trả 2 hoặc 3 Ý chí để dùng kỹ năng này. Nếu tất cả các lá đã trả đều là “Shoyo Hinata”, nhân vật này nhận +3 điểm Đập và nhận thêm +X điểm Đập (X bằng số lá đã trả)."
+  },
+  "HV-PR-081": {
+    "name": "Kiyoomi Sakusa",
+    "skillEn": "[Enter][Serve Area][Attack Area]\nIf all of your characters are Youth, you may drop 1 or 2 Youth Event cards from your Event Area to use this skill. Choose 1 of this character's parameters and it gets +2; if you dropped 2 cards, it gets an additional +1 Attack Point and [Block Out (2)].",
+    "skillVi": "[Ra sân][Khu Giao bóng][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Youth, bạn có thể đưa 1 hoặc 2 thẻ Sự kiện Youth từ Khu Sự kiện của bạn vào Khu bỏ bài để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +2; nếu đã đưa 2 lá, nhân vật này nhận thêm +1 điểm Đập và kích hoạt [Đập chạm tay ra ngoài (2)]."
+  },
+  "HV-PR-082": {
+    "name": "Taketora Yamamoto",
+    "skillEn": "[Attack Phase][Hand]\n(Pay 3 Guts from your Attack Area): If your Nekoma Attack character has an original Attack Point of 3, [Back Attack (5)].",
+    "skillVi": "[Pha Đập bóng][Trên tay]\n(Trả 3 Ý chí từ Khu Đập bóng của bạn): Nếu nhân vật Đập bóng Nekoma của bạn có điểm Đập gốc bằng 3, kích hoạt [Đập hàng sau (5)]."
+  },
+  "HV-PR-083": {
+    "name": "Takanobu Aone",
+    "skillEn": "[Enter][Block Area]\nYou may place 1 Date Tech Event card from your hand into your Event Area to use this skill. This character gets +3 Block Point, and when you succeed in blocking this turn, [Stuffed (6)].",
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nBạn có thể đặt 1 thẻ Sự kiện Date Tech từ trên tay vào Khu Sự kiện để dùng kỹ năng này. Nhân vật này nhận +3 điểm Chặn, và khi Chặn bóng thành công trong lượt này, kích hoạt [Chặn đứng (6)]."
+  },
+  "HV-PR-084": {
+    "name": "I CANNOT AFFORD TO LOSE",
+    "nameVi": "TÔI KHÔNG THỂ NÀO THUA ĐƯỢC",
+    "skillEn": "[Attack] [Turn 1]\nDraw 1 card, and 1 of your \"Taketora Yamamoto\" characters gets +1 Attack Point. If that character entered by a skill this turn, it gets an additional +1 Attack Point.",
+    "skillVi": "[Đập] [1/Lượt]\nRút 1 lá và 1 nhân vật “Taketora Yamamoto” của bạn nhận +1 điểm Đập. Nếu nhân vật đó ra sân bằng kỹ năng trong lượt này, nhận thêm +1 điểm Đập."
+  },
+  "HV-PR-085": {
+    "name": "HAPPY 1ST ANNIVERSARY VOBACA!!",
+    "nameVi": "MỪNG KỶ NIỆM 1 NĂM VOBACA!! - MONG CÁC BẠN TIẾP TỤC ỦNG HỘ!!",
+    "skillEn": "[Draw]\nYou may pay a total of 9 Guts from your court to use this skill. Put your heart into it and draw 3 cards.",
+    "skillVi": "[Rút bài]\nBạn có thể trả tổng cộng 9 Ý chí từ sân của mình để dùng kỹ năng này. Dồn trọn tâm huyết và rút 3 lá."
+  },
+  "HV-PR-086": { "name": "Shoyo Hinata" },
+  "HV-PR-087": { "name": "Tobio Kageyama" },
+  "HV-PR-088": { "name": "Toru Oikawa" },
+  "HV-PR-089": { "name": "Kenma Kozume" },
+  "HV-PR-090": { "name": "Wakatoshi Ushijima" },
+  "HV-PR-091": { "name": "Kotaro Bokuto" },
+  "HV-PR-092": { "name": "Atsumu Miya" },
+  "HV-PR-093": { "name": "Korai Hoshiumi" },
+  "HV-PR-094": { "name": "Kiyoomi Sakusa" },
+  "HV-PR-095": { "name": "Shoyo Hinata" },
+  "HV-PR-096": { "name": "Daichi Sawamura" },
+  "HV-PR-097": {
+    "name": "Tobio Kageyama",
+    "skillEn": "[Enter][Set Area]\nYou may drop 1 Karasuno card from your hand and pay 2 Guts to use this skill. This character gets +2 Set Point, and add up to 1 \"FOUR SET\" from your Event Area to your hand.",
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể bỏ 1 lá Karasuno từ trên tay và trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +2 điểm Chuyền, và thêm tối đa 1 lá “FOUR SET” từ Khu Sự kiện của bạn lên tay."
+  },
+  "HV-PR-098": {
+    "name": "Kei Tsukishima",
+    "skillEn": "When \"Tsutomu Goshiki\" enters your Attack Area, if this character is your Set character, you may pay 2 Guts to use this skill. That character gets +2 Attack Point, reveal the top 3 cards of your deck, add up to 1 Pseudo-Youth Event card from among them to your hand, and place the rest at the bottom of your deck in any order.",
+    "skillVi": "Khi “Tsutomu Goshiki” vào Khu Đập bóng của bạn, nếu nhân vật này đang là nhân vật Chuyền bóng, bạn có thể trả 2 Ý chí để dùng kỹ năng này. Nhân vật đó nhận +2 điểm Đập, xem 3 lá trên cùng bộ bài, thêm tối đa 1 thẻ Sự kiện Tập huấn Miyagi trong số đó lên tay, đặt các lá còn lại xuống đáy bộ bài theo thứ tự tùy ý."
+  },
+  "HV-PR-099": {
+    "name": "Tsutomu Goshiki",
+    "skillEn": "[Enter][Attack Area]\nIf all of your characters are Pseudo-Youth, you may pay 2 Guts to use this skill. This character gets +1 Attack Point, and you may use both of the following effects:\n▶ Gets an additional +1 Attack Point for every 3 cards in your Event Area.\n▶ During your opponent's next turn, your Offense Point cannot be reduced.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, bạn có thể trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +1 điểm Đập và kích hoạt cả 2 hiệu ứng sau:\n▶ Nhận thêm +1 điểm Đập cho mỗi 3 lá ở Khu Sự kiện của bạn.\n▶ Trong lượt tiếp theo của đối thủ, điểm Tấn công của bạn không thể bị giảm."
+  },
+  "HV-PR-100": {
+    "name": "Takeru Nakashima",
+    "skillEn": "[Enter][Receive Area][Attack Area]\nYou may drop 1 Wakutani South card from your hand to use this skill. Choose 1 of this character's parameters and it gets +3.",
+    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nBạn có thể bỏ 1 lá Wakutani South từ trên tay để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +3."
+  },
+  "HV-PR-101": {
+    "name": "FORGOT WHAT IT FEELS LIKE TO BE PAMPERED...!!",
+    "nameVi": "QUÊN MẤT CẢM GIÁC ĐƯỢC TUNG HÔ NÀY RỒI...!!",
+    "forceCategory": "EVENT",
+    "skillEn": "[Attack]\nDraw 1 card, and 1 of your \"Tsutomu Goshiki\" characters gets +1 Attack Point. If all of your characters are Pseudo-Youth and there are 8 or more cards in your Event Area, add up to 1 Ball Boy character card from your Event Area to your hand.",
+    "skillVi": "[Đập]\nRút 1 lá và 1 nhân vật “Tsutomu Goshiki” của bạn nhận +1 điểm Đập. Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi và có 8+ lá ở Khu Sự kiện của bạn, thêm tối đa 1 thẻ nhân vật Nhặt bóng từ Khu Sự kiện của bạn lên tay."
+  },
+  "HV-PR-102": {
+    "name": "Hinata · Kageyama",
+    "skillEn": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Tobio Kageyama\" instead of \"Hinata · Kageyama\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Tobio Kageyama” thay cho “Hinata · Kageyama” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-103": {
+    "name": "Aone · Futakuchi",
+    "skillEn": "When playing this card, treat its card name as \"Takanobu Aone\" or \"Kenji Futakuchi\" instead of \"Aone · Futakuchi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Takanobu Aone” hoặc “Kenji Futakuchi” thay cho “Aone · Futakuchi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-104": {
+    "name": "Oikawa · Iwaizumi",
+    "skillEn": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân)."
+  },
+  "HV-PR-106": {
+    "name": "Shoyo Hinata",
+    "skillEn": "[Enter][Attack Area]\nYou may drop 1 card from your hand to use this skill. This character gets +2 Attack Point.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nBạn có thể bỏ 1 lá từ trên tay để dùng kỹ năng này. Nhân vật này nhận +2 điểm Đập."
+  }
+}

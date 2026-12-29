@@ -548,6 +548,16 @@ export function chooseBotAction(engine, state, botPlayer) {
 
       const op = prompt.onResolve?.op || prompt.onResolve?.cost?.type || '';
       const isHarmfulCost = op === 'discard_hand' || op === 'hand_to_deck_bottom' || op === 'pay_guts' || op === 'drop_own_event' || op === 'swap_hand_guts_step1';
+      const costCardId = String(prompt.onResolve?.cardId || '');
+
+      // Special smart cost choice for HV-PR-080 Shoyo Hinata (pay 2-3 Shoyo Hinata Guts for +5/+6 Attack)
+      if (op === 'pay_guts' && costCardId.startsWith('HV-PR-080')) {
+        const hinatas = pool.filter((c) => c.name === 'Shoyo Hinata');
+        if (hinatas.length >= prompt.min) {
+          const take = Math.min(prompt.max, hinatas.length);
+          return { type: 'resolvePrompt', selectedIds: hinatas.slice(0, take).map((c) => c.uniqueId) };
+        }
+      }
 
       const sorted = [...pool].sort((a, b) => {
         if (op === 'pay_guts') {
@@ -560,7 +570,8 @@ export function chooseBotAction(engine, state, botPlayer) {
         const sb = cardKeepScore(b, state.phase);
         return isHarmfulCost ? (sa - sb) : (sb - sa);
       });
-      const desired = isHarmfulCost ? prompt.min : prompt.max;
+      const preferMaxCost = op === 'drop_own_event' && costCardId.startsWith('HV-PR-081') && state.phase === 'attack' && pool.length >= prompt.max;
+      const desired = (isHarmfulCost && !preferMaxCost) ? prompt.min : prompt.max;
       const pickCount = Math.min(prompt.max, Math.max(prompt.min, Math.min(desired, sorted.length)));
       return { type: 'resolvePrompt', selectedIds: sorted.slice(0, pickCount).map((c) => c.uniqueId) };
     }

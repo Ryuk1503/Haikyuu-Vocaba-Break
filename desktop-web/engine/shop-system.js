@@ -3,7 +3,7 @@
  * Grounded in the official 344-card English Vobaca!! Break catalog:
  * - HV-P01-EN: Booster Pack Vol. 1 — The Dumpster Battle (123 cards)
  * - HV-P02-EN: Booster Pack Vol. 2 — The Greatest Contender (132 cards)
- * - HV-PR-EN:  Promo Cards (46 cards)
+ * - HV-PR-EN:  Promo Cards (110 cards — EN Set 1-2 + JP Set 3-4 Promos)
  * - HV-D01/D02/D03-EN: 3 Starter Decks (granted free to every player on first launch)
  */
 
@@ -114,7 +114,7 @@ export const SHOP_CATALOG = [
     id: 'HV-PR-EN',
     code: 'HV-PR',
     title: 'PROMO COLLECTION',
-    subtitle: 'Gói thẻ Promo độc quyền · 46 thẻ đặc biệt của tất cả các trường',
+    subtitle: 'Gói thẻ Promo độc quyền · 110 thẻ đặc biệt (đủ Set 1-4 của tất cả các trường)',
     kind: 'promo',
     packPrice: 200,
     packSize: 3,

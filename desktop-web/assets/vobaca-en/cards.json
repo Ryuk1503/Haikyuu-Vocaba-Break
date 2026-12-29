@@ -10507,6 +10507,2261 @@
     }
   },
   {
+    "id": "jp_214",
+    "cardId": "HV-PR-001-P",
+    "cardNo": "HV-PR-001",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Asas São Paulo",
+    "school": "Asas São Paulo",
+    "schools": [
+      "Asas São Paulo"
+    ],
+    "grade": "",
+    "position": "OP",
+    "positions": [
+      "OP"
+    ],
+    "serve": 3,
+    "receive": 3,
+    "toss": 0,
+    "attack": 2,
+    "block": 1,
+    "skill": "When this character enters on top of \"Shoyo Hinata\", choose 1 of this character's parameters and it gets +1.",
+    "skillVi": "Khi nhân vật này ra sân đè lên “Shoyo Hinata”, chọn 1 chỉ số của nhân vật này nhận +1.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-001-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-001-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_215",
+    "cardId": "HV-PR-002-P",
+    "cardNo": "HV-PR-002",
+    "name": "Tobio Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Ifviga Torino",
+    "school": "Ifviga Torino",
+    "schools": [
+      "Ifviga Torino"
+    ],
+    "grade": "",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 2,
+    "receive": 1,
+    "toss": 1,
+    "attack": 1,
+    "block": 1,
+    "skill": "When this character enters on top of \"Tobio Kageyama\", choose 1 of this character's parameters and it gets +1.",
+    "skillVi": "Khi nhân vật này ra sân đè lên “Tobio Kageyama”, chọn 1 chỉ số của nhân vật này nhận +1.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-002-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-002-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_222",
+    "cardId": "HV-PR-009-P",
+    "cardNo": "HV-PR-009",
+    "name": "Oikawa · Iwaizumi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S, WS",
+    "positions": [
+      "S",
+      "WS"
+    ],
+    "serve": 5,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 0,
+    "skill": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-009-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-009-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_226",
+    "cardId": "HV-PR-013-P",
+    "cardNo": "HV-PR-013",
+    "name": "Bokuto · Akaashi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Fukurodani · 3rd-Year / 梟谷",
+    "school": "Fukurodani",
+    "schools": [
+      "Fukurodani"
+    ],
+    "grade": "3rd-Year / 梟谷",
+    "position": "WS, S",
+    "positions": [
+      "WS",
+      "S"
+    ],
+    "serve": 1,
+    "receive": 0,
+    "toss": 1,
+    "attack": 3,
+    "block": 0,
+    "skill": "When playing this card, treat its card name as \"Kotaro Bokuto\" or \"Keiji Akaashi\" instead of \"Bokuto · Akaashi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Kotaro Bokuto” hoặc “Keiji Akaashi” thay cho “Bokuto · Akaashi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-013-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-013-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_227",
+    "cardId": "HV-PR-014-P",
+    "cardNo": "HV-PR-014",
+    "name": "Kozume · Kuroo",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma · 2nd-Year / 音駒",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "2nd-Year / 音駒",
+    "position": "S, MB",
+    "positions": [
+      "S",
+      "MB"
+    ],
+    "serve": 1,
+    "receive": 1,
+    "toss": 1,
+    "attack": 0,
+    "block": 2,
+    "skill": "When playing this card, treat its card name as \"Kenma Kozume\" or \"Tetsuro Kuroo\" instead of \"Kozume · Kuroo\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Kenma Kozume” hoặc “Tetsuro Kuroo” thay cho “Kozume · Kuroo” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-014-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-014-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_228",
+    "cardId": "HV-PR-015-P",
+    "cardNo": "HV-PR-015",
+    "name": "Oikawa · Iwaizumi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Kitagawa Daiichi Jr. High · 3rd-Year",
+    "school": "Kitagawa Daiichi Jr. High",
+    "schools": [
+      "Kitagawa Daiichi Jr. High"
+    ],
+    "grade": "3rd-Year",
+    "position": "S, WS",
+    "positions": [
+      "S",
+      "WS"
+    ],
+    "serve": 2,
+    "receive": 1,
+    "toss": 1,
+    "attack": 1,
+    "block": 1,
+    "skill": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-015-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-015-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1038",
+    "cardId": "HV-PR-053-P",
+    "cardNo": "HV-PR-053",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 3,
+    "receive": 2,
+    "toss": 0,
+    "attack": 3,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-053-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-053-P.webp"
+  },
+  {
+    "id": "jp_1039",
+    "cardId": "HV-PR-054-P",
+    "cardNo": "HV-PR-054",
+    "name": "Tobio Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 5,
+    "receive": 1,
+    "toss": 2,
+    "attack": 1,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-054-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-054-P.webp"
+  },
+  {
+    "id": "jp_1040",
+    "cardId": "HV-PR-055-P",
+    "cardNo": "HV-PR-055",
+    "name": "Kiyoomi Sakusa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Itachiyama · 2nd-Year",
+    "school": "Itachiyama",
+    "schools": [
+      "Itachiyama"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 3,
+    "receive": 3,
+    "toss": 1,
+    "attack": 3,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "千葉 崇洋",
+    "artwork": "assets/vobaca-en/cards/HV-PR-055-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-055-P.webp"
+  },
+  {
+    "id": "jp_1041",
+    "cardId": "HV-PR-056-P",
+    "cardNo": "HV-PR-056",
+    "name": "Motoya Komori",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Itachiyama · 2nd-Year",
+    "school": "Itachiyama",
+    "schools": [
+      "Itachiyama"
+    ],
+    "grade": "2nd-Year",
+    "position": "Li",
+    "positions": [
+      "Li"
+    ],
+    "serve": 0,
+    "receive": 6,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "dashStats": [
+      "serve",
+      "block"
+    ],
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "千葉 崇洋",
+    "artwork": "assets/vobaca-en/cards/HV-PR-056-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-056-P.webp"
+  },
+  {
+    "id": "jp_881",
+    "cardId": "HV-PR-057-P",
+    "cardNo": "HV-PR-057",
+    "name": "Good Landers.",
+    "nameVi": "Nhóm tiếp đất điêu luyện.",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year / 2nd-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year / 2nd-Year",
+    "position": "MB, Li",
+    "positions": [
+      "MB",
+      "Li"
+    ],
+    "serve": 0,
+    "receive": 5,
+    "toss": 0,
+    "attack": 3,
+    "block": 0,
+    "dashStats": [
+      "serve",
+      "block"
+    ],
+    "skill": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Yu Nishinoya\" instead of \"Good Landers.\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Yu Nishinoya” thay cho “Nhóm tiếp đất điêu luyện.” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-057-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-057-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_882",
+    "cardId": "HV-PR-058-P",
+    "cardNo": "HV-PR-058",
+    "name": "Kuroo · Yamamoto",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma · 3rd-Year / 2nd-Year",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "3rd-Year / 2nd-Year",
+    "position": "MB, WS",
+    "positions": [
+      "MB",
+      "WS"
+    ],
+    "serve": 5,
+    "receive": 0,
+    "toss": 0,
+    "attack": 3,
+    "block": 0,
+    "skill": "When playing this card, treat its card name as \"Tetsuro Kuroo\" or \"Taketora Yamamoto\" instead of \"Kuroo · Yamamoto\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Tetsuro Kuroo” hoặc “Taketora Yamamoto” thay cho “Kuroo · Yamamoto” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-058-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-058-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_883",
+    "cardId": "HV-PR-059-P",
+    "cardNo": "HV-PR-059",
+    "name": "Miya · Komori",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Inarizaki / Youth / Itachiyama · 2nd-Year",
+    "school": "Inarizaki",
+    "schools": [
+      "Inarizaki",
+      "Youth",
+      "Itachiyama"
+    ],
+    "grade": "2nd-Year",
+    "position": "S, Li",
+    "positions": [
+      "S",
+      "Li"
+    ],
+    "serve": 0,
+    "receive": 5,
+    "toss": 1,
+    "attack": 1,
+    "block": 0,
+    "dashStats": [
+      "serve",
+      "block"
+    ],
+    "skill": "When playing this card, treat its card name as \"Atsumu Miya\" or \"Motoya Komori\" instead of \"Miya · Komori\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Atsumu Miya” hoặc “Motoya Komori” thay cho “Miya · Komori” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-059-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-059-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_884",
+    "cardId": "HV-PR-060-P",
+    "cardNo": "HV-PR-060",
+    "name": "Hinata · Koganegawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno / Date Tech · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno",
+      "Date Tech"
+    ],
+    "grade": "1st-Year",
+    "position": "MB, S",
+    "positions": [
+      "MB",
+      "S"
+    ],
+    "serve": 2,
+    "receive": 0,
+    "toss": 0,
+    "attack": 2,
+    "block": 3,
+    "skill": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Kanji Koganegawa\" instead of \"Hinata · Koganegawa\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Kanji Koganegawa” thay cho “Hinata · Koganegawa” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-060-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-060-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_885",
+    "cardId": "HV-PR-061-P",
+    "cardNo": "HV-PR-061",
+    "name": "Kunimi · Goshiki",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai / Shiratorizawa · 1st-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai",
+      "Shiratorizawa"
+    ],
+    "grade": "1st-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 3,
+    "receive": 1,
+    "toss": 0,
+    "attack": 3,
+    "block": 1,
+    "skill": "When playing this card, treat its card name as \"Akira Kunimi\" or \"Tsutomu Goshiki\" instead of \"Kunimi · Goshiki\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Akira Kunimi” hoặc “Tsutomu Goshiki” thay cho “Kunimi · Goshiki” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-061-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-061-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_886",
+    "cardId": "HV-PR-062-P",
+    "cardNo": "HV-PR-062",
+    "name": "Haiba · Bokuto",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma / Fukurodani · 1st-Year / 3rd-Year",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma",
+      "Fukurodani"
+    ],
+    "grade": "1st-Year / 3rd-Year",
+    "position": "MB, WS",
+    "positions": [
+      "MB",
+      "WS"
+    ],
+    "serve": 2,
+    "receive": 0,
+    "toss": 0,
+    "attack": 3,
+    "block": 2,
+    "skill": "When playing this card, treat its card name as \"Lev Haiba\" or \"Kotaro Bokuto\" instead of \"Haiba · Bokuto\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Lev Haiba” hoặc “Kotaro Bokuto” thay cho “Haiba · Bokuto” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-062-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-062-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_887",
+    "cardId": "HV-PR-063-P",
+    "cardNo": "HV-PR-063",
+    "name": "JUMP VICTORY CARNIVAL IS THE BEST!!",
+    "nameVi": "LỄ HỘI JUMP TUYỆT ĐỈNH!!",
+    "category": "EVENT",
+    "type": "event",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "",
+    "position": "",
+    "positions": [],
+    "serve": 0,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Draw] [Turn 1] You may say \"Jump Victory Carnival is the best!!\" and make a peace sign to use this skill. You and your opponent may each draw 2 cards.",
+    "skillVi": "[Rút bài] [1/Lượt] Bạn có thể hô “Jump Victory Carnival tuyệt đỉnh!!” và giơ tay chữ V để dùng kỹ năng này. Bạn và đối thủ mỗi bên rút 2 lá.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-063-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-063-P.webp",
+    "cutin": {
+      "x": 50,
+      "y": 30,
+      "w": 104
+    }
+  },
+  {
+    "id": "jp_1035",
+    "cardId": "HV-PR-064-P",
+    "cardNo": "HV-PR-064",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 3,
+    "receive": 2,
+    "toss": 0,
+    "attack": 3,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-064-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-064-P.webp"
+  },
+  {
+    "id": "jp_1036",
+    "cardId": "HV-PR-065-P",
+    "cardNo": "HV-PR-065",
+    "name": "Ryunosuke Tanaka",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 2nd-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 1,
+    "receive": 2,
+    "toss": 1,
+    "attack": 3,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-065-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-065-P.webp"
+  },
+  {
+    "id": "jp_1037",
+    "cardId": "HV-PR-066-P",
+    "cardNo": "HV-PR-066",
+    "name": "Toru Oikawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 5,
+    "receive": 1,
+    "toss": 2,
+    "attack": 2,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-066-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-066-P.webp"
+  },
+  {
+    "id": "jp_1042",
+    "cardId": "HV-PR-067-P",
+    "cardNo": "HV-PR-067",
+    "name": "Tanaka · Sawamura",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 2nd-Year / 3rd-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "2nd-Year / 3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 0,
+    "receive": 4,
+    "toss": 0,
+    "attack": 3,
+    "block": 0,
+    "skill": "When playing this card, treat its card name as \"Ryunosuke Tanaka\" or \"Daichi Sawamura\" instead of \"Tanaka · Sawamura\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Ryunosuke Tanaka” hoặc “Daichi Sawamura” thay cho “Tanaka · Sawamura” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "JSK",
+    "artwork": "assets/vobaca-en/cards/HV-PR-067-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-067-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1044",
+    "cardId": "HV-PR-068-P",
+    "cardNo": "HV-PR-068",
+    "name": "Osamu Miya · Suna",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Inarizaki · 2nd-Year",
+    "school": "Inarizaki",
+    "schools": [
+      "Inarizaki"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS, MB",
+    "positions": [
+      "WS",
+      "MB"
+    ],
+    "serve": 0,
+    "receive": 0,
+    "toss": 1,
+    "attack": 3,
+    "block": 1,
+    "skill": "When playing this card, treat its card name as \"Osamu Miya\" or \"Rintaro Suna\" instead of \"Osamu Miya · Suna\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Osamu Miya” hoặc “Rintaro Suna” thay cho “Osamu Miya · Suna” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "JSK",
+    "artwork": "assets/vobaca-en/cards/HV-PR-068-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-068-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1399",
+    "cardId": "HV-PR-069-P",
+    "cardNo": "HV-PR-069",
+    "name": "Oikawa · Kindaichi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year / 1st-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year / 1st-Year",
+    "position": "S, MB",
+    "positions": [
+      "S",
+      "MB"
+    ],
+    "serve": 0,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 3,
+    "skill": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Yutaro Kindaichi\" instead of \"Oikawa · Kindaichi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Yutaro Kindaichi” thay cho “Oikawa · Kindaichi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-069-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-069-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1400",
+    "cardId": "HV-PR-070-P",
+    "cardNo": "HV-PR-070",
+    "name": "Aone · Futakuchi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Date Tech · 2nd-Year",
+    "school": "Date Tech",
+    "schools": [
+      "Date Tech"
+    ],
+    "grade": "2nd-Year",
+    "position": "MB, WS",
+    "positions": [
+      "MB",
+      "WS"
+    ],
+    "serve": 4,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 3,
+    "skill": "When playing this card, treat its card name as \"Takanobu Aone\" or \"Kenji Futakuchi\" instead of \"Aone · Futakuchi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Takanobu Aone” hoặc “Kenji Futakuchi” thay cho “Aone · Futakuchi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-070-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-070-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1401",
+    "cardId": "HV-PR-071-P",
+    "cardNo": "HV-PR-071",
+    "name": "Koshi Sugawara",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 3rd-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 2,
+    "attack": 1,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "千葉 崇洋",
+    "artwork": "assets/vobaca-en/cards/HV-PR-071-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-071-P.webp"
+  },
+  {
+    "id": "jp_1402",
+    "cardId": "HV-PR-072-P",
+    "cardNo": "HV-PR-072",
+    "name": "Toru Oikawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 4,
+    "receive": 0,
+    "toss": 2,
+    "attack": 3,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "千葉 崇洋",
+    "artwork": "assets/vobaca-en/cards/HV-PR-072-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-072-P.webp"
+  },
+  {
+    "id": "jp_1403",
+    "cardId": "HV-PR-073-P",
+    "cardNo": "HV-PR-073",
+    "name": "Toru Oikawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 5,
+    "receive": 1,
+    "toss": 2,
+    "attack": 2,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-073-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-073-P.webp"
+  },
+  {
+    "id": "jp_1404",
+    "cardId": "HV-PR-074-P",
+    "cardNo": "HV-PR-074",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 5,
+    "toss": 0,
+    "attack": 3,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-074-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-074-P.webp"
+  },
+  {
+    "id": "jp_1405",
+    "cardId": "HV-PR-075-P",
+    "cardNo": "HV-PR-075",
+    "name": "Kenma Kozume",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma · 2nd-Year",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "2nd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 1,
+    "receive": 2,
+    "toss": 2,
+    "attack": 2,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-075-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-075-P.webp"
+  },
+  {
+    "id": "jp_1406",
+    "cardId": "HV-PR-076-P",
+    "cardNo": "HV-PR-076",
+    "name": "Toru Oikawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 5,
+    "receive": 1,
+    "toss": 2,
+    "attack": 1,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-076-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-076-P.webp"
+  },
+  {
+    "id": "jp_1407",
+    "cardId": "HV-PR-077-P",
+    "cardNo": "HV-PR-077",
+    "name": "Kotaro Bokuto",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Fukurodani · 3rd-Year",
+    "school": "Fukurodani",
+    "schools": [
+      "Fukurodani"
+    ],
+    "grade": "3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 5,
+    "receive": 4,
+    "toss": 0,
+    "attack": 3,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-077-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-077-P.webp"
+  },
+  {
+    "id": "jp_1408",
+    "cardId": "HV-PR-078-P",
+    "cardNo": "HV-PR-078",
+    "name": "THE CHALLENGERS",
+    "nameVi": "NHỮNG KẺ THÁCH THỨC",
+    "category": "EVENT",
+    "type": "event",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "",
+    "position": "",
+    "positions": [],
+    "serve": 0,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Draw] If you have 4 cards in your hand, add up to 1 1st-Year Guts card from 1 of your areas to your hand.",
+    "skillVi": "[Rút bài] Nếu trên tay bạn có đúng 4 lá, thêm tối đa 1 lá Ý chí Năm 1 từ 1 khu vực của bạn lên tay.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-078-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-078-P.webp",
+    "cutin": {
+      "x": 50,
+      "y": 30,
+      "w": 104
+    }
+  },
+  {
+    "id": "jp_1409",
+    "cardId": "HV-PR-079-P",
+    "cardNo": "HV-PR-079",
+    "name": "Tadashi Yamaguchi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 5,
+    "receive": 2,
+    "toss": 0,
+    "attack": 3,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "みず（アートアンフ）",
+    "artwork": "assets/vobaca-en/cards/HV-PR-079-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-079-P.webp"
+  },
+  {
+    "id": "jp_1410",
+    "cardId": "HV-PR-080-P",
+    "cardNo": "HV-PR-080",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 3,
+    "skill": "[Enter][Attack Area]\nIf your Set character is \"Tobio Kageyama\", you may pay 2 or 3 Guts to use this skill. If all cards paid were \"Shoyo Hinata\", this character gets +3 Attack Point, and gets an additional +X Attack Point, where X equals the number of cards paid.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật Chuyền bóng của bạn là “Tobio Kageyama”, bạn có thể trả 2 hoặc 3 Ý chí để dùng kỹ năng này. Nếu tất cả các lá đã trả đều là “Shoyo Hinata”, nhân vật này nhận +3 điểm Đập và nhận thêm +X điểm Đập (X bằng số lá đã trả).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-080-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-080-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1411",
+    "cardId": "HV-PR-080-PR",
+    "cardNo": "HV-PR-080",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 3,
+    "skill": "[Enter][Attack Area]\nIf your Set character is \"Tobio Kageyama\", you may pay 2 or 3 Guts to use this skill. If all cards paid were \"Shoyo Hinata\", this character gets +3 Attack Point, and gets an additional +X Attack Point, where X equals the number of cards paid.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu nhân vật Chuyền bóng của bạn là “Tobio Kageyama”, bạn có thể trả 2 hoặc 3 Ý chí để dùng kỹ năng này. Nếu tất cả các lá đã trả đều là “Shoyo Hinata”, nhân vật này nhận +3 điểm Đập và nhận thêm +X điểm Đập (X bằng số lá đã trả).",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-080-PR.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-080-PR.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1412",
+    "cardId": "HV-PR-081-P",
+    "cardNo": "HV-PR-081",
+    "name": "Kiyoomi Sakusa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Itachiyama / Youth · 2nd-Year",
+    "school": "Itachiyama",
+    "schools": [
+      "Itachiyama",
+      "Youth"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 4,
+    "receive": 2,
+    "toss": 0,
+    "attack": 2,
+    "block": 1,
+    "skill": "[Enter][Serve Area][Attack Area]\nIf all of your characters are Youth, you may drop 1 or 2 Youth Event cards from your Event Area to use this skill. Choose 1 of this character's parameters and it gets +2; if you dropped 2 cards, it gets an additional +1 Attack Point and [Block Out (2)].",
+    "skillVi": "[Ra sân][Khu Giao bóng][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Youth, bạn có thể đưa 1 hoặc 2 thẻ Sự kiện Youth từ Khu Sự kiện của bạn vào Khu bỏ bài để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +2; nếu đã đưa 2 lá, nhân vật này nhận thêm +1 điểm Đập và kích hoạt [Đập chạm tay ra ngoài (2)].",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-081-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-081-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1413",
+    "cardId": "HV-PR-082-P",
+    "cardNo": "HV-PR-082",
+    "name": "Taketora Yamamoto",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma · 2nd-Year",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 1,
+    "receive": 2,
+    "toss": 0,
+    "attack": 1,
+    "block": 3,
+    "skill": "[Attack Phase][Hand]\n(Pay 3 Guts from your Attack Area): If your Nekoma Attack character has an original Attack Point of 3, [Back Attack (5)].",
+    "skillVi": "[Pha Đập bóng][Trên tay]\n(Trả 3 Ý chí từ Khu Đập bóng của bạn): Nếu nhân vật Đập bóng Nekoma của bạn có điểm Đập gốc bằng 3, kích hoạt [Đập hàng sau (5)].",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-082-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-082-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1414",
+    "cardId": "HV-PR-083-P",
+    "cardNo": "HV-PR-083",
+    "name": "Takanobu Aone",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Date Tech · 2nd-Year",
+    "school": "Date Tech",
+    "schools": [
+      "Date Tech"
+    ],
+    "grade": "2nd-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 0,
+    "toss": 0,
+    "attack": 3,
+    "block": 2,
+    "skill": "[Enter][Block Area]\nYou may place 1 Date Tech Event card from your hand into your Event Area to use this skill. This character gets +3 Block Point, and when you succeed in blocking this turn, [Stuffed (6)].",
+    "skillVi": "[Ra sân][Khu Chặn bóng]\nBạn có thể đặt 1 thẻ Sự kiện Date Tech từ trên tay vào Khu Sự kiện để dùng kỹ năng này. Nhân vật này nhận +3 điểm Chặn, và khi Chặn bóng thành công trong lượt này, kích hoạt [Chặn đứng (6)].",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-083-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-083-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1415",
+    "cardId": "HV-PR-084-P",
+    "cardNo": "HV-PR-084",
+    "name": "I CANNOT AFFORD TO LOSE",
+    "nameVi": "TÔI KHÔNG THỂ NÀO THUA ĐƯỢC",
+    "category": "EVENT",
+    "type": "event",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "",
+    "position": "",
+    "positions": [],
+    "serve": 0,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Attack] [Turn 1]\nDraw 1 card, and 1 of your \"Taketora Yamamoto\" characters gets +1 Attack Point. If that character entered by a skill this turn, it gets an additional +1 Attack Point.",
+    "skillVi": "[Đập] [1/Lượt]\nRút 1 lá và 1 nhân vật “Taketora Yamamoto” của bạn nhận +1 điểm Đập. Nếu nhân vật đó ra sân bằng kỹ năng trong lượt này, nhận thêm +1 điểm Đập.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-084-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-084-P.webp",
+    "cutin": {
+      "x": 50,
+      "y": 30,
+      "w": 104
+    }
+  },
+  {
+    "id": "jp_1416",
+    "cardId": "HV-PR-085-PC",
+    "cardNo": "HV-PR-085",
+    "name": "HAPPY 1ST ANNIVERSARY VOBACA!!",
+    "nameVi": "MỪNG KỶ NIỆM 1 NĂM VOBACA!! - MONG CÁC BẠN TIẾP TỤC ỦNG HỘ!!",
+    "category": "EVENT",
+    "type": "event",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "",
+    "position": "",
+    "positions": [],
+    "serve": 0,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Draw]\nYou may pay a total of 9 Guts from your court to use this skill. Put your heart into it and draw 3 cards.",
+    "skillVi": "[Rút bài]\nBạn có thể trả tổng cộng 9 Ý chí từ sân của mình để dùng kỹ năng này. Dồn trọn tâm huyết và rút 3 lá.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-085-PC.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-085-PC.webp",
+    "cutin": {
+      "x": 50,
+      "y": 30,
+      "w": 104
+    }
+  },
+  {
+    "id": "jp_1417",
+    "cardId": "HV-PR-086-P",
+    "cardNo": "HV-PR-086",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 0,
+    "attack": 3,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-086-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-086-P.webp"
+  },
+  {
+    "id": "jp_1418",
+    "cardId": "HV-PR-087-P",
+    "cardNo": "HV-PR-087",
+    "name": "Tobio Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 4,
+    "receive": 2,
+    "toss": 2,
+    "attack": 1,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-087-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-087-P.webp"
+  },
+  {
+    "id": "jp_1419",
+    "cardId": "HV-PR-088-P",
+    "cardNo": "HV-PR-088",
+    "name": "Toru Oikawa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 5,
+    "receive": 1,
+    "toss": 2,
+    "attack": 1,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-088-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-088-P.webp"
+  },
+  {
+    "id": "jp_1420",
+    "cardId": "HV-PR-089-P",
+    "cardNo": "HV-PR-089",
+    "name": "Kenma Kozume",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Nekoma · 2nd-Year",
+    "school": "Nekoma",
+    "schools": [
+      "Nekoma"
+    ],
+    "grade": "2nd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 2,
+    "receive": 2,
+    "toss": 2,
+    "attack": 1,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-089-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-089-P.webp"
+  },
+  {
+    "id": "jp_1421",
+    "cardId": "HV-PR-090-P",
+    "cardNo": "HV-PR-090",
+    "name": "Wakatoshi Ushijima",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Shiratorizawa · 3rd-Year",
+    "school": "Shiratorizawa",
+    "schools": [
+      "Shiratorizawa"
+    ],
+    "grade": "3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 4,
+    "receive": 3,
+    "toss": 0,
+    "attack": 3,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-090-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-090-P.webp"
+  },
+  {
+    "id": "jp_1422",
+    "cardId": "HV-PR-091-P",
+    "cardNo": "HV-PR-091",
+    "name": "Kotaro Bokuto",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Fukurodani · 3rd-Year",
+    "school": "Fukurodani",
+    "schools": [
+      "Fukurodani"
+    ],
+    "grade": "3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 3,
+    "receive": 2,
+    "toss": 0,
+    "attack": 3,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-091-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-091-P.webp"
+  },
+  {
+    "id": "jp_1423",
+    "cardId": "HV-PR-092-P",
+    "cardNo": "HV-PR-092",
+    "name": "Atsumu Miya",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Inarizaki · 2nd-Year",
+    "school": "Inarizaki",
+    "schools": [
+      "Inarizaki"
+    ],
+    "grade": "2nd-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 3,
+    "receive": 2,
+    "toss": 2,
+    "attack": 2,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-092-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-092-P.webp"
+  },
+  {
+    "id": "jp_1424",
+    "cardId": "HV-PR-093-P",
+    "cardNo": "HV-PR-093",
+    "name": "Korai Hoshiumi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Kamomedai · 2nd-Year",
+    "school": "Kamomedai",
+    "schools": [
+      "Kamomedai"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 4,
+    "receive": 3,
+    "toss": 1,
+    "attack": 2,
+    "block": 1,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-093-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-093-P.webp"
+  },
+  {
+    "id": "jp_1425",
+    "cardId": "HV-PR-094-P",
+    "cardNo": "HV-PR-094",
+    "name": "Kiyoomi Sakusa",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Itachiyama · 2nd-Year",
+    "school": "Itachiyama",
+    "schools": [
+      "Itachiyama"
+    ],
+    "grade": "2nd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 3,
+    "receive": 3,
+    "toss": 1,
+    "attack": 3,
+    "block": 0,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-094-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-094-P.webp"
+  },
+  {
+    "id": "jp_1426",
+    "cardId": "HV-PR-095-P",
+    "cardNo": "HV-PR-095",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 0,
+    "attack": 2,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-095-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-095-P.webp"
+  },
+  {
+    "id": "jp_1427",
+    "cardId": "HV-PR-095-PG",
+    "cardNo": "HV-PR-095",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 0,
+    "attack": 2,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-095-PG.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-095-PG.webp"
+  },
+  {
+    "id": "jp_1428",
+    "cardId": "HV-PR-095-PS",
+    "cardNo": "HV-PR-095",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 0,
+    "attack": 2,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-095-PS.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-095-PS.webp"
+  },
+  {
+    "id": "jp_1429",
+    "cardId": "HV-PR-095-PB",
+    "cardNo": "HV-PR-095",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 2,
+    "receive": 4,
+    "toss": 0,
+    "attack": 2,
+    "block": 3,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-095-PB.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-095-PB.webp"
+  },
+  {
+    "id": "jp_1430",
+    "cardId": "HV-PR-096-P",
+    "cardNo": "HV-PR-096",
+    "name": "Daichi Sawamura",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 3rd-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 2,
+    "receive": 5,
+    "toss": 0,
+    "attack": 1,
+    "block": 2,
+    "skill": "",
+    "skillVi": "",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-096-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-096-P.webp"
+  },
+  {
+    "id": "jp_1447",
+    "cardId": "HV-PR-097-P",
+    "cardNo": "HV-PR-097",
+    "name": "Tobio Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 4,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Enter][Set Area]\nYou may drop 1 Karasuno card from your hand and pay 2 Guts to use this skill. This character gets +2 Set Point, and add up to 1 \"FOUR SET\" from your Event Area to your hand.",
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể bỏ 1 lá Karasuno từ trên tay và trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +2 điểm Chuyền, và thêm tối đa 1 lá “FOUR SET” từ Khu Sự kiện của bạn lên tay.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-097-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-097-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1448",
+    "cardId": "HV-PR-097-PR",
+    "cardNo": "HV-PR-097",
+    "name": "Tobio Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "S",
+    "positions": [
+      "S"
+    ],
+    "serve": 4,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Enter][Set Area]\nYou may drop 1 Karasuno card from your hand and pay 2 Guts to use this skill. This character gets +2 Set Point, and add up to 1 \"FOUR SET\" from your Event Area to your hand.",
+    "skillVi": "[Ra sân][Khu Chuyền bóng]\nBạn có thể bỏ 1 lá Karasuno từ trên tay và trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +2 điểm Chuyền, và thêm tối đa 1 lá “FOUR SET” từ Khu Sự kiện của bạn lên tay.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-097-PR.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-097-PR.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1449",
+    "cardId": "HV-PR-098-P",
+    "cardNo": "HV-PR-098",
+    "name": "Kei Tsukishima",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno / Pseudo-Youth · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno",
+      "Pseudo-Youth"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 0,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 3,
+    "skill": "When \"Tsutomu Goshiki\" enters your Attack Area, if this character is your Set character, you may pay 2 Guts to use this skill. That character gets +2 Attack Point, reveal the top 3 cards of your deck, add up to 1 Pseudo-Youth Event card from among them to your hand, and place the rest at the bottom of your deck in any order.",
+    "skillVi": "Khi “Tsutomu Goshiki” vào Khu Đập bóng của bạn, nếu nhân vật này đang là nhân vật Chuyền bóng, bạn có thể trả 2 Ý chí để dùng kỹ năng này. Nhân vật đó nhận +2 điểm Đập, xem 3 lá trên cùng bộ bài, thêm tối đa 1 thẻ Sự kiện Tập huấn Miyagi trong số đó lên tay, đặt các lá còn lại xuống đáy bộ bài theo thứ tự tùy ý.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-098-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-098-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1450",
+    "cardId": "HV-PR-099-P",
+    "cardNo": "HV-PR-099",
+    "name": "Tsutomu Goshiki",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Shiratorizawa / Pseudo-Youth · 1st-Year",
+    "school": "Shiratorizawa",
+    "schools": [
+      "Shiratorizawa",
+      "Pseudo-Youth"
+    ],
+    "grade": "1st-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 4,
+    "receive": 3,
+    "toss": 0,
+    "attack": 2,
+    "block": 0,
+    "skill": "[Enter][Attack Area]\nIf all of your characters are Pseudo-Youth, you may pay 2 Guts to use this skill. This character gets +1 Attack Point, and you may use both of the following effects:\n▶ Gets an additional +1 Attack Point for every 3 cards in your Event Area.\n▶ During your opponent's next turn, your Offense Point cannot be reduced.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nNếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi, bạn có thể trả 2 Ý chí để dùng kỹ năng này. Nhân vật này nhận +1 điểm Đập và kích hoạt cả 2 hiệu ứng sau:\n▶ Nhận thêm +1 điểm Đập cho mỗi 3 lá ở Khu Sự kiện của bạn.\n▶ Trong lượt tiếp theo của đối thủ, điểm Tấn công của bạn không thể bị giảm.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-099-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-099-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1451",
+    "cardId": "HV-PR-100-P",
+    "cardNo": "HV-PR-100",
+    "name": "Takeru Nakashima",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Wakutani South · 3rd-Year",
+    "school": "Wakutani South",
+    "schools": [
+      "Wakutani South"
+    ],
+    "grade": "3rd-Year",
+    "position": "WS",
+    "positions": [
+      "WS"
+    ],
+    "serve": 2,
+    "receive": 3,
+    "toss": 0,
+    "attack": 1,
+    "block": 2,
+    "skill": "[Enter][Receive Area][Attack Area]\nYou may drop 1 Wakutani South card from your hand to use this skill. Choose 1 of this character's parameters and it gets +3.",
+    "skillVi": "[Ra sân][Khu Đỡ bóng][Khu Đập bóng]\nBạn có thể bỏ 1 lá Wakutani South từ trên tay để dùng kỹ năng này. Chọn 1 chỉ số của nhân vật này nhận +3.",
+    "annotation": "",
+    "illustrator": "星 和貴",
+    "artwork": "assets/vobaca-en/cards/HV-PR-100-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-100-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1452",
+    "cardId": "HV-PR-101-P",
+    "cardNo": "HV-PR-101",
+    "name": "FORGOT WHAT IT FEELS LIKE TO BE PAMPERED...!!",
+    "nameVi": "QUÊN MẤT CẢM GIÁC ĐƯỢC TUNG HÔ NÀY RỒI...!!",
+    "category": "EVENT",
+    "type": "event",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Shiratorizawa / Pseudo-Youth",
+    "school": "Shiratorizawa",
+    "schools": [
+      "Shiratorizawa",
+      "Pseudo-Youth"
+    ],
+    "grade": "",
+    "position": "",
+    "positions": [],
+    "serve": 0,
+    "receive": 0,
+    "toss": 0,
+    "attack": 0,
+    "block": 0,
+    "skill": "[Attack]\nDraw 1 card, and 1 of your \"Tsutomu Goshiki\" characters gets +1 Attack Point. If all of your characters are Pseudo-Youth and there are 8 or more cards in your Event Area, add up to 1 Ball Boy character card from your Event Area to your hand.",
+    "skillVi": "[Đập]\nRút 1 lá và 1 nhân vật “Tsutomu Goshiki” của bạn nhận +1 điểm Đập. Nếu tất cả nhân vật của bạn đều thuộc Tập huấn Miyagi và có 8+ lá ở Khu Sự kiện của bạn, thêm tối đa 1 thẻ nhân vật Nhặt bóng từ Khu Sự kiện của bạn lên tay.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-101-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-101-P.webp",
+    "cutin": {
+      "x": 50,
+      "y": 30,
+      "w": 104
+    }
+  },
+  {
+    "id": "jp_1431",
+    "cardId": "HV-PR-102-P",
+    "cardNo": "HV-PR-102",
+    "name": "Hinata · Kageyama",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB, S",
+    "positions": [
+      "MB",
+      "S"
+    ],
+    "serve": 1,
+    "receive": 0,
+    "toss": 1,
+    "attack": 1,
+    "block": 2,
+    "skill": "When playing this card, treat its card name as \"Shoyo Hinata\" or \"Tobio Kageyama\" instead of \"Hinata · Kageyama\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Shoyo Hinata” hoặc “Tobio Kageyama” thay cho “Hinata · Kageyama” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "cast：加藤憲史郎（日向 翔陽）、若林星弥（影山 飛雄）",
+    "artwork": "assets/vobaca-en/cards/HV-PR-102-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-102-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1432",
+    "cardId": "HV-PR-103-P",
+    "cardNo": "HV-PR-103",
+    "name": "Aone · Futakuchi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Date Tech · 2nd-Year",
+    "school": "Date Tech",
+    "schools": [
+      "Date Tech"
+    ],
+    "grade": "2nd-Year",
+    "position": "MB, WS",
+    "positions": [
+      "MB",
+      "WS"
+    ],
+    "serve": 2,
+    "receive": 1,
+    "toss": 0,
+    "attack": 1,
+    "block": 3,
+    "skill": "When playing this card, treat its card name as \"Takanobu Aone\" or \"Kenji Futakuchi\" instead of \"Aone · Futakuchi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Takanobu Aone” hoặc “Kenji Futakuchi” thay cho “Aone · Futakuchi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "cast：栗原 樹（青根 高伸）、りんたろ。（二口 堅治）",
+    "artwork": "assets/vobaca-en/cards/HV-PR-103-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-103-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1433",
+    "cardId": "HV-PR-104-P",
+    "cardNo": "HV-PR-104",
+    "name": "Oikawa · Iwaizumi",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Aoba Johsai · 3rd-Year",
+    "school": "Aoba Johsai",
+    "schools": [
+      "Aoba Johsai"
+    ],
+    "grade": "3rd-Year",
+    "position": "S, WS",
+    "positions": [
+      "S",
+      "WS"
+    ],
+    "serve": 5,
+    "receive": 0,
+    "toss": 1,
+    "attack": 0,
+    "block": 0,
+    "skill": "When playing this card, treat its card name as \"Toru Oikawa\" or \"Hajime Iwaizumi\" instead of \"Oikawa · Iwaizumi\". (The chosen name remains valid until the end of the turn. This card counts as 1 character on the court.)",
+    "skillVi": "Khi đưa lá này ra sân, chọn tên nhân vật là “Toru Oikawa” hoặc “Hajime Iwaizumi” thay cho “Oikawa · Iwaizumi” (có hiệu lực đến hết lượt; tính là 1 nhân vật trên sân).",
+    "annotation": "",
+    "illustrator": "cast：藤林泰也（及川 徹）、鈴木 恋（岩泉 一）",
+    "artwork": "assets/vobaca-en/cards/HV-PR-104-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-104-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
+    "id": "jp_1453",
+    "cardId": "HV-PR-106-P",
+    "cardNo": "HV-PR-106",
+    "name": "Shoyo Hinata",
+    "category": "CHARACTER",
+    "type": "character",
+    "rarity": "P",
+    "setCode": "HV-PR-EN",
+    "setName": "Promo Card",
+    "affiliation": "Karasuno · 1st-Year",
+    "school": "Karasuno",
+    "schools": [
+      "Karasuno"
+    ],
+    "grade": "1st-Year",
+    "position": "MB",
+    "positions": [
+      "MB"
+    ],
+    "serve": 1,
+    "receive": 1,
+    "toss": 0,
+    "attack": 2,
+    "block": 1,
+    "skill": "[Enter][Attack Area]\nYou may drop 1 card from your hand to use this skill. This character gets +2 Attack Point.",
+    "skillVi": "[Ra sân][Khu Đập bóng]\nBạn có thể bỏ 1 lá từ trên tay để dùng kỹ năng này. Nhân vật này nhận +2 điểm Đập.",
+    "annotation": "",
+    "illustrator": "古舘 春一",
+    "artwork": "assets/vobaca-en/cards/HV-PR-106-P.webp",
+    "remoteArtwork": "https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/card/HV-PR-106-P.webp",
+    "cutin": {
+      "x": 56,
+      "y": 26,
+      "w": 120
+    }
+  },
+  {
     "id": "jp_888",
     "cardId": "HV-P03-001-I",
     "cardNo": "HV-P03-001",

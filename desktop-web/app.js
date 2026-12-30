@@ -144,6 +144,24 @@ class VobacaApp {
     this.cachedOnlineRooms = [];
     this.createRoomPrivate = false;
     this.myReady = false;
+    this.currentRoomMeta = null;
+    this.currentRoomPassword = '';
+
+    // Social Hub (Global Chat, Online Presence & 1-Click Match Invite)
+    this.hubWs = null;
+    this.hubAuthed = false;
+    this.hubMessages = [];
+    this.hubOnline = [];
+    this.hubUnread = 0;
+    this.socialActiveTab = 'chat';
+    this.socialReplyTarget = null;
+    this.socialEditTarget = null;
+    this.openSocialMenuId = null;
+    this.pendingMatchInvite = null;
+    this.matchInviteTimer = null;
+    this.hubReconnectTimer = null;
+    this.hubPingTimer = null;
+    this.hubIntentionalClose = false;
 
     // UI interaction state (Custom Pointer-Event Drag for 100% Tauri WebView2 compatibility!)
     this.currentPreviewCard = null;
@@ -364,6 +382,29 @@ class VobacaApp {
 
     // Admin Modal
     document.getElementById('menu-admin-chip')?.addEventListener('click', () => this.openAdminModal());
+    document.getElementById('menu-social-chip')?.addEventListener('click', () => this.toggleSocialDrawer());
+    document.getElementById('btn-close-social')?.addEventListener('click', () => this.toggleSocialDrawer(false));
+    document.querySelectorAll('#social-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.setSocialTab(btn.dataset.socialTab || 'chat'));
+    });
+    document.getElementById('btn-social-chat-send')?.addEventListener('click', () => this.sendSocialChat());
+    document.getElementById('btn-social-composer-cancel')?.addEventListener('click', () => this.clearSocialComposer(true));
+    document.getElementById('social-chat-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); this.sendSocialChat(); }
+      else if (e.key === 'Escape' && (this.socialReplyTarget || this.socialEditTarget)) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.clearSocialComposer(true);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (this.openSocialMenuId && !e.target?.closest?.('.social-chat-tools')) {
+        this.closeSocialMsgMenus();
+      }
+    });
+    document.getElementById('btn-share-room-chat')?.addEventListener('click', () => this.shareCurrentRoomToChat());
+    document.getElementById('btn-invite-accept')?.addEventListener('click', () => this.acceptIncomingMatchInvite());
+    document.getElementById('btn-invite-decline')?.addEventListener('click', () => this.declineIncomingMatchInvite());
     document.getElementById('menu-bell-chip')?.addEventListener('click', () => {
       this.renderNotificationsModal();
       document.getElementById('notifications-modal')?.classList.add('show');
@@ -969,6 +1010,9 @@ class VobacaApp {
     this.authAccount = null;
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     document.getElementById('menu-admin-chip')?.classList.add('hidden');
+    this.disconnectSocialHub();
+    this.toggleSocialDrawer(false);
+    this.hideIncomingMatchInvite();
     document.getElementById('server-settings-modal')?.classList.remove('show');
     document.getElementById('admin-modal')?.classList.remove('show');
     document.getElementById('checkin-modal')?.classList.remove('show');
@@ -1020,6 +1064,8 @@ class VobacaApp {
     this.syncPlayerBadgeAndSpeedUI();
     const isDesktopAdmin = Boolean(window.__TAURI__?.core?.invoke) && account.role === 'admin';
     document.getElementById('menu-admin-chip')?.classList.toggle('hidden', !isDesktopAdmin);
+    this.connectSocialHub();
+    this.syncHubStatus();
   }
 
   syncAccountMetaToServer() {
@@ -1353,8 +1399,10 @@ class VobacaApp {
     const ws = new WebSocket(`${wsBase}/ws/room/${encodeURIComponent(roomId)}`);
     this.ws = ws;
     this.roomId = roomId;
+    this.currentRoomPassword = password || '';
     this.playMode = 'online';
     this.myReady = false;
+    this.syncHubStatus();
 
     const chatBox = document.getElementById('lobby-chat-messages');
     if (chatBox) chatBox.innerHTML = '';
@@ -1494,6 +1542,7 @@ class VobacaApp {
   }
 
   updateWaitingRoomUI(snap) {
+    this.currentRoomMeta = snap;
     const players = snap.players || {};
     const deckNames = snap.deckNames || {};
     const ready = snap.ready || { 1: true, 2: false };
@@ -1525,6 +1574,7 @@ class VobacaApp {
     document.getElementById('slot-p1')?.classList.toggle('joined', Boolean(p1));
     document.getElementById('slot-p2')?.classList.toggle('joined', Boolean(p2));
     document.getElementById('btn-kick-p2')?.classList.toggle('hidden', !(this.myPlayer === 1 && p2));
+    document.getElementById('btn-share-room-chat')?.classList.toggle('hidden', !(this.myPlayer === 1 && !p2 && !snap.started));
 
     const readyBtn = document.getElementById('btn-toggle-ready');
     const startBtn = document.getElementById('btn-start-match');
@@ -1553,8 +1603,11 @@ class VobacaApp {
       this.ws = null;
     }
     this.roomId = null;
+    this.currentRoomMeta = null;
+    this.currentRoomPassword = '';
     this.state = null;
     this.myReady = false;
+    this.syncHubStatus();
     document.getElementById('menu-active-room-chip')?.classList.add('hidden');
     const titleEl = document.getElementById('online-modal-title');
     if (titleEl) titleEl.textContent = 'PHÒNG ĐẤU ONLINE';
@@ -1564,6 +1617,589 @@ class VobacaApp {
     this.syncOnlineModalMode(false);
     if (document.getElementById('online-modal')?.classList.contains('show')) {
       this.fetchOnlineRooms();
+    }
+  }
+
+  // =========================================================================
+  // SOCIAL HUB (GLOBAL CHAT, ONLINE PRESENCE & 1-CLICK MATCH INVITE)
+  // =========================================================================
+  connectSocialHub() {
+    if (!this.authToken || !this.authAccount) return;
+    if (this.hubWs && (this.hubWs.readyState === WebSocket.OPEN || this.hubWs.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    this.hubIntentionalClose = false;
+    if (this.hubReconnectTimer) { clearTimeout(this.hubReconnectTimer); this.hubReconnectTimer = null; }
+    const wsBase = (this.serverUrl || DEFAULT_SERVER_URL).replace(/^http/, 'ws');
+    let ws;
+    try {
+      ws = new WebSocket(`${wsBase}/ws/hub`);
+    } catch {
+      return;
+    }
+    this.hubWs = ws;
+    this.hubAuthed = false;
+
+    ws.addEventListener('open', () => {
+      if (this.hubWs !== ws) return;
+      const inGame = !document.getElementById('game-screen')?.classList.contains('hidden');
+      const status = inGame ? 'match' : (this.ws && this.roomId ? 'room' : 'lobby');
+      try {
+        ws.send(JSON.stringify({ type: 'auth', token: this.authToken, status, roomId: this.roomId || '' }));
+      } catch {}
+      if (this.hubPingTimer) clearInterval(this.hubPingTimer);
+      this.hubPingTimer = setInterval(() => {
+        if (this.hubWs === ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: 'ping' })); } catch {}
+        }
+      }, 25000);
+    });
+
+    ws.addEventListener('message', (ev) => {
+      if (this.hubWs !== ws) return;
+      try { this.handleHubMessage(JSON.parse(ev.data)); } catch {}
+    });
+
+    ws.addEventListener('close', () => {
+      if (this.hubWs !== ws) return;
+      this.hubWs = null;
+      this.hubAuthed = false;
+      if (this.hubPingTimer) { clearInterval(this.hubPingTimer); this.hubPingTimer = null; }
+      if (this.hubIntentionalClose || !this.authToken) return;
+      this.hubReconnectTimer = setTimeout(() => this.connectSocialHub(), 4000);
+    });
+  }
+
+  disconnectSocialHub() {
+    this.hubIntentionalClose = true;
+    if (this.hubReconnectTimer) { clearTimeout(this.hubReconnectTimer); this.hubReconnectTimer = null; }
+    if (this.hubPingTimer) { clearInterval(this.hubPingTimer); this.hubPingTimer = null; }
+    if (this.hubWs) {
+      try { this.hubWs.close(); } catch {}
+      this.hubWs = null;
+    }
+    this.hubAuthed = false;
+    this.hubOnline = [];
+    this.hubUnread = 0;
+    this.updateSocialBadges();
+  }
+
+  sendHub(payload) {
+    if (this.hubWs && this.hubWs.readyState === WebSocket.OPEN && this.hubAuthed) {
+      try { this.hubWs.send(JSON.stringify(payload)); return true; } catch {}
+    }
+    return false;
+  }
+
+  syncHubStatus() {
+    if (!this.hubAuthed) return;
+    const inGame = !document.getElementById('game-screen')?.classList.contains('hidden');
+    const status = inGame ? 'match' : (this.ws && this.roomId ? 'room' : 'lobby');
+    this.sendHub({
+      type: 'status',
+      status,
+      roomId: this.roomId || '',
+      displayName: this.playerName,
+    });
+  }
+
+  handleHubMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'hubWelcome') {
+      this.hubAuthed = true;
+      this.hubMessages = Array.isArray(msg.messages) ? msg.messages : [];
+      this.hubOnline = Array.isArray(msg.online) ? msg.online : [];
+      this.updateSocialBadges();
+      this.renderSocialChat(true);
+      this.renderSocialOnline();
+    } else if (msg.type === 'onlineList') {
+      this.hubOnline = Array.isArray(msg.online) ? msg.online : [];
+      this.updateSocialBadges();
+      this.renderSocialOnline();
+    } else if (msg.type === 'chatMsg' && msg.msg) {
+      this.hubMessages.push(msg.msg);
+      if (this.hubMessages.length > 50) this.hubMessages.shift();
+      const drawerOpen = !document.getElementById('social-drawer')?.classList.contains('hidden');
+      if (!drawerOpen || this.socialActiveTab !== 'chat') {
+        if (Number(msg.msg.userId) !== Number(this.authAccount?.id)) {
+          this.hubUnread += 1;
+          this.updateSocialBadges();
+        }
+      }
+      this.renderSocialChat(true);
+    } else if (msg.type === 'chatDeleted' && msg.msgId) {
+      this.hubMessages = this.hubMessages.filter((m) => m.id !== msg.msgId);
+      if (this.socialEditTarget?.id === msg.msgId || this.socialReplyTarget?.id === msg.msgId) {
+        this.clearSocialComposer(true);
+      }
+      this.renderSocialChat(false);
+    } else if (msg.type === 'chatEdited' && msg.msgId) {
+      const target = this.hubMessages.find((m) => m.id === msg.msgId);
+      if (target) {
+        target.text = msg.text;
+        target.editedAt = msg.editedAt || Date.now();
+        this.renderSocialChat(false);
+      }
+    } else if (msg.type === 'matchInvite') {
+      this.showIncomingMatchInvite(msg);
+    } else if (msg.type === 'inviteSent') {
+      this.toast(`Đã gửi lời mời đấu đến ${msg.targetName || 'người chơi'}!`);
+    } else if (msg.type === 'inviteDeclined') {
+      this.toast(`${msg.byName || 'Đối thủ'} đã từ chối lời mời đấu.`, true);
+    } else if (msg.type === 'hubError') {
+      if (msg.message) this.toast(msg.message, true);
+    } else if (msg.type === 'hubInfo') {
+      if (msg.message) this.toast(msg.message);
+    }
+  }
+
+  updateSocialBadges() {
+    const cnt = this.hubOnline.length;
+    const topCnt = document.getElementById('menu-online-count');
+    const tabCnt = document.getElementById('social-tab-online-count');
+    if (topCnt) topCnt.textContent = String(cnt);
+    if (tabCnt) tabCnt.textContent = String(cnt);
+    document.getElementById('social-notify-dot')?.classList.toggle('hidden', this.hubUnread <= 0);
+  }
+
+  toggleSocialDrawer(forceState = null) {
+    const drawer = document.getElementById('social-drawer');
+    const chip = document.getElementById('menu-social-chip');
+    if (!drawer) return;
+    const isHidden = drawer.classList.contains('hidden');
+    const nextOpen = forceState === null ? isHidden : Boolean(forceState);
+    drawer.classList.toggle('hidden', !nextOpen);
+    chip?.classList.toggle('is-open', nextOpen);
+    if (nextOpen) {
+      if (!this.hubWs) this.connectSocialHub();
+      if (this.socialActiveTab === 'chat') {
+        this.hubUnread = 0;
+        this.updateSocialBadges();
+      }
+      this.renderSocialChat(true);
+      this.renderSocialOnline();
+      if (this.socialActiveTab === 'chat') {
+        setTimeout(() => document.getElementById('social-chat-input')?.focus(), 50);
+      }
+    }
+  }
+
+  setSocialTab(tab) {
+    this.socialActiveTab = tab === 'online' ? 'online' : 'chat';
+    document.querySelectorAll('#social-tabs .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.socialTab === this.socialActiveTab);
+    });
+    document.getElementById('social-chat-pane')?.classList.toggle('hidden', this.socialActiveTab !== 'chat');
+    document.getElementById('social-online-pane')?.classList.toggle('hidden', this.socialActiveTab !== 'online');
+    if (this.socialActiveTab === 'chat') {
+      this.hubUnread = 0;
+      this.updateSocialBadges();
+      this.renderSocialChat(true);
+    } else {
+      this.renderSocialOnline();
+    }
+  }
+
+  formatChatClock(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    const pad = (v) => String(v).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  closeSocialMsgMenus() {
+    this.openSocialMenuId = null;
+    document.querySelectorAll('#social-chat-messages .social-msg-menu').forEach((el) => el.classList.add('hidden'));
+    document.querySelectorAll('#social-chat-messages .social-more-btn').forEach((el) => el.classList.remove('is-open'));
+  }
+
+  startReplySocialMsg(msg) {
+    this.closeSocialMsgMenus();
+    this.socialEditTarget = null;
+    this.socialReplyTarget = {
+      id: msg.id,
+      displayName: msg.displayName || msg.username || 'Player',
+      text: msg.kind === 'room' ? `[Phòng #${msg.roomId}] ${msg.roomName || ''}`.trim() : (msg.text || ''),
+    };
+    this.syncSocialComposerUI();
+    document.getElementById('social-chat-input')?.focus();
+  }
+
+  startEditSocialMsg(msg) {
+    this.closeSocialMsgMenus();
+    if (msg.kind !== 'chat') return;
+    this.socialReplyTarget = null;
+    this.socialEditTarget = { id: msg.id, text: msg.text || '' };
+    this.syncSocialComposerUI();
+    const inp = document.getElementById('social-chat-input');
+    if (inp) {
+      inp.value = msg.text || '';
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  }
+
+  clearSocialComposer(clearInput = false) {
+    const wasEditing = Boolean(this.socialEditTarget);
+    this.socialReplyTarget = null;
+    this.socialEditTarget = null;
+    if (clearInput && wasEditing) {
+      const inp = document.getElementById('social-chat-input');
+      if (inp) inp.value = '';
+    }
+    this.syncSocialComposerUI();
+  }
+
+  syncSocialComposerUI() {
+    const bar = document.getElementById('social-composer-bar');
+    const info = document.getElementById('social-composer-info');
+    const sendBtn = document.getElementById('btn-social-chat-send');
+    if (!bar || !info) return;
+    if (this.socialEditTarget) {
+      info.innerHTML = '<strong>Đang sửa tin nhắn</strong>';
+      bar.classList.remove('hidden');
+      if (sendBtn) sendBtn.textContent = 'Lưu';
+    } else if (this.socialReplyTarget) {
+      info.innerHTML = `<strong>Trả lời ${this.escapeHtml(this.socialReplyTarget.displayName)}</strong><span>${this.escapeHtml(this.socialReplyTarget.text)}</span>`;
+      bar.classList.remove('hidden');
+      if (sendBtn) sendBtn.textContent = 'Gửi';
+    } else {
+      bar.classList.add('hidden');
+      if (sendBtn) sendBtn.textContent = 'Gửi';
+    }
+  }
+
+  renderSocialChat(scrollBottom = false) {
+    const box = document.getElementById('social-chat-messages');
+    if (!box) return;
+    this.openSocialMenuId = null;
+    if (!this.hubAuthed && this.hubMessages.length === 0) {
+      box.innerHTML = '<div class="room-list-empty">Đang kết nối Sảnh Chat...</div>';
+      return;
+    }
+    if (this.hubMessages.length === 0) {
+      box.innerHTML = '<div class="room-list-empty">Chưa có tin nhắn nào. Hãy mở lời chào sảnh nhé!</div>';
+      return;
+    }
+    const myId = Number(this.authAccount?.id);
+    const isAdmin = this.authAccount?.role === 'admin';
+    box.innerHTML = '';
+    for (const m of this.hubMessages) {
+      const isSelf = Number(m.userId) === myId;
+      const item = document.createElement('div');
+      item.className = 'social-chat-item' + (isSelf ? ' is-self' : '');
+
+      const meta = document.createElement('div');
+      meta.className = 'social-chat-meta';
+      const author = document.createElement('div');
+      author.className = 'social-chat-author';
+      author.innerHTML = `<strong>${this.escapeHtml(m.displayName || m.username || 'Player')}</strong><span class="social-chat-time">${this.formatChatClock(m.ts)}</span>${m.editedAt ? '<span class="social-edited-tag">(đã sửa)</span>' : ''}`;
+      meta.appendChild(author);
+
+      const tools = document.createElement('div');
+      tools.className = 'social-chat-tools';
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'social-more-btn';
+      moreBtn.textContent = '⋯';
+      moreBtn.title = 'Tùy chọn';
+      moreBtn.setAttribute('aria-label', 'Tùy chọn');
+
+      const menu = document.createElement('div');
+      menu.className = 'social-msg-menu hidden';
+
+      if (isSelf) {
+        if (m.kind === 'chat') {
+          const editItem = document.createElement('button');
+          editItem.type = 'button';
+          editItem.className = 'social-msg-menu-item';
+          editItem.textContent = 'Sửa';
+          editItem.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.startEditSocialMsg(m);
+          });
+          menu.appendChild(editItem);
+        }
+        const delItem = document.createElement('button');
+        delItem.type = 'button';
+        delItem.className = 'social-msg-menu-item is-danger';
+        delItem.textContent = 'Xóa';
+        delItem.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.closeSocialMsgMenus();
+          this.sendHub({ type: 'deleteMsg', msgId: m.id });
+        });
+        menu.appendChild(delItem);
+      } else {
+        const replyItem = document.createElement('button');
+        replyItem.type = 'button';
+        replyItem.className = 'social-msg-menu-item';
+        replyItem.textContent = 'Trả lời';
+        replyItem.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.startReplySocialMsg(m);
+        });
+        menu.appendChild(replyItem);
+
+        if (isAdmin) {
+          const delItem = document.createElement('button');
+          delItem.type = 'button';
+          delItem.className = 'social-msg-menu-item is-danger';
+          delItem.textContent = 'Xóa';
+          delItem.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.closeSocialMsgMenus();
+            this.sendHub({ type: 'deleteMsg', msgId: m.id });
+          });
+          menu.appendChild(delItem);
+        }
+      }
+
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menu.classList.contains('hidden');
+        this.closeSocialMsgMenus();
+        if (willOpen) {
+          menu.classList.remove('hidden');
+          moreBtn.classList.add('is-open');
+          this.openSocialMenuId = m.id;
+        }
+      });
+
+      tools.appendChild(moreBtn);
+      tools.appendChild(menu);
+      meta.appendChild(tools);
+      item.appendChild(meta);
+
+      if (m.replyTo && m.replyTo.displayName) {
+        const quote = document.createElement('div');
+        quote.className = 'social-reply-quote';
+        quote.innerHTML = `<span class="social-reply-arrow">↳</span><strong>${this.escapeHtml(m.replyTo.displayName)}:</strong><span>${this.escapeHtml(m.replyTo.text || '')}</span>`;
+        item.appendChild(quote);
+      }
+
+      if (m.kind === 'room') {
+        const card = document.createElement('div');
+        card.className = 'social-room-card';
+        const info = document.createElement('div');
+        info.className = 'social-room-info';
+        info.innerHTML = `<strong>${this.escapeHtml(m.roomName || `Phòng #${m.roomId}`)}</strong><span>MÃ #${this.escapeHtml(m.roomId)}${m.hasPassword ? ' | CÓ MẬT KHẨU' : ' | CÔNG KHAI'}</span>`;
+        card.appendChild(info);
+        if (!isSelf) {
+          const joinBtn = document.createElement('button');
+          joinBtn.type = 'button';
+          joinBtn.className = 'btn btn-primary btn-sm';
+          joinBtn.textContent = 'Vào phòng';
+          joinBtn.addEventListener('click', () => this.joinRoomFromSocialChat(m.roomId, Boolean(m.hasPassword)));
+          card.appendChild(joinBtn);
+        }
+        item.appendChild(card);
+      } else {
+        const body = document.createElement('div');
+        body.className = 'social-chat-text';
+        body.textContent = m.text || '';
+        item.appendChild(body);
+      }
+      box.appendChild(item);
+    }
+    if (scrollBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  renderSocialOnline() {
+    const list = document.getElementById('social-online-list');
+    if (!list) return;
+    if (this.hubOnline.length === 0) {
+      list.innerHTML = '<div class="room-list-empty">Chưa có người chơi nào trực tuyến.</div>';
+      return;
+    }
+    const myId = Number(this.authAccount?.id);
+    const statusLabel = { lobby: 'Ở sảnh', room: 'Trong phòng', match: 'Đang đấu' };
+    list.innerHTML = '';
+    for (const u of this.hubOnline) {
+      const isSelf = Number(u.userId) === myId;
+      const row = document.createElement('div');
+      row.className = 'social-online-row';
+
+      const left = document.createElement('div');
+      left.className = 'social-online-left';
+      left.innerHTML = `
+        <div class="social-online-name">
+          <strong>${this.escapeHtml(u.displayName || u.username)}${isSelf ? ' (Bạn)' : ''}</strong>
+        </div>
+        <div class="social-online-sub">
+          <span>@${this.escapeHtml(u.username)}</span>
+          <span class="social-status-tag is-${u.status || 'lobby'}">${statusLabel[u.status] || 'Ở sảnh'}</span>
+        </div>
+      `;
+      row.appendChild(left);
+
+      const actions = document.createElement('div');
+      actions.className = 'social-online-actions';
+      if (!isSelf) {
+        const invBtn = document.createElement('button');
+        invBtn.type = 'button';
+        invBtn.className = 'btn btn-primary btn-sm';
+        invBtn.textContent = 'Mời đấu';
+        invBtn.disabled = u.status === 'match';
+        invBtn.addEventListener('click', () => this.inviteOnlineUser(u.userId, u.displayName || u.username));
+        actions.appendChild(invBtn);
+      }
+      row.appendChild(actions);
+      list.appendChild(row);
+    }
+  }
+
+  sendSocialChat() {
+    const inp = document.getElementById('social-chat-input');
+    if (!inp) return;
+    const text = inp.value.trim();
+    if (!text) return;
+
+    if (this.socialEditTarget) {
+      const ok = this.sendHub({ type: 'editMsg', msgId: this.socialEditTarget.id, text });
+      if (!ok) return this.toast('Chưa kết nối được Sảnh Chat, đang kết nối lại...', true);
+      inp.value = '';
+      this.clearSocialComposer(false);
+      return;
+    }
+
+    const payload = { type: 'chat', text };
+    if (this.socialReplyTarget?.id) payload.replyToId = this.socialReplyTarget.id;
+    if (!this.sendHub(payload)) {
+      return this.toast('Chưa kết nối được Sảnh Chat, đang kết nối lại...', true);
+    }
+    inp.value = '';
+    this.clearSocialComposer(false);
+  }
+
+  shareCurrentRoomToChat() {
+    if (!this.roomId || this.myPlayer !== 1) return;
+    const ok = this.sendHub({
+      type: 'shareRoom',
+      roomId: this.roomId,
+      roomName: this.currentRoomMeta?.roomName || `Phòng của ${this.playerName}`,
+      hasPassword: Boolean(this.currentRoomMeta?.hasPassword),
+    });
+    if (ok) this.toast('Đã đăng lời mời vào phòng lên Sảnh Chat!');
+    else this.toast('Chưa kết nối Sảnh Chat.', true);
+  }
+
+  joinRoomFromSocialChat(roomId, hasPassword) {
+    const check = this.validatePlayableDeck(this.getSelectedDeck());
+    if (!check.ok) return this.toast(check.error, true);
+    let pass = '';
+    if (hasPassword) {
+      const entered = window.prompt(`Nhập mật khẩu cho phòng #${roomId}:`);
+      if (entered === null) return;
+      pass = entered.trim();
+    }
+    this.toggleSocialDrawer(false);
+    document.getElementById('bot-setup-modal')?.classList.remove('show');
+    document.getElementById('online-modal')?.classList.add('show');
+    this.connectRoomWebSocket(roomId, pass);
+  }
+
+  async inviteOnlineUser(targetUserId, targetName = '') {
+    if (!this.hubAuthed) return this.toast('Chưa kết nối Sảnh Chat.', true);
+    const check = this.validatePlayableDeck(this.getSelectedDeck());
+    if (!check.ok) return this.toast(check.error, true);
+
+    // If already host in a waiting room, invite directly to current room
+    if (this.ws && this.roomId && this.myPlayer === 1 && !this.currentRoomMeta?.started) {
+      this.sendHub({
+        type: 'invite',
+        targetUserId,
+        roomId: this.roomId,
+        roomName: this.currentRoomMeta?.roomName || `Phòng của ${this.playerName}`,
+        password: this.currentRoomPassword || '',
+      });
+      return;
+    }
+
+    // Otherwise auto-create a private room, enter it, and dispatch 1-click invite!
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (this.authToken) headers.Authorization = `Bearer ${this.authToken}`;
+      const roomName = `Thách đấu của ${this.playerName}`;
+      const res = await fetch(`${this.serverUrl}/api/rooms`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          hostName: this.playerName,
+          roomName,
+          isPrivate: true,
+          password: '',
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok || !data.roomId) throw new Error(data.error || 'Không tạo được phòng mời');
+      this.toggleSocialDrawer(false);
+      document.getElementById('bot-setup-modal')?.classList.remove('show');
+      document.getElementById('online-modal')?.classList.add('show');
+      this.connectRoomWebSocket(data.roomId, '');
+      this.sendHub({
+        type: 'invite',
+        targetUserId,
+        roomId: data.roomId,
+        roomName,
+        password: '',
+      });
+    } catch (err) {
+      this.toast(`Không mời được ${targetName || 'người chơi'}: ${err.message}`, true);
+    }
+  }
+
+  showIncomingMatchInvite(inv) {
+    // Don't interrupt player while actively inside a match
+    const inGame = !document.getElementById('game-screen')?.classList.contains('hidden');
+    if (inGame) return;
+    this.hideIncomingMatchInvite();
+    this.pendingMatchInvite = inv;
+    const banner = document.getElementById('match-invite-banner');
+    const fromEl = document.getElementById('match-invite-from');
+    const roomEl = document.getElementById('match-invite-room');
+    const timerEl = document.getElementById('match-invite-timer');
+    if (!banner) return;
+    if (fromEl) fromEl.textContent = inv.fromName || inv.fromUsername || 'Người chơi';
+    if (roomEl) roomEl.textContent = `${inv.roomName || 'Phòng đấu'} (#${inv.roomId})`;
+    banner.classList.remove('hidden');
+    this.sfx.playUiClick();
+
+    const updateTick = () => {
+      const rem = Math.max(0, Math.ceil(((inv.expiresAt || Date.now()) - Date.now()) / 1000));
+      if (timerEl) timerEl.textContent = `${rem}s`;
+      if (rem <= 0) this.hideIncomingMatchInvite();
+    };
+    updateTick();
+    this.matchInviteTimer = setInterval(updateTick, 500);
+  }
+
+  hideIncomingMatchInvite() {
+    if (this.matchInviteTimer) { clearInterval(this.matchInviteTimer); this.matchInviteTimer = null; }
+    this.pendingMatchInvite = null;
+    document.getElementById('match-invite-banner')?.classList.add('hidden');
+  }
+
+  acceptIncomingMatchInvite() {
+    const inv = this.pendingMatchInvite;
+    this.hideIncomingMatchInvite();
+    if (!inv || !inv.roomId) return;
+    const check = this.validatePlayableDeck(this.getSelectedDeck());
+    if (!check.ok) return this.toast(check.error, true);
+    this.toggleSocialDrawer(false);
+    document.getElementById('bot-setup-modal')?.classList.remove('show');
+    document.getElementById('deck-builder-modal')?.classList.remove('show');
+    document.getElementById('shop-modal')?.classList.remove('show');
+    document.getElementById('inventory-modal')?.classList.remove('show');
+    document.getElementById('checkin-modal')?.classList.remove('show');
+    document.getElementById('online-modal')?.classList.add('show');
+    this.connectRoomWebSocket(inv.roomId, inv.password || '');
+  }
+
+  declineIncomingMatchInvite() {
+    const inv = this.pendingMatchInvite;
+    this.hideIncomingMatchInvite();
+    if (inv?.fromUserId) {
+      this.sendHub({ type: 'inviteDecline', fromUserId: inv.fromUserId, inviteId: inv.inviteId });
     }
   }
 
@@ -1775,10 +2411,13 @@ class VobacaApp {
 
   openGameScreen(badgeText) {
     this.resetExitMatchConfirm();
+    this.toggleSocialDrawer(false);
+    this.hideIncomingMatchInvite();
     document.getElementById('lobby-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('match-mode-badge').textContent = badgeText;
     this.sfx.startMatchAmbience();
+    this.syncHubStatus();
   }
 
   resetExitMatchConfirm() {
@@ -1806,6 +2445,7 @@ class VobacaApp {
     document.getElementById('match-result-modal')?.classList.remove('show');
     document.getElementById('game-screen').classList.add('hidden');
     document.getElementById('lobby-screen').classList.remove('hidden');
+    this.syncHubStatus();
   }
 
   clearBotTimer() {
@@ -2536,6 +3176,7 @@ class VobacaApp {
         document.getElementById('notifications-modal')?.classList.remove('show');
         document.getElementById('server-settings-modal')?.classList.remove('show');
         document.getElementById('bot-setup-modal')?.classList.remove('show');
+        this.toggleSocialDrawer(false);
         if (document.getElementById('online-modal')?.classList.contains('show')) {
           document.getElementById('online-modal')?.classList.remove('show');
         }

@@ -593,17 +593,21 @@ async function saveUserState(db, user) {
   ).run();
 }
 
+export async function getAuthUserByToken(token, env) {
+  if (!token || !/^[a-f0-9]{64}$/i.test(String(token)) || !env?.DB) return null;
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?`
+  ).bind(String(token), now).first();
+  if (!row) return null;
+  return { user: hydrateUserRow(row), token: String(token) };
+}
+
 export async function getAuthUser(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const m = auth.match(/^Bearer\s+([a-f0-9]{64})$/i);
   if (!m) return null;
-  const token = m[1];
-  const now = Date.now();
-  const row = await env.DB.prepare(
-    `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?`
-  ).bind(token, now).first();
-  if (!row) return null;
-  return { user: hydrateUserRow(row), token };
+  return getAuthUserByToken(m[1], env);
 }
 
 export async function checkRateLimit(db, key, maxHits, windowMs) {

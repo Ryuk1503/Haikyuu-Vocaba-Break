@@ -6216,3 +6216,459 @@ input, textarea, select, [contenteditable] { user-select: text; }
     letter-spacing: 0.08em;
     color: var(--ink-muted);
 }
+
+/* =========================================================================
+   SOCIAL HUB DRAWER (Global Chat, Online Presence & 1-Click Match Invite)
+   ========================================================================= */
+.menu-social-chip {
+    border: none;
+    cursor: pointer;
+    padding: 6px 13px;
+    gap: 7px;
+    color: var(--ink-primary);
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.menu-social-chip:hover,
+.menu-social-chip.is-open {
+    background: var(--orange);
+    color: #090A0D;
+}
+.menu-social-chip:hover .status-dot.online,
+.menu-social-chip.is-open .status-dot.online {
+    background: #090A0D;
+    box-shadow: none;
+}
+.social-online-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+.social-drawer {
+    position: fixed;
+    top: 62px;
+    right: 20px;
+    bottom: 20px;
+    width: min(440px, calc(100vw - 40px));
+    z-index: 1200;
+    pointer-events: auto;
+    display: flex;
+    animation: socialDrawerIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.social-drawer.hidden {
+    display: none;
+}
+@keyframes socialDrawerIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+.social-drawer-window {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: rgba(11, 13, 18, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-top: 2px solid var(--orange);
+    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.82);
+    overflow: hidden;
+}
+.social-drawer-head {
+    justify-content: space-between;
+    padding-right: 10px;
+    gap: 8px;
+}
+.social-drawer-head .panel-ribbon-title {
+    font-size: 1.24rem;
+}
+.social-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.social-tabs .seg-btn {
+    padding: 4px 10px;
+    font-size: 0.74rem;
+}
+.social-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 12px;
+    gap: 10px;
+}
+.social-pane.hidden {
+    display: none;
+}
+.social-chat-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-right: 4px;
+}
+.social-chat-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #12151E;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.82rem;
+    line-height: 1.42;
+}
+.social-chat-item.is-self {
+    background: rgba(244, 122, 31, 0.08);
+    border-color: rgba(244, 122, 31, 0.28);
+}
+.social-chat-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.social-chat-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.social-chat-author strong {
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.social-chat-item.is-self .social-chat-author strong {
+    color: var(--orange);
+}
+.social-chat-time {
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+}
+.social-chat-tools {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.social-edited-tag {
+    font-size: 0.66rem;
+    color: var(--ink-muted);
+    font-style: italic;
+}
+.social-more-btn {
+    width: 24px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.social-more-btn:hover,
+.social-more-btn.is-open {
+    color: var(--orange);
+    background: rgba(244, 122, 31, 0.12);
+    border-color: rgba(244, 122, 31, 0.35);
+}
+.social-msg-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 106px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #0B0C10;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+    padding: 3px;
+    gap: 2px;
+}
+.social-msg-menu.hidden {
+    display: none;
+}
+.social-msg-menu-item {
+    border: none;
+    background: transparent;
+    color: #E5E9F2;
+    text-align: left;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.social-msg-menu-item:hover {
+    background: rgba(244, 122, 31, 0.18);
+    color: var(--orange);
+}
+.social-msg-menu-item.is-danger:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #FCA5A5;
+}
+.social-reply-quote {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 4px 8px;
+    background: #0B0C10;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    overflow: hidden;
+}
+.social-reply-arrow {
+    color: var(--orange);
+    font-weight: 800;
+    flex-shrink: 0;
+}
+.social-reply-quote strong {
+    color: #D4DAE4;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.social-reply-quote span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.social-composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #141720;
+    border: 1px solid rgba(244, 122, 31, 0.45);
+    font-size: 0.74rem;
+    color: #D4DAE4;
+    flex-shrink: 0;
+}
+.social-composer-bar.hidden {
+    display: none;
+}
+.social-composer-info {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+}
+.social-composer-info strong {
+    color: var(--orange);
+    flex-shrink: 0;
+}
+.social-composer-info span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink-muted);
+}
+.social-composer-cancel {
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 3px;
+    flex-shrink: 0;
+}
+.social-composer-cancel:hover {
+    color: var(--orange);
+}
+.social-chat-text {
+    color: #E5E9F2;
+    word-break: break-word;
+}
+.social-room-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    margin-top: 2px;
+    background: #0B0C10;
+    border: 1px solid rgba(244, 122, 31, 0.45);
+}
+.social-room-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.social-room-info strong {
+    color: #FFFFFF;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.social-room-info span {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+}
+.social-chat-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.social-chat-input-row .text-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.social-online-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+}
+.social-online-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #12151E;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.social-online-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.social-online-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.social-online-name strong {
+    color: #FFFFFF;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.social-online-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+}
+.social-status-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.social-status-tag.is-lobby {
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ADE80;
+}
+.social-status-tag.is-room {
+    background: rgba(244, 122, 31, 0.18);
+    color: var(--orange);
+}
+.social-status-tag.is-match {
+    background: rgba(239, 68, 68, 0.18);
+    color: #F87171;
+}
+.social-online-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.match-invite-banner {
+    position: fixed;
+    top: 66px;
+    right: 22px;
+    width: 340px;
+    z-index: 1600;
+    background: rgba(11, 13, 18, 0.97);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(244, 122, 31, 0.65);
+    border-top: 3px solid var(--orange);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.85);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: socialDrawerIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.match-invite-banner.hidden {
+    display: none;
+}
+.match-invite-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.match-invite-badge {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    color: var(--orange);
+}
+.match-invite-timer {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #FACC15;
+    padding: 1px 7px;
+    background: rgba(250, 204, 21, 0.14);
+}
+.match-invite-body {
+    font-size: 0.84rem;
+    color: #E5E9F2;
+    line-height: 1.4;
+}
+.match-invite-body strong {
+    color: #FFFFFF;
+}
+.match-invite-room {
+    margin-top: 3px;
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+}
+.match-invite-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+}

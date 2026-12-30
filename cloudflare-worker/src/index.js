@@ -4,7 +4,7 @@
  * Kick Guest, Pre-Match Chat, Zero Ghost Rooms) + WebSocket Hibernation API.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { handleAccountRequest, getAuthUser, checkRateLimit, timingSafeEqualHex, getForceUpdateCheckAt } from './account-api.js';
+import { handleAccountRequest, getAuthUser, getAuthUserByToken, checkRateLimit, timingSafeEqualHex, getForceUpdateCheckAt } from './account-api.js';
 
 const ALLOWED_ORIGINS = new Set([
   'https://ryuk1503.github.io',
@@ -81,6 +81,10 @@ export default {
       const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));
       return lobbyStub.fetch(request);
     }
+    if (url.pathname === '/ws/hub') {
+      const lobbyStub = env.LOBBY.get(env.LOBBY.idFromName('global-lobby'));
+      return lobbyStub.fetch(request);
+    }
     const wsMatch = url.pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/i);
     if (wsMatch) {
       const roomId = wsMatch[1].toUpperCase();
@@ -92,8 +96,301 @@ export default {
 };
 
 export class LobbyDO extends DurableObject {
+  getOnlineList(excludeWs = null) {
+    const rank = { lobby: 1, room: 2, match: 3 };
+    const byUser = new Map();
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === excludeWs) continue;
+      const m = sock.deserializeAttachment();
+      if (!m?.authed || !m.userId) continue;
+      const prev = byUser.get(m.userId);
+      const st = m.status || 'lobby';
+      if (!prev || (rank[st] || 1) >= (rank[prev.status] || 1)) {
+        byUser.set(m.userId, {
+          userId: m.userId,
+          username: m.username,
+          displayName: m.displayName,
+          role: m.role || 'player',
+          status: st,
+          roomId: m.roomId || '',
+        });
+      }
+    }
+    return [...byUser.values()].sort((a, b) => {
+      if (a.role === 'admin' && b.role !== 'admin') return -1;
+      if (b.role === 'admin' && a.role !== 'admin') return 1;
+      return String(a.displayName || a.username).localeCompare(String(b.displayName || b.username));
+    });
+  }
+
+  broadcastHub(payload, excludeWs = null) {
+    const str = JSON.stringify(payload);
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === excludeWs) continue;
+      const m = sock.deserializeAttachment();
+      if (!m?.authed) continue;
+      try { sock.send(str); } catch {}
+    }
+  }
+
+  sendToUser(targetUserId, payload) {
+    const str = JSON.stringify(payload);
+    let sent = 0;
+    for (const sock of this.ctx.getWebSockets()) {
+      const m = sock.deserializeAttachment();
+      if (!m?.authed || Number(m.userId) !== Number(targetUserId)) continue;
+      try { sock.send(str); sent += 1; } catch {}
+    }
+    return sent;
+  }
+
+  async webSocketMessage(ws, rawMessage) {
+    if (typeof rawMessage !== 'string' || rawMessage.length > 16384) return;
+    let msg;
+    try { msg = JSON.parse(rawMessage); } catch { return; }
+    const meta = ws.deserializeAttachment() || {};
+    const now = Date.now();
+
+    if (!meta.authed) {
+      if (msg.type !== 'auth') return;
+      const auth = await getAuthUserByToken(msg.token, this.env);
+      if (!auth?.user) {
+        try {
+          ws.send(JSON.stringify({ type: 'hubError', code: 'UNAUTH', message: 'Phiên đăng nhập không hợp lệ.' }));
+          ws.close(4001, 'Unauthorized');
+        } catch {}
+        return;
+      }
+      const u = auth.user;
+      const nextMeta = {
+        authed: true,
+        userId: u.id,
+        username: u.username,
+        displayName: u.displayName || u.username,
+        role: u.role || 'player',
+        status: ['lobby', 'room', 'match'].includes(msg.status) ? msg.status : 'lobby',
+        roomId: String(msg.roomId || '').slice(0, 10),
+        msgTimes: [],
+        inviteTimes: [],
+        shareTime: 0,
+      };
+      ws.serializeAttachment(nextMeta);
+      const chatHistory = (await this.ctx.storage.get('chatHistory')) || [];
+      const online = this.getOnlineList();
+      try {
+        ws.send(JSON.stringify({
+          type: 'hubWelcome',
+          self: { userId: u.id, username: u.username, displayName: nextMeta.displayName, role: nextMeta.role },
+          messages: chatHistory.slice(-50),
+          online,
+        }));
+      } catch {}
+      this.broadcastHub({ type: 'onlineList', online }, ws);
+      return;
+    }
+
+    if (msg.type === 'ping') {
+      try { ws.send(JSON.stringify({ type: 'pong', ts: now })); } catch {}
+      return;
+    }
+
+    if (msg.type === 'status') {
+      const nextStatus = ['lobby', 'room', 'match'].includes(msg.status) ? msg.status : 'lobby';
+      const nextRoom = String(msg.roomId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      const nextName = typeof msg.displayName === 'string' && msg.displayName.trim()
+        ? msg.displayName.trim().slice(0, 24)
+        : meta.displayName;
+      if (meta.status !== nextStatus || meta.roomId !== nextRoom || meta.displayName !== nextName) {
+        meta.status = nextStatus;
+        meta.roomId = nextRoom;
+        meta.displayName = nextName;
+        ws.serializeAttachment(meta);
+        this.broadcastHub({ type: 'onlineList', online: this.getOnlineList() });
+      }
+      return;
+    }
+
+    if (msg.type === 'chat') {
+      const recent = (Array.isArray(meta.msgTimes) ? meta.msgTimes : []).filter((t) => now - t < 10000);
+      if (recent.length >= 5) {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: 'Bạn nhắn hơi nhanh, chờ vài giây rồi thử lại.' })); } catch {}
+        return;
+      }
+      const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!text) return;
+      recent.push(now);
+      meta.msgTimes = recent;
+      ws.serializeAttachment(meta);
+
+      const chatHistory = (await this.ctx.storage.get('chatHistory')) || [];
+      let replyTo = null;
+      if (msg.replyToId) {
+        const ref = chatHistory.find((m) => m.id === String(msg.replyToId));
+        if (ref) {
+          replyTo = {
+            id: ref.id,
+            displayName: ref.displayName || ref.username || 'Player',
+            text: ref.kind === 'room'
+              ? `[Phòng #${ref.roomId}] ${ref.roomName || ''}`.trim()
+              : String(ref.text || '').slice(0, 90),
+          };
+        }
+      }
+
+      const entry = {
+        id: `m_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'chat',
+        userId: meta.userId,
+        username: meta.username,
+        displayName: meta.displayName,
+        role: meta.role,
+        text,
+        replyTo,
+        ts: now,
+      };
+      chatHistory.push(entry);
+      if (chatHistory.length > 50) chatHistory.splice(0, chatHistory.length - 50);
+      await this.ctx.storage.put('chatHistory', chatHistory);
+      this.broadcastHub({ type: 'chatMsg', msg: entry });
+      return;
+    }
+
+    if (msg.type === 'shareRoom') {
+      if (now - (Number(meta.shareTime) || 0) < 15000) {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: 'Vui lòng chờ 15 giây giữa mỗi lần rủ lên Sảnh Chat.' })); } catch {}
+        return;
+      }
+      const roomId = String(msg.roomId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (!roomId) return;
+      const roomName = String(msg.roomName || `Phòng của ${meta.displayName}`).trim().slice(0, 36);
+      meta.shareTime = now;
+      ws.serializeAttachment(meta);
+
+      const entry = {
+        id: `r_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'room',
+        userId: meta.userId,
+        username: meta.username,
+        displayName: meta.displayName,
+        role: meta.role,
+        roomId,
+        roomName,
+        hasPassword: Boolean(msg.hasPassword),
+        ts: now,
+      };
+      const chatHistory = (await this.ctx.storage.get('chatHistory')) || [];
+      chatHistory.push(entry);
+      if (chatHistory.length > 50) chatHistory.splice(0, chatHistory.length - 50);
+      await this.ctx.storage.put('chatHistory', chatHistory);
+      this.broadcastHub({ type: 'chatMsg', msg: entry });
+      return;
+    }
+
+    if (msg.type === 'invite') {
+      const targetUserId = Number(msg.targetUserId);
+      if (!targetUserId || targetUserId === Number(meta.userId)) return;
+      const recentInv = (Array.isArray(meta.inviteTimes) ? meta.inviteTimes : []).filter((t) => now - t < 15000);
+      if (recentInv.length >= 2) {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: 'Vui lòng chờ vài giây trước khi gửi lời mời tiếp.' })); } catch {}
+        return;
+      }
+      const online = this.getOnlineList();
+      const target = online.find((u) => Number(u.userId) === targetUserId);
+      if (!target) {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: 'Người chơi này hiện không trực tuyến.' })); } catch {}
+        return;
+      }
+      if (target.status === 'match') {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: `${target.displayName} đang trong trận đấu.` })); } catch {}
+        return;
+      }
+      const roomId = String(msg.roomId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (!roomId) return;
+      const roomName = String(msg.roomName || `Phòng của ${meta.displayName}`).trim().slice(0, 36);
+      const password = String(msg.password || '').trim().slice(0, 20);
+
+      recentInv.push(now);
+      meta.inviteTimes = recentInv;
+      ws.serializeAttachment(meta);
+
+      const inviteId = `inv_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const sent = this.sendToUser(targetUserId, {
+        type: 'matchInvite',
+        inviteId,
+        fromUserId: meta.userId,
+        fromUsername: meta.username,
+        fromName: meta.displayName,
+        roomId,
+        roomName,
+        password,
+        expiresAt: now + 30000,
+      });
+      if (sent > 0) {
+        try { ws.send(JSON.stringify({ type: 'inviteSent', targetUserId, targetName: target.displayName })); } catch {}
+      } else {
+        try { ws.send(JSON.stringify({ type: 'hubError', message: 'Không gửi được lời mời.' })); } catch {}
+      }
+      return;
+    }
+
+    if (msg.type === 'inviteDecline') {
+      const fromUserId = Number(msg.fromUserId);
+      if (!fromUserId) return;
+      this.sendToUser(fromUserId, {
+        type: 'inviteDeclined',
+        byName: meta.displayName || meta.username,
+      });
+      return;
+    }
+
+    if (msg.type === 'editMsg') {
+      const msgId = String(msg.msgId || '');
+      const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!msgId || !text) return;
+      const chatHistory = (await this.ctx.storage.get('chatHistory')) || [];
+      const target = chatHistory.find((m) => m.id === msgId);
+      if (!target || target.kind !== 'chat' || Number(target.userId) !== Number(meta.userId)) return;
+      target.text = text;
+      target.editedAt = now;
+      await this.ctx.storage.put('chatHistory', chatHistory);
+      this.broadcastHub({ type: 'chatEdited', msgId, text, editedAt: now });
+      return;
+    }
+
+    if (msg.type === 'deleteMsg' || msg.type === 'adminDeleteMsg') {
+      const msgId = String(msg.msgId || '');
+      if (!msgId) return;
+      const chatHistory = (await this.ctx.storage.get('chatHistory')) || [];
+      const target = chatHistory.find((m) => m.id === msgId);
+      if (!target) return;
+      const canDelete = Number(target.userId) === Number(meta.userId) || meta.role === 'admin';
+      if (!canDelete) return;
+      const next = chatHistory.filter((m) => m.id !== msgId);
+      await this.ctx.storage.put('chatHistory', next);
+      this.broadcastHub({ type: 'chatDeleted', msgId });
+      return;
+    }
+  }
+
+  async webSocketClose(ws) {
+    const meta = ws.deserializeAttachment() || {};
+    if (meta.authed) {
+      this.broadcastHub({ type: 'onlineList', online: this.getOnlineList(ws) }, ws);
+    }
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/ws/hub') {
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        return jsonResponse({ ok: false, error: 'Expected WebSocket upgrade' }, 426, request);
+      }
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({ authed: false, userId: null, username: '', displayName: '', role: 'player', status: 'lobby', roomId: '' });
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const rooms = (await this.ctx.storage.get('rooms')) || {};
     const now = Date.now();
 

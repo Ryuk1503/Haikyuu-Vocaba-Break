@@ -624,6 +624,7 @@ export class VobacaEngine {
         if (d.fromHandOnly && !fromHand) continue;
         if (d.pos && !this.matchesPos(card, d.pos)) continue;
         if (card.protectedStats === 'all' || card.protectedStats === d.stat) continue;
+        card.turnBuffs[d.stat] = 0;
         card.statOverrides[d.stat] = d.value;
         this.log(state, `Hiệu ứng đối thủ: đặt điểm ${this.statLabelVi(d.stat)} của “${card.name}” thành ${d.value}.`);
       } else if (d.type === 'draw_on_opp_block_orig_ge' && baseZone === 'block') {
@@ -2074,6 +2075,7 @@ export class VobacaEngine {
         case 'set_stat': {
           const target = this.findBuffTarget(state, player, card.uniqueId, 'active_ally', null, null, eff.stat);
           if (target && (!eff.requirePos || this.matchesPos(target, eff.requirePos))) {
+            target.turnBuffs[eff.stat] = 0;
             target.statOverrides[eff.stat] = eff.value;
             this.log(state, `Đặt điểm ${this.statLabelVi(eff.stat)} của “${this.getCardName(target)}” thành ${eff.value}.`);
           }

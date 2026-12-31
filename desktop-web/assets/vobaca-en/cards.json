@@ -7263,9 +7263,9 @@
     "skillVi": "[Đập]\nRút 1 lá. 1 nhân vật Inarizaki của bạn nhận +1 điểm Đập. Nếu nhân vật ở Khu Chuyền bóng là “Osamu Miya” và nhân vật ở Khu Đập bóng là “Atsumu Miya”, trong lượt tiếp theo đối thủ không thể dùng lá Sự kiện có thể dùng ở pha [Chặn].",
     "nameVi": "ĐÒN NHANH NHỊP ÂM SONG SINH \"ĐẢO CHIỀU\"!!",
     "cutin": {
-      "x": 56,
-      "y": 23,
-      "w": 166
+      "x": 50,
+      "y": 15.5,
+      "w": 100
     }
   },
   {

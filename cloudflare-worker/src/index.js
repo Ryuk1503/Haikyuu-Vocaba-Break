@@ -11,6 +11,9 @@ const ALLOWED_ORIGINS = new Set([
   'http://tauri.localhost',
   'https://tauri.localhost',
   'tauri://localhost',
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
 ]);
 
 function getCorsHeaders(request = null) {

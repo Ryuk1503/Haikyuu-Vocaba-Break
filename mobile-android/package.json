@@ -1,0 +1,11 @@
+{
+  "name": "haikyuu-vobaca-break-mobile",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Capacitor Android wrapper for HAIKYU!! VOBACA!! BREAK",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

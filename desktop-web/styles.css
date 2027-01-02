@@ -6672,3 +6672,947 @@ input, textarea, select, [contenteditable] { user-select: text; }
     gap: 8px;
     margin-top: 2px;
 }
+
+/* ==========================================================================
+   MOBILE PORTRAIT-ONLY RESPONSIVE UI & TOUCH ERGONOMICS
+   Zero desktop impact (> 900px stays 100% identical)
+   ========================================================================== */
+.mobile-only {
+    display: none;
+}
+
+.mobile-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 9, 0.72);
+    z-index: 115;
+    backdrop-filter: blur(2px);
+}
+.mobile-drawer-backdrop.hidden {
+    display: none;
+}
+
+.mobile-rotate-guard {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(9, 10, 14, 0.97);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+}
+.mobile-rotate-card {
+    max-width: 320px;
+    padding: 22px 24px;
+    background: #141720;
+    border: 1px solid rgba(244, 122, 31, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.mobile-rotate-icon {
+    font-size: 2.4rem;
+    color: var(--orange);
+    line-height: 1;
+}
+.mobile-rotate-title {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #FFFFFF;
+}
+.mobile-rotate-desc {
+    font-size: 0.85rem;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+}
+
+/* Enforce Portrait-only on mobile web browsers when rotated to landscape */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+    .mobile-rotate-guard {
+        display: flex;
+    }
+}
+
+/* Hide keyboard shortcut keycaps on touch-first devices */
+@media (pointer: coarse) {
+    .btn-keycap,
+    .key-hint,
+    .kbd-badge,
+    kbd {
+        display: none !important;
+    }
+}
+
+/* Touch swipe protection on pack tear & card reveal */
+.shop-opening-view,
+#pack-rip-stage,
+#pack-foil-wrap,
+#pack-reveal-cards {
+    touch-action: none;
+}
+
+@media (max-width: 900px) {
+    html,
+    body {
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .mobile-only {
+        display: inline-flex;
+    }
+
+    /* ---------------- HOME MENU (PORTRAIT) ---------------- */
+    .lobby-screen {
+        height: 100dvh;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .menu-topbar {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        left: 8px;
+        right: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 5px;
+    }
+
+    .menu-status-chip {
+        padding: 4px 8px;
+        font-size: 0.72rem;
+        gap: 5px;
+        min-height: 30px;
+    }
+
+    .menu-chip-muted {
+        display: none;
+    }
+
+    #menu-server-chip #server-status-label {
+        max-width: 88px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .lobby-shell {
+        width: 100%;
+        height: 100%;
+        padding: calc(76px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        justify-content: center;
+        align-items: center;
+    }
+
+    .menu-left-column {
+        width: min(100%, 360px);
+        margin: 0 auto;
+        align-items: stretch;
+        gap: 18px;
+    }
+
+    .menu-brand-block {
+        align-items: center;
+        text-align: center;
+        padding-left: 0;
+    }
+
+    .menu-official-logo {
+        width: min(82vw, 290px);
+        max-width: 100%;
+    }
+
+    .menu-nav-stack {
+        width: 100%;
+        gap: 9px;
+    }
+
+    .menu-trap-btn {
+        width: 100%;
+        min-height: 48px;
+        padding: 11px 22px;
+        clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    }
+
+    .menu-trap-text {
+        font-size: 1.2rem;
+    }
+
+    /* ---------------- GAME SCREEN (PORTRAIT 1-HAND COURT) ---------------- */
+    .game-screen,
+    .game-shell {
+        height: 100dvh;
+        min-height: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .top-bar {
+        height: 42px;
+        min-height: 42px;
+        padding: 0 8px;
+        gap: 6px;
+    }
+
+    .top-brand,
+    .phase-stepper,
+    #match-mode-badge {
+        display: none !important;
+    }
+
+    .top-left {
+        gap: 6px;
+        flex: none;
+    }
+
+    .top-set-badge {
+        padding: 2px 7px;
+        font-size: 0.72rem;
+    }
+
+    .top-phase-pill {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        font-size: 0.76rem;
+        padding: 3px 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .top-right {
+        gap: 4px;
+        flex: none;
+    }
+
+    .btn-mobile-hud {
+        position: relative;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        padding: 0 8px;
+        background: #171A24;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #E2E8F0;
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+    }
+
+    .btn-mobile-hud.is-active {
+        background: var(--orange);
+        border-color: var(--orange);
+        color: #090A0D;
+    }
+
+    .mobile-hud-dot {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #FF4D4D;
+    }
+    .mobile-hud-dot.hidden {
+        display: none;
+    }
+
+    .btn-sound-toggle {
+        padding: 4px 6px;
+        font-size: 0.68rem;
+    }
+
+    .btn-menu-skew {
+        padding: 4px 9px;
+        font-size: 0.74rem;
+    }
+
+    .btn-drawer-close {
+        margin-left: auto;
+        width: 28px;
+        height: 28px;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #FFFFFF;
+        font-size: 1.15rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    /* Arena becomes vertical flex: compact Opp+Modifiers strip -> Playmat -> Hand */
+    .arena-body {
+        display: flex !important;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        padding: 4px 6px 2px;
+        gap: 4px;
+        overflow: hidden;
+    }
+
+    .left-column {
+        width: 100% !important;
+        min-width: 0;
+        flex: none;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        overflow: visible;
+    }
+
+    .opp-hand-widget {
+        flex: none;
+        padding: 3px 7px;
+        gap: 0;
+    }
+
+    .opp-hand-head {
+        gap: 6px;
+    }
+
+    .opp-hand-cards {
+        display: none !important;
+    }
+
+    .opp-hand-widget .hud-ribbon-tag {
+        font-size: 0.72rem;
+        padding: 2px 7px;
+    }
+
+    .opp-hand-count {
+        font-size: 0.7rem;
+    }
+
+    .modifiers-bar {
+        flex: 1;
+        min-width: 0;
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        padding: 2px 6px !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        display: flex;
+        align-items: center;
+    }
+
+    .modifier-chips {
+        flex-wrap: nowrap !important;
+        white-space: nowrap;
+        gap: 4px;
+    }
+
+    /* Log & Chat slides in from Left edge */
+    .log-chat-panel {
+        position: fixed !important;
+        top: env(safe-area-inset-top, 0px);
+        bottom: env(safe-area-inset-bottom, 0px);
+        left: 0;
+        width: min(88vw, 350px) !important;
+        height: auto !important;
+        z-index: 120;
+        transform: translateX(-108%);
+        transition: transform 0.22s ease;
+        box-shadow: 10px 0 36px rgba(0, 0, 0, 0.8);
+    }
+
+    body.mobile-log-open .log-chat-panel {
+        transform: translateX(0);
+    }
+
+    /* Card Preview Inspector slides up from Bottom */
+    .right-column {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100% !important;
+        height: min(82dvh, 560px) !important;
+        z-index: 125;
+        transform: translateY(108%);
+        transition: transform 0.22s ease;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: #0F1117;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    body.mobile-inspector-open .right-column {
+        transform: translateY(0);
+    }
+
+    .right-column .card-preview-panel {
+        height: 100%;
+    }
+
+    .right-column .preview-body {
+        overflow-y: auto;
+        padding: 10px 14px 16px;
+    }
+
+    .right-column .preview-art-stage {
+        max-height: 220px;
+    }
+
+    .right-column .preview-full-card {
+        width: 148px;
+        height: 207px;
+    }
+
+    /* Center Arena: Full-width vertical playmat + bottom hand tray */
+    .center-arena {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        gap: 4px;
+    }
+
+    .playmat-frame {
+        width: 100% !important;
+        max-width: 460px;
+        flex: 1;
+        min-height: 0;
+        padding: 4px 5px;
+        gap: 3px;
+    }
+
+    .mat-half {
+        grid-template-columns: 42px 1fr 42px;
+        gap: 4px;
+    }
+
+    .mat-grid {
+        gap: 3px;
+    }
+
+    .mat-row {
+        gap: 3px;
+    }
+
+    .wing-slot {
+        padding: 2px;
+        gap: 1px;
+    }
+
+    .wing-label {
+        font-size: 0.5rem;
+        letter-spacing: 0.04em;
+    }
+
+    .wing-count {
+        font-size: 0.82rem;
+    }
+
+    .wing-card-back {
+        width: 28px;
+        height: 38px;
+    }
+
+    .wing-count-overlay {
+        font-size: 0.78rem;
+        padding: 0 3px;
+    }
+
+    .mat-zone {
+        padding: 2px;
+    }
+
+    .mat-zone-title {
+        font-size: 0.54rem !important;
+        letter-spacing: 0.04em;
+    }
+
+    .guts-badge {
+        min-width: 20px;
+        height: 20px;
+        font-size: 0.68rem;
+    }
+
+    .net-divider {
+        padding: 2px 6px;
+        min-height: 24px;
+    }
+
+    .net-score-pill,
+    .net-clash-badge {
+        font-size: 0.72rem;
+    }
+
+    /* Free Hand Tray at bottom of court */
+    .my-hand-tray {
+        width: 100%;
+        min-height: 92px;
+        max-height: 104px;
+        padding: 6px 8px 4px;
+        gap: 4px;
+        justify-content: flex-start;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+    }
+
+    .my-hand-tray .card {
+        width: 62px !important;
+        height: 87px !important;
+        flex: 0 0 auto;
+    }
+
+    /* Skill Cut-in Banner scaled to mobile width */
+    .vfx-skill-cutin {
+        width: 96vw !important;
+        max-width: 96vw !important;
+        height: 76px !important;
+    }
+
+    .vfx-cutin-name {
+        font-size: 1.05rem !important;
+    }
+
+    /* Bottom Prompt Bar */
+    .bottom-prompt-bar {
+        min-height: 50px;
+        padding: 5px 8px;
+        gap: 6px;
+    }
+
+    .bottom-you-meta {
+        gap: 3px;
+        min-width: auto;
+    }
+
+    .bottom-you-tag {
+        font-size: 0.72rem;
+        padding: 2px 6px;
+    }
+
+    .bottom-hand-count {
+        font-size: 0.68rem;
+    }
+
+    .bottom-prompt-content {
+        font-size: 0.76rem;
+        line-height: 1.25;
+    }
+
+    .bottom-actions {
+        gap: 5px;
+        flex-wrap: nowrap;
+    }
+
+    .bottom-actions .btn {
+        padding: 7px 10px;
+        font-size: 0.76rem;
+        min-height: 36px;
+        white-space: nowrap;
+    }
+
+    /* Court Tactical Overlay & Card Picker */
+    .court-overlay {
+        padding: 8px;
+    }
+
+    .court-dialog {
+        width: min(94vw, 440px) !important;
+        min-width: 0 !important;
+        max-width: 94vw !important;
+        max-height: 78dvh;
+    }
+
+    .court-dialog-body {
+        max-height: 52dvh;
+        overflow-y: auto;
+    }
+
+    .picker-modal-content {
+        width: 96vw !important;
+        max-width: 96vw !important;
+        max-height: 88dvh;
+        padding: 12px;
+    }
+
+    .picker-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    /* ---------------- FULLSCREEN MODALS & SIDE PANELS -> PORTRAIT FULLSCREEN ---------------- */
+    .play-side-panel,
+    .online-lobby-side {
+        inset: 0 !important;
+        padding: 0 !important;
+        justify-content: center !important;
+        align-items: stretch !important;
+        background: rgba(6, 7, 10, 0.92) !important;
+    }
+
+    .play-side-window,
+    .menu-modal-window,
+    .online-modal-window,
+    .shop-modal-window,
+    .inventory-screen-window,
+    .social-modal-window,
+    .admin-fullscreen-window {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .modal-compact,
+    .auth-modal-box,
+    .match-result-dialog {
+        width: min(94vw, 420px) !important;
+        max-width: 94vw !important;
+        max-height: 88dvh;
+        overflow-y: auto;
+    }
+
+    .panel-ribbon-head {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding-right: 10px;
+    }
+
+    .panel-ribbon-title {
+        font-size: 1.05rem;
+    }
+
+    .bot-mode-tabs {
+        width: 100%;
+        padding: 0 10px 8px;
+        justify-content: stretch;
+    }
+
+    .bot-mode-tabs .seg-btn {
+        flex: 1;
+        text-align: center;
+    }
+
+    /* Online Lobby & Waiting Room */
+    .online-join-strip {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .online-join-strip .text-input {
+        flex: 1 1 42%;
+        min-width: 110px;
+    }
+
+    .online-join-btn {
+        width: 100%;
+    }
+
+    .online-create-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .waiting-top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .waiting-main-split {
+        grid-template-columns: 1fr !important;
+        overflow-y: auto;
+        gap: 10px;
+    }
+
+    .waiting-chat-box {
+        min-height: 200px;
+        max-height: 260px;
+    }
+
+    .waiting-footer-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .waiting-footer-left,
+    .waiting-footer-right {
+        width: 100%;
+        display: flex;
+        gap: 6px;
+    }
+
+    .waiting-footer-left .btn,
+    .waiting-footer-right .btn {
+        flex: 1;
+    }
+
+    /* Tournament Bracket scrolls horizontally cleanly */
+    .tour-top-strip {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .tour-bracket-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tour-footer-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    /* ---------------- DECK BUILDER (2-TAB PORTRAIT + BOTTOM SHEET PREVIEW) ---------------- */
+    .deck-builder-shell {
+        width: 100vw !important;
+        height: 100dvh !important;
+        gap: 0;
+        position: relative;
+    }
+
+    .deck-builder-content {
+        width: 100%;
+        height: 100%;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .deck-builder-header {
+        padding-right: 8px;
+    }
+
+    .deck-counters {
+        width: 100%;
+        padding: 0 8px 6px;
+        gap: 5px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .counter-chip {
+        padding: 2px 7px;
+        gap: 4px;
+    }
+
+    .counter-chip strong {
+        font-size: 1rem;
+    }
+
+    .db-mobile-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        background: #0B0C10;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .db-mobile-tab {
+        flex: 1;
+        padding: 7px 10px;
+        background: #141720;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: var(--ink-secondary);
+        font-family: var(--font-display);
+        font-size: 0.85rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+    }
+
+    .db-mobile-tab.active {
+        background: var(--orange);
+        border-color: var(--orange);
+        color: #090A0D;
+    }
+
+    .db-mobile-filter-toggle {
+        padding: 7px 10px;
+        background: #171A24;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #E2E8F0;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .deck-builder-body {
+        grid-template-columns: 1fr !important;
+        padding: 6px 8px;
+        gap: 0;
+    }
+
+    #deck-builder-modal:not(.db-tab-deck) .db-pane-deck {
+        display: none;
+    }
+
+    #deck-builder-modal.db-tab-deck .db-pane:first-child {
+        display: none;
+    }
+
+    .db-filters {
+        display: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 5px;
+    }
+
+    #deck-builder-modal.db-filters-open .db-filters {
+        display: grid;
+    }
+
+    .db-filters #filter-search {
+        grid-column: 1 / -1;
+    }
+
+    .db-card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px;
+    }
+
+    .deck-builder-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 6px 8px 8px;
+    }
+
+    .db-footer-left {
+        max-width: none;
+        gap: 6px;
+    }
+
+    .db-footer-right {
+        display: flex;
+        gap: 6px;
+    }
+
+    .db-footer-right .btn {
+        flex: 1;
+    }
+
+    /* Deck Builder Card Inspector slides up as bottom sheet on mobile */
+    .db-preview-panel {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100% !important;
+        height: min(84dvh, 580px) !important;
+        z-index: 135;
+        transform: translateY(108%);
+        transition: transform 0.22s ease;
+        background: #0F1117;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    #deck-builder-modal.db-preview-open .db-preview-panel {
+        transform: translateY(0);
+    }
+
+    .db-preview-panel .preview-body {
+        overflow-y: auto;
+        padding: 10px 14px 16px;
+    }
+
+    .db-preview-panel .preview-full-card {
+        width: 140px;
+        height: 196px;
+    }
+
+    /* ---------------- SHOP & PACK OPENING (PORTRAIT) ---------------- */
+    .shop-modal-head {
+        gap: 6px;
+    }
+
+    .shop-head-stats {
+        width: 100%;
+        padding: 0 10px 8px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .shop-shelf-view {
+        overflow-y: auto;
+        padding: 10px !important;
+    }
+
+    .shop-product-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+        padding: 0 0 16px !important;
+    }
+
+    .shop-product-card {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .pack-foil-wrap {
+        width: min(68vw, 240px) !important;
+        height: auto !important;
+    }
+
+    .pack-reveal-cards {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 94vw;
+        max-width: 400px;
+        justify-items: center;
+    }
+
+    .reveal-card {
+        width: 100% !important;
+        aspect-ratio: 5 / 7;
+        height: auto !important;
+    }
+
+    .shop-card-zoom-box {
+        flex-direction: column !important;
+        width: 94vw !important;
+        max-height: 86dvh;
+        overflow-y: auto;
+    }
+
+    /* ---------------- SOCIAL HUB, EVENTS, INVENTORY, SETTINGS ---------------- */
+    .checkin-grid,
+    .campaign-shop-grid,
+    .inventory-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .social-modal-head .social-tabs,
+    .events-tabs {
+        width: 100%;
+        padding: 0 10px 8px;
+    }
+
+    .match-invite-banner {
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}

@@ -190,6 +190,7 @@ class VobacaApp {
     this.bindShopEvents();
     this.bindDeckBuilderEvents();
     this.bindGameEvents();
+    this.bindMobileEvents();
     this.populateLobbyDecks();
     this.populateBotOpponentSelect();
     this.activeTournament = this.tournamentMgr.load();
@@ -3258,10 +3259,11 @@ class VobacaApp {
   }
 
   startPointerDrag(e, card, actualPlayer, legalAction, sourceEl, dragSource = 'hand') {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    this.pointerDrag = {
+    if (e.pointerType !== 'touch' && e.button !== 0) return;
+    if (e.pointerType !== 'touch') e.preventDefault();
+    const d = {
       dragSource,
+      pointerType: e.pointerType || 'mouse',
       card,
       uniqueId: card.uniqueId,
       player: actualPlayer,
@@ -3271,9 +3273,21 @@ class VobacaApp {
       startY: e.clientY,
       lastX: e.clientX,
       active: false,
+      longPressed: false,
+      longPressTimer: null,
       ghostEl: null,
       hoveredReorder: null,
     };
+    if (e.pointerType === 'touch' && window.innerWidth <= 900) {
+      d.longPressTimer = setTimeout(() => {
+        if (this.pointerDrag === d && !d.active) {
+          d.longPressed = true;
+          this.renderCardScout(card, 'preview');
+          this.openMobileDrawer('inspector');
+        }
+      }, 380);
+    }
+    this.pointerDrag = d;
   }
 
   handlePointerDragMove(e) {
@@ -3282,8 +3296,15 @@ class VobacaApp {
 
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
+    if (d.longPressed) return;
     if (!d.active) {
-      if (Math.hypot(dx, dy) < 6) return;
+      if (Math.hypot(dx, dy) < (d.pointerType === 'touch' ? 10 : 6)) return;
+      if (d.longPressTimer) { clearTimeout(d.longPressTimer); d.longPressTimer = null; }
+      // On touch hand tray, let horizontal swipes scroll the tray naturally instead of triggering drag
+      if (d.pointerType === 'touch' && d.dragSource === 'hand' && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        this.pointerDrag = null;
+        return;
+      }
       d.active = true;
       d.sourceEl.classList.add('is-drag-origin');
       const ghost = document.createElement('div');
@@ -3333,7 +3354,15 @@ class VobacaApp {
   handlePointerDragEnd(e) {
     const d = this.pointerDrag;
     if (!d) return;
+    if (d.longPressTimer) { clearTimeout(d.longPressTimer); d.longPressTimer = null; }
     this.pointerDrag = null;
+
+    if (d.longPressed) {
+      d.sourceEl?.classList.remove('is-drag-origin');
+      d.ghostEl?.remove();
+      this.clearDragHighlights();
+      return;
+    }
 
     const wasActive = d.active;
     const hoveredReorder = d.hoveredReorder;
@@ -5339,11 +5368,12 @@ class VobacaApp {
     const openingView = document.getElementById('shop-opening-view');
     if (openingView) {
       openingView.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || !this.activePackSession || this.activePackSession.ripped) return;
+        if ((e.pointerType !== 'touch' && e.button !== 0) || !this.activePackSession || this.activePackSession.ripped) return;
         const ripStage = document.getElementById('pack-rip-stage');
         if (!ripStage || ripStage.classList.contains('hidden')) return;
         if (e.target.closest('button')) return;
         e.preventDefault();
+        try { openingView.setPointerCapture?.(e.pointerId); } catch {}
         const sess = this.activePackSession;
         if (typeof sess.tearPct !== 'number') sess.tearPct = 0;
         if (typeof sess.tearDir !== 'number') sess.tearDir = 0;
@@ -6991,11 +7021,27 @@ class VobacaApp {
         <div class="pool-card-name">${this.escapeHtml(dispName)}</div>
         <div class="pool-card-controls">
           <span class="pool-card-sub">${card.cardNo.replace('-EN', '')} | ${card.rarity}</span>
+          <span class="qty-btn-group mobile-only">
+            <button type="button" class="qty-btn" data-act="dec" ${qty <= 0 ? 'disabled' : ''}>−</button>
+            <button type="button" class="qty-btn" data-act="inc" ${owned <= 0 || qty >= owned ? 'disabled' : ''}>+</button>
+          </span>
         </div>
       `;
       el.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
+      el.querySelectorAll('.qty-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.renderCardScout(card, 'db-preview');
+          this.adjustDeckCard(card.cardId, btn.dataset.act === 'inc' ? 1 : -1);
+        });
+      });
       el.addEventListener('click', () => {
         this.renderCardScout(card, 'db-preview');
+        if (window.innerWidth <= 900) {
+          document.getElementById('deck-builder-modal')?.classList.add('db-preview-open');
+          document.getElementById('mobile-drawer-backdrop')?.classList.remove('hidden');
+          return;
+        }
         const curQty = this.buildingDeck[card.cardId] || 0;
         const curOwned = this.shop ? this.shop.getOwnedCount(card.cardId) : 99;
         if (curOwned > 0 && curQty < curOwned) {
@@ -7120,10 +7166,26 @@ class VobacaApp {
           <div class="deck-row-meta">${card.school} | ${card.type === 'event' ? 'Sự kiện' : (card.position || 'Nhân vật')}</div>
         </div>
         <span class="deck-row-count">×${qty}</span>
+        <span class="qty-btn-group mobile-only">
+          <button type="button" class="qty-btn" data-act="dec">−</button>
+          <button type="button" class="qty-btn" data-act="inc" ${owned <= 0 || qty >= owned ? 'disabled' : ''}>+</button>
+        </span>
       `;
       row.addEventListener('mouseenter', () => this.renderCardScout(card, 'db-preview'));
+      row.querySelectorAll('.qty-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.renderCardScout(card, 'db-preview');
+          this.adjustDeckCard(cardId, btn.dataset.act === 'inc' ? 1 : -1);
+        });
+      });
       row.addEventListener('click', () => {
         this.renderCardScout(card, 'db-preview');
+        if (window.innerWidth <= 900) {
+          document.getElementById('deck-builder-modal')?.classList.add('db-preview-open');
+          document.getElementById('mobile-drawer-backdrop')?.classList.remove('hidden');
+          return;
+        }
         const curQty = this.buildingDeck[cardId] || 0;
         const curOwned = this.shop ? this.shop.getOwnedCount(cardId) : 99;
         if (curOwned > 0 && curQty < curOwned) {
@@ -7448,6 +7510,102 @@ class VobacaApp {
       : `<span class="chat-author">${this.escapeHtml(sender)}:</span> ${this.escapeHtml(text)}`;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    if (kind === 'chat' && sender !== this.playerName && !document.body.classList.contains('mobile-log-open')) {
+      document.getElementById('mobile-log-dot')?.classList.remove('hidden');
+    }
+  }
+
+  openMobileDrawer(which) {
+    this.closeMobileDrawers();
+    const backdrop = document.getElementById('mobile-drawer-backdrop');
+    if (which === 'log') {
+      document.body.classList.add('mobile-log-open');
+      document.getElementById('btn-mobile-log')?.classList.add('is-active');
+      document.getElementById('mobile-log-dot')?.classList.add('hidden');
+      backdrop?.classList.remove('hidden');
+    } else if (which === 'inspector') {
+      document.body.classList.add('mobile-inspector-open');
+      document.getElementById('btn-mobile-inspector')?.classList.add('is-active');
+      backdrop?.classList.remove('hidden');
+    }
+  }
+
+  closeMobileDrawers() {
+    document.body.classList.remove('mobile-log-open', 'mobile-inspector-open');
+    document.getElementById('btn-mobile-log')?.classList.remove('is-active');
+    document.getElementById('btn-mobile-inspector')?.classList.remove('is-active');
+    document.getElementById('deck-builder-modal')?.classList.remove('db-preview-open');
+    document.getElementById('mobile-drawer-backdrop')?.classList.add('hidden');
+  }
+
+  bindMobileEvents() {
+    document.getElementById('btn-mobile-log')?.addEventListener('click', () => {
+      if (document.body.classList.contains('mobile-log-open')) this.closeMobileDrawers();
+      else this.openMobileDrawer('log');
+    });
+    document.getElementById('btn-close-mobile-log')?.addEventListener('click', () => this.closeMobileDrawers());
+
+    document.getElementById('btn-mobile-inspector')?.addEventListener('click', () => {
+      if (document.body.classList.contains('mobile-inspector-open')) this.closeMobileDrawers();
+      else this.openMobileDrawer('inspector');
+    });
+    document.getElementById('btn-close-mobile-inspector')?.addEventListener('click', () => this.closeMobileDrawers());
+    document.getElementById('btn-close-db-preview')?.addEventListener('click', () => this.closeMobileDrawers());
+    document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', () => this.closeMobileDrawers());
+
+    // Deck Builder mobile tabs & filter drawer
+    const dbModal = document.getElementById('deck-builder-modal');
+    const tabCol = document.getElementById('btn-db-tab-collection');
+    const tabDeck = document.getElementById('btn-db-tab-deck');
+    const btnFilt = document.getElementById('btn-db-mobile-filters');
+    tabCol?.addEventListener('click', () => {
+      dbModal?.classList.remove('db-tab-deck');
+      tabCol.classList.add('active');
+      tabDeck?.classList.remove('active');
+    });
+    tabDeck?.addEventListener('click', () => {
+      dbModal?.classList.add('db-tab-deck');
+      tabDeck.classList.add('active');
+      tabCol?.classList.remove('active');
+    });
+    btnFilt?.addEventListener('click', () => {
+      const open = dbModal?.classList.toggle('db-filters-open');
+      btnFilt.textContent = open ? 'BỘ LỌC ▴' : 'BỘ LỌC ▾';
+    });
+
+    // Long-press any card on court playmat to open Mobile Card Inspector Sheet
+    const board = document.getElementById('vobaca-board');
+    if (board) {
+      let courtHoldTimer = null;
+      let courtHoldStart = null;
+      const clearCourtHold = () => {
+        if (courtHoldTimer) { clearTimeout(courtHoldTimer); courtHoldTimer = null; }
+        courtHoldStart = null;
+      };
+      board.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch' || window.innerWidth > 900) return;
+        const cardEl = e.target.closest('.card, .zone-card');
+        if (!cardEl) return;
+        courtHoldStart = { x: e.clientX, y: e.clientY };
+        courtHoldTimer = setTimeout(() => {
+          cardEl.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+          if (this.currentPreviewCard) this.openMobileDrawer('inspector');
+          clearCourtHold();
+        }, 380);
+      });
+      board.addEventListener('pointermove', (e) => {
+        if (courtHoldStart && Math.hypot(e.clientX - courtHoldStart.x, e.clientY - courtHoldStart.y) > 10) {
+          clearCourtHold();
+        }
+      });
+      board.addEventListener('pointerup', clearCourtHold);
+      board.addEventListener('pointercancel', clearCourtHold);
+    }
+
+    // Attempt Screen Orientation Portrait lock when supported (PWA / WebView)
+    try {
+      screen.orientation?.lock?.('portrait-primary').catch(() => {});
+    } catch {}
   }
 
   escapeHtml(str) {

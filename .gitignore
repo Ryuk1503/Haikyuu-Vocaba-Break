@@ -5,9 +5,12 @@ node_modules/
 *.db
 *.db-journal
 
-# Tauri & Cloudflare Worker build artifacts
+# Tauri, Mobile Android & Cloudflare Worker build artifacts
 src-tauri/target/
 cloudflare-worker/node_modules/
 cloudflare-worker/.wrangler/
+mobile-android/node_modules/
+mobile-android/android/
 .work/
 *.exe
+*.apk

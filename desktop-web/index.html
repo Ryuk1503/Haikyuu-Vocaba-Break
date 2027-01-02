@@ -2,8 +2,13 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HAIKYU!! VOBACA!! BREAK - Desktop Tabletop</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0e1015">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.webmanifest">
+    <title>HAIKYU!! VOBACA!! BREAK</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -138,6 +143,11 @@
                 <div class="top-phase-pill" id="top-phase-pill">Pha Giao của bạn</div>
 
                 <div class="top-right">
+                    <button type="button" class="btn-mobile-hud mobile-only" id="btn-mobile-log" title="Nhật ký &amp; Chat" aria-label="Nhật ký và Chat">
+                        <span>LOG</span>
+                        <span class="mobile-hud-dot hidden" id="mobile-log-dot"></span>
+                    </button>
+                    <button type="button" class="btn-mobile-hud mobile-only" id="btn-mobile-inspector" title="Thông tin thẻ" aria-label="Thông tin thẻ">THẺ</button>
                     <button type="button" class="btn-sound-toggle on" id="btn-sound-toggle" title="Bật / Tắt âm thanh hiệu ứng">Âm: BẬT</button>
                     <span class="mode-tag" id="match-mode-badge">VS BOT</span>
                     <button type="button" class="btn-menu-skew" id="btn-exit-match">Menu</button>
@@ -172,6 +182,7 @@
                         <div class="log-chat-header" id="chat-dock-toggle">
                             <span class="hud-ribbon-tag">NHẬT KÝ &amp; CHAT</span>
                             <span class="log-chat-sub" id="log-turn-sub">Lượt 1</span>
+                            <button type="button" class="btn-drawer-close mobile-only" id="btn-close-mobile-log" aria-label="Đóng nhật ký">×</button>
                         </div>
                         <div class="chat-messages" id="chat-messages"></div>
                         <div class="chat-input-row">
@@ -377,6 +388,7 @@
                         <div class="preview-head-bar">
                             <span class="hud-ribbon-tag">THÔNG TIN THẺ</span>
                             <span class="preview-code-tag" id="preview-code"></span>
+                            <button type="button" class="btn-drawer-close mobile-only" id="btn-close-mobile-inspector" aria-label="Đóng thông tin thẻ">×</button>
                         </div>
                         <div class="preview-body">
                             <div class="preview-art-stage">
@@ -459,6 +471,11 @@
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-deck" title="Nhập bộ bài từ danh sách mã thẻ">Import</button>
                     </div>
                 </div>
+                <div class="db-mobile-tabs mobile-only" id="db-mobile-tabs">
+                    <button type="button" class="db-mobile-tab active" id="btn-db-tab-collection" data-db-tab="collection">KHO THẺ</button>
+                    <button type="button" class="db-mobile-tab" id="btn-db-tab-deck" data-db-tab="deck">BỘ BÀI</button>
+                    <button type="button" class="db-mobile-filter-toggle" id="btn-db-mobile-filters">BỘ LỌC ▾</button>
+                </div>
                 <div class="deck-builder-body">
                     <div class="db-pane">
                         <div class="db-pane-title">
@@ -513,6 +530,7 @@
                 <div class="preview-head-bar">
                     <span class="hud-ribbon-tag">THÔNG TIN THẺ</span>
                     <span class="preview-code-tag" id="db-preview-code"></span>
+                    <button type="button" class="btn-drawer-close mobile-only" id="btn-close-db-preview" aria-label="Đóng thông tin thẻ">×</button>
                 </div>
                 <div class="preview-body">
                     <div class="preview-art-stage">
@@ -1243,6 +1261,16 @@
         <div class="match-invite-actions">
             <button type="button" class="btn btn-ghost btn-sm" id="btn-invite-decline">Từ chối</button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-invite-accept">Chấp nhận</button>
+        </div>
+    </div>
+
+    <!-- MOBILE DRAWER BACKDROP & PORTRAIT-ONLY ROTATE GUARD -->
+    <div class="mobile-drawer-backdrop hidden" id="mobile-drawer-backdrop"></div>
+    <div class="mobile-rotate-guard" id="mobile-rotate-guard" aria-live="polite">
+        <div class="mobile-rotate-card">
+            <div class="mobile-rotate-icon" aria-hidden="true">▯</div>
+            <div class="mobile-rotate-title">XOAY DỌC ĐIỆN THOẠI</div>
+            <div class="mobile-rotate-desc">HAIKYU!! VOBACA!! BREAK được tối ưu cho màn hình dọc. Vui lòng xoay dọc thiết bị để tiếp tục thi đấu.</div>
         </div>
     </div>
 

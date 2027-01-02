@@ -1,0 +1,73 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag (e.g. v1.0.2) to attach the built APK to"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Pillow for icon generation
+        run: python3 -m pip install --quiet pillow
+
+      - name: Install Capacitor & create Portrait Android project
+        working-directory: mobile-android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Lock Portrait orientation, dark system bars & launcher icons
+        run: python3 scripts/prepare-android-project.py
+
+      - name: Build installable Android APK
+        working-directory: mobile-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy & checksum APK
+        run: |
+          cp mobile-android/android/app/build/outputs/apk/debug/app-debug.apk Haikyuu.Vocaba.Break.apk
+          ls -lh Haikyuu.Vocaba.Break.apk
+          sha256sum Haikyuu.Vocaba.Break.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Haikyuu-Vocaba-Break-Android-APK
+          path: Haikyuu.Vocaba.Break.apk
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release (if tag or release_tag provided)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
+        run: |
+          gh release upload "$TAG" Haikyuu.Vocaba.Break.apk --clobber

@@ -1,0 +1,12 @@
+{
+  "appId": "com.haikyuu.vobaca.break",
+  "appName": "Haikyuu Vobaca Break!",
+  "webDir": "../desktop-web",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0e1015",
+    "allowMixedContent": false
+  }
+}

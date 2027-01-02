@@ -2,17 +2,18 @@
 
 <img src="desktop-web/assets/vobaca-en/official/logo.svg" alt="HAIKYU!! VOBACA!! BREAK" width="320" />
 
-<h3>Phiên bản fanmade trên PC &amp; Web của tựa game thẻ bài bóng chuyền <em>Haikyu!! Vobaca!! Break</em></h3>
+<h3>Phiên bản fanmade trên PC, Android &amp; Web của tựa game thẻ bài bóng chuyền <em>Haikyu!! Vobaca!! Break</em></h3>
 
 <p>
   <a href="https://ryuk1503.github.io/Haikyuu-Vocaba-Break/"><img src="https://img.shields.io/badge/Chơi_trực_tuyến-GitHub_Pages-F47A1F?style=for-the-badge" alt="Play on Web" /></a>
   <a href="https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest"><img src="https://img.shields.io/badge/Tải_Windows_(.exe)-Latest_Release-151820?style=for-the-badge" alt="Download Windows" /></a>
+  <a href="https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest"><img src="https://img.shields.io/badge/Tải_Android_(.apk)-Latest_Release-22C55E?style=for-the-badge" alt="Download Android" /></a>
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/Kho_thẻ-703_lá_(Set_1_--_4_%26_Promo)-F47A1F?style=flat-square" alt="703 Cards" />
   <img src="https://img.shields.io/badge/Ngôn_ngữ-Việt_hóa_100%25-22C55E?style=flat-square" alt="Vietnamese 100%" />
-  <img src="https://img.shields.io/badge/Nền_tảng-Windows_%7C_Web-38BDF8?style=flat-square" alt="Windows & Web" />
+  <img src="https://img.shields.io/badge/Nền_tảng-Windows_%7C_Android_%7C_Web-38BDF8?style=flat-square" alt="Windows, Android & Web" />
 </p>
 
 <br />
@@ -27,7 +28,7 @@
 
 **HAIKYU!! VOBACA!! BREAK** tái hiện trọn vẹn nhịp độ của một trận bóng chuyền thực thụ trên bàn thẻ bài - từ phát bóng, chắn bóng, đỡ bước một, chuyền hai cho đến cú đập kết thúc pha. Toàn bộ **703 thẻ bài** trải dài từ **Set 1 đến Set 4** cùng kho **Promo & Starter** đều đã được Việt hóa đầy đủ và tự động xử lý kỹ năng theo đúng luật gốc.
 
-Bạn có thể thử sức với **Bot AI**, thi đấu **Online cùng bạn bè**, mở pack sưu tầm và tự tay dựng đội hình 40 lá cho riêng mình - trên cả trình duyệt lẫn bản ứng dụng Windows.
+Bạn có thể thử sức với **Bot AI**, thi đấu **Online cùng bạn bè**, mở pack sưu tầm và tự tay dựng đội hình 40 lá cho riêng mình - trên trình duyệt, Windows và điện thoại Android.
 
 <div align="center">
 <table>
@@ -56,8 +57,9 @@ Bạn có thể thử sức với **Bot AI**, thi đấu **Online cùng bạn b�
 
 ## Chơi ngay
 
-- **Chơi trên trình duyệt:** mở trực tiếp [ryuk1503.github.io/Haikyuu-Vocaba-Break](https://ryuk1503.github.io/Haikyuu-Vocaba-Break/) - không cần cài đặt, dùng chung tài khoản và phòng đấu Online với bản Windows.
-- **Tải bản Windows (`.exe`):** tải bản mới nhất tại [GitHub Releases](https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest), giải nén/chạy thẳng và tự kiểm tra cập nhật khi mở game. *(Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info -> Run anyway**.)*
+- **Chơi trên trình duyệt (PC & Điện thoại):** mở trực tiếp [ryuk1503.github.io/Haikyuu-Vocaba-Break](https://ryuk1503.github.io/Haikyuu-Vocaba-Break/) - không cần cài đặt, dùng chung tài khoản và phòng đấu Online giữa mọi nền tảng.
+- **Tải bản Windows (`.exe`):** tải bản mới nhất tại [GitHub Releases](https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest), chạy thẳng và tự kiểm tra cập nhật khi mở game. *(Nếu Windows SmartScreen hiện cảnh báo lần đầu, chọn **More info -> Run anyway**.)*
+- **Tải bản Android (`.apk`):** tải `Haikyuu.Vocaba.Break.apk` tại [GitHub Releases](https://github.com/Ryuk1503/Haikyuu-Vocaba-Break/releases/latest), cài đặt trực tiếp (khóa màn hình dọc, chơi chéo cùng tài khoản với PC & Web).
 
 ---
 
@@ -88,8 +90,9 @@ GIAO BÓNG  -->  (CHẶN BÓNG  hoặc  RÚT BÀI -> ĐỠ BÓNG)  -->  CHUYỀN
 
 | Thư mục | Vai trò |
 | :--- | :--- |
-| `desktop-web/` | Giao diện, Auto-Skill Engine, Bot AI và dữ liệu 703 thẻ bài |
+| `desktop-web/` | Giao diện (PC & Mobile), Auto-Skill Engine, Bot AI và dữ liệu 703 thẻ bài |
 | `src-tauri/` | Mã nguồn đóng gói ứng dụng Windows (Tauri 2 / Rust) |
+| `mobile-android/` | Cấu hình đóng gói ứng dụng Android APK (Capacitor) |
 | `cloudflare-worker/` | Máy chủ tài khoản & phòng đấu Online (Cloudflare Workers + D1 + Durable Objects) |
 | `scripts/` | Bộ kiểm thử engine và công cụ đồng bộ dữ liệu thẻ |
 
